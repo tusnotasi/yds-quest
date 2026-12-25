@@ -61,7 +61,7 @@ export const examQ = (e, n) => {
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0;[a[i], a[j]] = [a[j], a[i]]; } return a; };
 export const bankQ = b => {
   const fixed = b.o.every(x => /^\(?[\dIV]+\)?$/.test(x)), ix = b.o.map((_, i) => i), ord = fixed ? ix.sort((x, y) => b.o[x].localeCompare(b.o[y])) : shuffle(ix);
-  return { id: b.id, sec: b.c, s: b.s, o: ord.map(i => b.o[i]), a: ord.indexOf(0), passage: b.p != null ? BANK.passages[b.p] : '', pk: b.p != null ? 'B' + b.p : '', tr: b.tr != null ? BANK.tr[b.tr] : '', why: b.y || '', whyNot: b.n ? ord.map(i => i ? b.n[i - 1] : '') : null, src: 'Alıştırma', g: b.g };
+  return { id: b.id, sec: b.c, s: b.s, o: ord.map(i => b.o[i]), a: ord.indexOf(0), passage: b.p != null ? BANK.passages[b.p] : '', pk: b.p != null ? 'B' + b.p : '', tr: b.tr != null ? BANK.tr[b.tr] : '', lv: b.lv || 1, why: b.y || '', whyNot: b.n ? ord.map(i => i ? b.n[i - 1] : '') : null, src: 'Alıştırma', g: b.g };
 };
 export async function getQ(id) {
   if (isExamId(id)) { const [e, n] = id.split(':'); if (!EXAMS.some(x => x.id === e)) return null; return examQ(await loadExam(e), +n); }
@@ -78,7 +78,7 @@ export async function draw(sec, n, src = 'mix') {
     // unseen papers first, official keys first, a few papers per draw
     const rated = ids.map(e => { let c = 0; for (let q = s.from; q <= s.to; q++) if (seen[e.id + ':' + q]) c++; return [e.id, c / s.c + (e.official ? 0 : .15) + Math.random() * .5]; }).sort((a, b) => a[1] - b[1]);
     const es = await Promise.all(rated.slice(0, Math.max(3, Math.ceil(n / s.c) + 2)).map(r => loadExam(r[0])));
-    es.forEach((e, k) => { for (let q = s.from; q <= s.to; q++) { const x = examQ(e, q); if (x) { x._ = score(x.id) + k * .1; real.push(x); } } });
+    es.forEach((e, k) => { for (let q = s.from; q <= s.to; q++) { const x = examQ(e, q); if (x && !N.flags[x.id]) { x._ = score(x.id) + k * .1; real.push(x); } } });
   }
   const grouped = sec === 'rea' || sec === 'clo';
   if (grouped && src !== 'bank') {
@@ -87,19 +87,25 @@ export async function draw(sec, n, src = 'mix') {
     if (src === 'real' || out.length >= n) return out;
   } else if (src !== 'bank') { real.sort((a, b) => a._ - b._); out.push(...real.slice(0, src === 'real' ? n : Math.ceil(n * .7))); if (src === 'real') return shuffle(out); }
   await loadBank();
-  const bs = BANK.items.filter(b => b.c === sec).map(b => [b, score(b.id)]).sort((a, b) => a[1] - b[1]).map(b => b[0]);
+  const weak = sec === 'gra' ? weakTopics(2) : [];
+  const bs = BANK.items.filter(b => b.c === sec && !N.flags[b.id]).map(b => [b, score(b.id) - (seen[b.id] ? 0 : (b.lv === 2 ? .5 : 0) + ((b.g || []).some(g => weak.includes(g)) ? .3 : 0))]).sort((a, b) => a[1] - b[1]).map(b => b[0]);
   const rest = n - out.length; if (grouped) { const by = {}; bs.forEach(b => (by[b.p] = by[b.p] || []).push(b)); const l = Object.values(by); let c = 0; for (const g of l) { if (c >= rest) break; out.push(...g.slice(0, rest - c).map(bankQ)); c += g.length; } return out; }
   out.push(...bs.slice(0, rest).map(bankQ));
   return shuffle(out);
 }
 export async function drawTopic(i, n) {
   await loadBank(); const seen = lastSeen();
-  return BANK.items.filter(b => b.g && b.g.includes(i)).map(b => [b, (seen[b.id] || 0) + Math.random()]).sort((a, b) => a[1] - b[1]).slice(0, n).map(x => bankQ(x[0]));
+  return BANK.items.filter(b => b.g && b.g.includes(i)).map(b => [b, (seen[b.id] || 0) + Math.random() - (b.lv === 2 ? 1 : 0)]).sort((a, b) => a[1] - b[1]).slice(0, n).map(x => bankQ(x[0]));
 }
 export function topicStats() {
   if (!BANK) return []; const st = GUIDE.topics.map(() => [0, 0, 0]); BANK.items.forEach(b => (b.g || []).forEach(g => st[g][2]++));
-  for (const e of N.ev) { const b = BANK.by.get(e[3]); if (b && b.g) b.g.forEach(g => { st[g][1]++; st[g][0] += e[2]; }); } return st;
+  const met = new Set(); for (const e of N.ev) { const b = BANK.by.get(e[3]); if (b && b.g) { met.add(b.id); b.g.forEach(g => { st[g][1]++; st[g][0] += e[2]; }); } }
+  for (const id in N.er) { const b = BANK.by.get(id); if (b && b.g && !met.has(id)) b.g.forEach(g => { st[g][1]++; }); } return st;
 }
+// The grammar topics that cost most, once there is enough to go on.
+export function weakTopics(n) { return topicStats().map((s, i) => [i, (s[0] + 2) / (s[1] + 3), s[1]]).filter(x => x[2] >= 3 && x[1] < .8).sort((a, b) => a[1] - b[1]).slice(0, n).map(x => x[0]); }
+// A short paper with the same balance as the real one: 20 questions.
+export async function drawMini() { const l = []; for (const [k, n] of [['voc', 2], ['gra', 3], ['clo', 2], ['com', 3], ['tra', 2], ['rea', 4], ['dia', 1], ['res', 1], ['par', 1], ['irr', 1]]) l.push(...(await draw(k, n)).slice(0, n)); return l; }
 
 // ---- estimate: expected correct answers out of 80
 // Practice items have 4 options, the exam has 5, so a lucky guess is worth less there.
@@ -108,7 +114,7 @@ export function estimate() {
   const base = (N.last || 65) / 100, secs = {}; let tot = 0, v = 0;
   for (const s of SEC) {
     const ev = N.ev.filter(e => e[1] === s.k).slice(-50); let a = 0, w = 0, n = ev.length;
-    const r = ev.filter(e => isExamId(e[3])), b = ev.filter(e => !isExamId(e[3])); a += r.reduce((t, e) => t + e[2], 0); w += r.length;
+    const r = ev.filter(e => isExamId(e[3]) || e[5] === 5), b = ev.filter(e => !isExamId(e[3]) && e[5] !== 5); a += r.reduce((t, e) => t + e[2], 0); w += r.length;
     if (b.length) { const bw = b.length * .5; a += four(b.reduce((t, e) => t + e[2], 0) / b.length) * bw; w += bw; }
     const o = N.prior[s.k]; if (o && o[1]) { const ow = Math.min(o[1], 40) * .25; a += four(o[0] / o[1]) * ow; w += ow; n += o[1]; }
     const p = (a + base * 8) / (w + 8); secs[s.k] = { p, n, real: r.length, exp: p * s.c }; tot += p * s.c; v += s.c * p * (1 - p) + s.c * s.c * p * (1 - p) / (w + 9);

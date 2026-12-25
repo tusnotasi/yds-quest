@@ -11,7 +11,7 @@ const blank = () => ({
   own: {},       // words the person added that are not in the list: word -> {m, box, due, at}
   er: {},        // wrong answers: question id -> {b: step, due, r: reason, at}
   ex: {},        // mock exams: exam id -> attempt
-  notes: [], gone: {},
+  notes: [], gone: {}, flags: {}, minis: [],
   days: {},      // "YYYY-MM-DD" -> [answers, correct, seconds, words]
   plan: null, prior: {}, lx: {}, ai0: {}, old: null
 });
@@ -58,7 +58,8 @@ export function merge(a, b) {
   for (const e of [...(old.ev || []), ...(neu.ev || [])].sort((x, y) => x[0] - y[0])) { const k = e[0] + e[3]; if (!seen.has(k)) { seen.add(k); o.ev.push(e); } }
   o.due = { ...old.due, ...neu.due }; o.box = { ...old.box, ...neu.box };
   for (const k in old.due) if ((old.due[k] || 0) > (neu.due[k] || 0)) { o.due[k] = old.due[k]; o.box[k] = old.box[k]; }
-  o.kn = { ...old.kn, ...neu.kn }; o.star = { ...old.star, ...neu.star }; o.lx = { ...old.lx, ...neu.lx }; o.gone = { ...old.gone, ...neu.gone };
+  o.kn = { ...old.kn, ...neu.kn }; o.star = { ...old.star, ...neu.star }; o.lx = { ...old.lx, ...neu.lx }; o.gone = { ...old.gone, ...neu.gone }; o.flags = { ...old.flags, ...neu.flags };
+  { const m = {}; for (const x of [...(old.minis || []), ...(neu.minis || [])]) m[x.at] = x; o.minis = Object.values(m).sort((x, y) => x.at - y.at).slice(-60); }
   for (const f of ['er', 'ex', 'own']) { o[f] = { ...old[f], ...neu[f] }; for (const k in old[f]) if (neu[f] && neu[f][k] && (old[f][k].at || 0) > (neu[f][k].at || 0)) o[f][k] = old[f][k]; }
   const nb = {}; for (const n of [...(old.notes || []), ...(neu.notes || [])]) if (!o.gone[n.d]) nb[n.d] = n;
   o.notes = Object.values(nb).sort((x, y) => y.d - x.d);
@@ -131,8 +132,9 @@ export async function aiPut(id, t) {
   if (db) try { await db.doc('data/users/' + uid + '/ai-' + id.replace(':', '-')).set({ t }); } catch (e) {}
 }
 
-export function logAnswer(sec, ok, id, secs) {
-  const now = Date.now(); N.ev.push([now, sec, ok ? 1 : 0, id, Math.round(secs)]);
+export function logAnswer(sec, ok, id, secs, opts) {
+  const now = Date.now(); let t0 = now; while (N.ev.length && N.ev[N.ev.length - 1][0] >= t0) t0 = N.ev[N.ev.length - 1][0] + 1;
+  N.ev.push(opts === 5 && !id.includes(':') ? [t0, sec, ok ? 1 : 0, id, Math.round(secs), 5] : [t0, sec, ok ? 1 : 0, id, Math.round(secs)]);
   const k = dayKey(), d = N.days[k] = N.days[k] || [0, 0, 0, 0]; d[0]++; if (ok) d[1]++; d[2] += Math.min(400, Math.round(secs));
   const t = dayNo(), e = N.er[id];
   if (!ok) N.er[id] = { b: 0, due: t + 1, r: e && e.r, at: now };

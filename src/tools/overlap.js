@@ -1,0 +1,9 @@
+// any run of 6 words shared with a past paper counts as an overlap
+const fs=require('fs');const D=__dirname+'/../app/data/';const W=t=>String(t).toLowerCase().replace(/[’‘']/g,'').match(/[a-zçğıöşü]+/g)||[];const N=6;const S=new Map();
+for(const f of fs.readdirSync(D+'exams').filter(f=>f[0]=='y')){const e=JSON.parse(fs.readFileSync(D+'exams/'+f));for(const t of [...Object.values(e.passages),...e.q.filter(Boolean).flatMap(q=>[q.s,...q.o])]){const w=W(t);for(let i=0;i+N<=w.length;i++)S.set(w.slice(i,i+N).join(' '),e.id)}}
+const hit=t=>{const w=W(t);let c=0,x='';for(let i=0;i+N<=w.length;i++){const k=w.slice(i,i+N).join(' ');if(S.has(k)){c++;x=x||k}}return c?[c,x]:null};
+module.exports={hit};
+if(require.main===module){for(const f of fs.readdirSync(D+'exams').filter(f=>f[0]=='m')){const e=JSON.parse(fs.readFileSync(D+'exams/'+f));const h=[];for(const [k,t] of [...Object.entries(e.passages).map(([k,v])=>['P'+k,v]),...e.q.flatMap((q,i)=>[[i+1,q.s],...q.o.map(o=>[i+1,o])]),...Object.entries(e.why)]){const r=hit(t);if(r)h.push(k+':'+r)}console.log(e.id,'overlaps',h.length,h.slice(0,12))}
+const b=JSON.parse(fs.readFileSync(D+'bank.json'));const r={};for(const i of b.items){const t=[i.s,...i.o,i.p!=null?b.passages[i.p]:'',i.y||'',...(i.n||[])].map(hit).filter(Boolean);if(t.length)r[i.id]=t.reduce((a,x)=>a+x[0],0)+' '+t[0][1]}const k=Object.keys(r);console.log('bank overlaps',k.length);k.slice(0,40).forEach(x=>console.log(' ',x,r[x]));
+const e=JSON.parse(fs.readFileSync(D+'examples.json'));let c=0,o=[];for(const i in e){const h=hit(e[i][0]);if(h){c++;o.push(i+' '+e[i][0].slice(0,80))}}console.log('own example sentences overlapping',c,o.slice(0,10));
+const g=fs.readFileSync(D+'guide.json','utf8');console.log('guide',JSON.parse(g).notes.flatMap(n=>n.r).map(hit).filter(Boolean).length,JSON.parse(g).topics.flatMap(n=>[...n.r,...n.x,...n.s,n.e]).map(hit).filter(Boolean).length)}

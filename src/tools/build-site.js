@@ -1,0 +1,40 @@
+// app/ -> site/ : one small HTML file, encrypted content, offline support, icons. Usage: node build-site.js
+const fs=require('fs'),path=require('path'),zlib=require('zlib'),crypto=require('crypto');const root=path.join(__dirname,'..'),out=root+'/site';
+const KEYF=root+'/saved-data/content-key.txt';if(!fs.existsSync(KEYF))fs.writeFileSync(KEYF,crypto.randomBytes(32).toString('base64url'));const raw=fs.readFileSync(KEYF,'utf8').trim(),key=Buffer.from(raw,'base64url');
+fs.rmSync(out,{recursive:true,force:true});fs.mkdirSync(out+'/c',{recursive:true});fs.mkdirSync(out+'/f');fs.mkdirSync(out+'/i');
+const walk=d=>fs.readdirSync(d,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(d+'/'+e.name):[d+'/'+e.name]);
+// Only original material goes out: no past papers, no sentence taken from one.
+const {hit}=require('./overlap.js');const n6=t=>(hit(t)||[0])[0];let cut=0;
+const publicOnly=(n,d)=>{if(n=='exams.json')return d.filter(e=>e.own);
+ if(n=='bank.json'){d.items=d.items.filter(b=>{const bad=[b.s,...b.o].reduce((a,t)=>a+n6(t),0)>=8;if(bad)cut++;return!bad});return d}
+ if(n=='examples.json'){for(const k in d){const e=d[k].slice(0,2);if(n6(e[0])>=2){cut++;delete d[k]}else d[k]=e}return d}return d};
+for(const f of walk(root+'/app/data')){if(/exams\/y/.test(f))continue;const n=path.relative(root+'/app/data',f).replace(/\//g,'-').replace(/\.json$/,'.bin'),gz=zlib.gzipSync(JSON.stringify(publicOnly(path.basename(f),JSON.parse(fs.readFileSync(f)))),{level:9});const iv=crypto.createHash('sha256').update(key).update(n).update(gz).digest().subarray(0,12),c=crypto.createCipheriv('aes-256-gcm',key,iv);fs.writeFileSync(out+'/c/'+n,Buffer.concat([iv,c.update(gz),c.final(),c.getAuthTag()]))}
+const nm=root+'/work/node_modules/';const es=require(nm+'esbuild');
+const js=es.buildSync({entryPoints:[root+'/site-src/boot.js'],bundle:true,minify:true,format:'iife',target:'safari17',write:false}).outputFiles[0].text;
+const F=[['hanken-grotesk','hanken-grotesk-latin-wght-normal'],['hanken-grotesk','hanken-grotesk-latin-ext-wght-normal'],['source-serif-4','source-serif-4-latin-wght-normal']];
+for(const[a,b]of F)fs.copyFileSync(nm+`@fontsource-variable/${a}/files/${b}.woff2`,out+'/f/'+b.replace('-wght-normal','')+'.woff2');
+const LE='U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF';
+const ff=(n,f,x='')=>`@font-face{font-family:"${n}";src:url(f/${f}.woff2) format("woff2");font-weight:200 900;font-display:swap;${x}}`;
+const css=es.transformSync(ff('Hanken Grotesk','hanken-grotesk-latin')+ff('Hanken Grotesk','hanken-grotesk-latin-ext','unicode-range:'+LE)+ff('Source Serif 4','source-serif-4-latin')+fs.readFileSync(root+'/app/css/app.css','utf8'),{loader:'css',minify:true,target:'safari17.5'}).code;
+for(const f of fs.readdirSync(root+'/site-src/icons'))fs.copyFileSync(root+'/site-src/icons/'+f,out+'/i/'+f);
+const S=[[440,956],[430,932],[402,874],[393,852],[390,844]];
+const splash=S.flatMap(([w,h])=>['light','dark'].map(t=>[w,h,t])).filter(([w,h,t])=>fs.existsSync(`${out}/i/s-${w}x${h}-${t}.png`)).map(([w,h,t])=>`<link rel="apple-touch-startup-image" media="(device-width:${w}px) and (device-height:${h}px) and (-webkit-device-pixel-ratio:3) and (prefers-color-scheme:${t})" href="i/s-${w}x${h}-${t}.png">`).join('\n');
+const html=`<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><title>YDS Quest</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="YDS Quest"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#a81e53" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#4d1029" media="(prefers-color-scheme:dark)">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="i/icon-180.png"><link rel="icon" href="i/icon-192.png">
+${splash}
+<link rel="preload" href="f/hanken-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
+<style>${css}</style></head>
+<body class="boot"><div id="app"></div><div id="sheet" hidden></div><div id="toast" role="status"></div>
+<script>window.YDS_SITE=1;${js.replace(/<\/script/g,'<\\/script')}</script></body></html>`;
+fs.writeFileSync(out+'/index.html',html);
+fs.writeFileSync(out+'/manifest.webmanifest',JSON.stringify({name:'YDS Quest',short_name:'YDS Quest',lang:'tr',id:'./',start_url:'./',scope:'./',display:'standalone',orientation:'portrait',background_color:'#a81e53',theme_color:'#a81e53',icons:[{src:'i/icon-192.png',sizes:'192x192',type:'image/png'},{src:'i/icon-512.png',sizes:'512x512',type:'image/png'},{src:'i/icon-512.png',sizes:'512x512',type:'image/png',purpose:'maskable'}]}));
+fs.writeFileSync(out+'/.nojekyll','');
+const list=walk(out).map(f=>path.relative(out,f)).filter(f=>!/^(index\.html|sw\.js|\.nojekyll|i\/s-)/.test(f));const h=crypto.createHash('sha256');for(const f of ['index.html',...list])h.update(fs.readFileSync(out+'/'+f));
+fs.writeFileSync(out+'/sw.js',fs.readFileSync(root+'/site-src/sw.js','utf8').replace('%V%','yds-'+h.digest('hex').slice(0,10)).replace('%FILES%',JSON.stringify(['./',...list])));
+const kb=f=>Math.round(fs.statSync(f).size/1024);console.log('left out',cut,'items; index',kb(out+'/index.html'),'KB, js',Math.round(js.length/1024),'KB, content',Math.round(walk(out+'/c').reduce((a,f)=>a+fs.statSync(f).size,0)/1024),'KB, fonts',walk(out+'/f').map(kb).join('+'),'KB');
+fs.writeFileSync(root+'/app/js/phone.js',`// Private: this key opens the phone app's content. The page it belongs to is visible to its owner only.\nwindow.YDS_PHONE = { url: 'https://tusnotasi.github.io/yds-quest/', key: '${raw}' };\n`);

@@ -1,0 +1,140 @@
+// Content: exam papers, practice bank, words. Everything about "what can be asked" lives here.
+import { N, dayNo } from './store.js';
+
+export const SEC = [
+  { k: 'voc', n: 'Kelime', from: 1, to: 6, t: 60 },
+  { k: 'gra', n: 'Dilbilgisi', from: 7, to: 16, t: 75 },
+  { k: 'clo', n: 'Cloze test', from: 17, to: 26, t: 75 },
+  { k: 'com', n: 'Cümle tamamlama', from: 27, to: 36, t: 110 },
+  { k: 'tra', n: 'Çeviri', from: 37, to: 42, t: 120 },
+  { k: 'rea', n: 'Paragraf', from: 43, to: 62, t: 165 },
+  { k: 'dia', n: 'Diyalog', from: 63, to: 67, t: 120 },
+  { k: 'res', n: 'Yakın anlamlı cümle', from: 68, to: 71, t: 130 },
+  { k: 'par', n: 'Paragraf tamamlama', from: 72, to: 75, t: 165 },
+  { k: 'irr', n: 'Akışı bozan cümle', from: 76, to: 80, t: 150 }
+].map(s => ({ ...s, c: s.to - s.from + 1 }));
+export const S = Object.fromEntries(SEC.map(s => [s.k, s]));
+export const secAt = n => SEC.find(s => n >= s.from && n <= s.to);
+
+export const PLAN = {
+  voc: ['Boşluğun önüne ve arkasına bak: edat (align **with**), nesne ve zarf çoğu zaman cevabı daraltır.', 'Şıklara geçmeden boşluğa kendi kelimeni koy; olumlu mu olumsuz mu olduğunu belirle.', 'Bilmediğin şıkta takılma. Bildiklerini ele, kalanı ek ve kökten tahmin et.', 'Phrasal verb sorusunda fiili değil, edatın kattığı anlamı düşün.'],
+  gra: ['Önce şıklara bak: zaman mı, bağlaç mı, edat mı, fiilimsi mi soruluyor?', 'İki boşluklu soruda kolay olan boşluktan başla. Bir boşluk uymuyorsa şık tamamen elenir.', 'Zaman sorusunda ipucunu altını çizer gibi bul: since, by the time, over the past decade.', 'Bağlaçta iki tarafın yapısını kontrol et (cümle mi, isim öbeği mi), sonra anlam yönünü.'],
+  clo: ['Metnin ilk iki cümlesini boşluklara takılmadan oku, konuyu yakala.', 'Boşluğun yalnızca cümlesine değil, bir önceki cümleye de bak. Bağlaç soruları orada çözülür.', 'Sırayla: edat ve kalıp, zaman, bağlaç, en son kelime.', 'İki metin de 5 soru. Kolay metinden başla.'],
+  com: ['Verilen yarıdaki bağlacı bul. Although zıtlık, because neden, unless koşul ister.', 'Zamanları eşleştir: ana cümle ile yan cümlenin zamanı uyuşmuyorsa ele.', 'Zamirleri kontrol et. "they" ya da "it" verilen yarıdaki bir isme bağlanmalı.', 'Konuya uyan ama mantığı bozan şık en sık çeldiricidir.'],
+  tra: ['Önce ana cümlenin öznesini ve yüklemini bul, bunları doğru taşımayan şıkları ele.', 'Sonra zaman ve kip: "may have been" ile "was" aynı değil.', 'Sayı, derece ve sıklık sözcükleri (most, hardly, at least) en hızlı eleme noktasıdır.', 'Şıkların tamamını okuma. Farklılaştıkları yere odaklan.'],
+  rea: ['Önce 4 sorunun kökünü oku, şıkları okuma. Sonra metne geç.', 'Ayrıntı sorusunda cevap metindeki bir cümlenin başka kelimelerle söylenmiş hâlidir. O cümleyi bul.', 'only, all, never gibi kesin ifadeler metinde açıkça yoksa şık yanlıştır.', 'Ana fikir sorusunu en sona bırak. Yalnızca bir paragrafı anlatan şık ana fikir değildir.', '20 soru, sınavın dörtte biri. 90 için buradan en fazla 2 yanlış.'],
+  dia: ['Boşluktan sonraki cümle cevabı verir. Önce onu oku.', 'Boşluktan sonra "Exactly" ya da "I disagree" varsa beklenen tutumu belirle.', 'Boşluktan önce soru varsa cevap o soruya yanıt vermeli, konu değiştirmemeli.', 'Boşluktan sonraki zamir ve "that" neye gönderme yapıyor, kontrol et.'],
+  res: ['Cümledeki mantık ilişkisini tek kelimeyle adlandır: neden, zıtlık, koşul, karşılaştırma.', 'Kesinlik derecesi değişmemeli: may, must olamaz.', 'Aynı kelimeleri kullanan şık genelde çeldiricidir, anlamı taşıyanı ara.', 'Fazladan bilgi ekleyen şıkkı ele.'],
+  par: ['Boşluktan sonraki cümlenin ilk kelimelerine bak: this, these, however neye bağlanıyor?', 'Boşluktan önceki cümlede geçen kavram seçilen cümlede devam etmeli.', 'Şıkkı yerine koyup üç cümleyi birlikte oku.', 'Genelden özele akış bozulmamalı.'],
+  irr: ['İlk cümle konuyu kurar. Konuyu üç kelimeyle yaz.', 'Aynı konudan söz edip başka yönünü anlatan cümleyi ara. Çeldirici konu dışı değil, odak dışıdır.', 'this, such, they gibi bağlayıcılar hangi cümleye bağlanıyor, izle.', 'Şüphelendiğin cümleyi çıkar ve kalanı oku. Akıyorsa cevap odur.']
+};
+
+// These papers are kept for full mock exams and never leak into practice before they are taken.
+const KEEP = new Set(['y2025_1', 'y2024_kasim', 'y2023_2', 'y2023_1', 'y2022_ekim']);
+export const RESERVED = { has: id => id[0] === 'm' || KEEP.has(id) };
+// The phone app carries only original questions, so some wording depends on what is there.
+export const hasPast = () => EXAMS.some(e => e.id[0] === 'y');
+export const hasFull = () => EXAMS.some(e => !RESERVED.has(e.id) || examDone(e.id));
+
+// The page beside Claude reads plain files; the phone app replaces this with one that unlocks them.
+let J = async p => { const r = await fetch(p); if (!r.ok) throw new Error(p + ' ' + r.status); return r.json(); };
+export const setReader = f => { J = f; };
+const memo = {}; const once = (k, f) => memo[k] || (memo[k] = f().catch(e => { delete memo[k]; throw e; }));
+export let EXAMS = [], WORDS = [], WBY = new Map(), GUIDE = null, BANK = null, DICT = {}, EXS = null;
+export const loadCore = () => once('core', async () => {
+  const [e, w, g, d] = await Promise.all([J('data/exams.json'), J('data/words.json'), J('data/guide.json'), J('data/dict.json')]);
+  EXAMS = e; GUIDE = g; DICT = d; setWords(w);
+});
+function setWords(w) { WORDS = w; WBY = new Map(w.map(x => [x.w.toLowerCase(), x])); w.forEach(x => { x.id = 'v' + x.i; x.rank = (x.p || 0) * 2 + (x.o || 0) * 3 + Math.min(10, (x.c || 0) / 4); }); }
+export const loadBank = () => once('bank', async () => { const b = await J('data/bank.json'); b.by = new Map(b.items.map(x => [x.id, x])); BANK = b; });
+export const loadExs = () => once('exs', async () => { EXS = await J('data/examples.json'); });
+const papers = {};
+export const loadExam = id => once('ex' + id, async () => { const e = await J('data/exams/' + id + '.json'); papers[id] = e; return e; });
+export const examDone = id => { const a = N.ex[id]; return !!(a && a.done); };
+
+// ---- questions in one shape: {id, sec, s, o:[5], a, passage, why, whyNot, src, official}
+export const isExamId = id => id.includes(':');
+export const examQ = (e, n) => {
+  const q = e.q[n - 1]; if (!q || e.skip.includes(n)) return null; const sec = secAt(n).k;
+  return { id: e.id + ':' + n, sec, n, s: q.s, o: q.o, own: e.own, a: 'ABCDE'.indexOf(e.key[n - 1]), passage: q.p ? e.passages[q.p] : '', pk: q.p ? e.id + 'P' + q.p : '', why: e.why[n] || '', src: e.name, official: e.official };
+};
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0;[a[i], a[j]] = [a[j], a[i]]; } return a; };
+export const bankQ = b => {
+  const fixed = b.o.every(x => /^\(?[\dIV]+\)?$/.test(x)), ix = b.o.map((_, i) => i), ord = fixed ? ix.sort((x, y) => b.o[x].localeCompare(b.o[y])) : shuffle(ix);
+  return { id: b.id, sec: b.c, s: b.s, o: ord.map(i => b.o[i]), a: ord.indexOf(0), passage: b.p != null ? BANK.passages[b.p] : '', pk: b.p != null ? 'B' + b.p : '', tr: b.tr != null ? BANK.tr[b.tr] : '', why: b.y || '', whyNot: b.n ? ord.map(i => i ? b.n[i - 1] : '') : null, src: 'Alıştırma', g: b.g };
+};
+export async function getQ(id) {
+  if (isExamId(id)) { const [e, n] = id.split(':'); if (!EXAMS.some(x => x.id === e)) return null; return examQ(await loadExam(e), +n); }
+  await loadBank(); const b = BANK.by.get(id); return b ? bankQ(b) : null;
+}
+
+const lastSeen = () => { const m = {}; for (const e of N.ev) m[e[3]] = e[0]; return m; };
+export async function draw(sec, n, src = 'mix') {
+  const seen = lastSeen(), score = id => (seen[id] || 0) / 1e13 + Math.random() * 1e-6 + (seen[id] ? 1 : 0), s = S[sec], out = [];
+  let real = [];
+  if (!hasFull()) src = 'bank';
+  if (src !== 'bank') {
+    const ids = EXAMS.filter(e => !RESERVED.has(e.id) || examDone(e.id));
+    // unseen papers first, official keys first, a few papers per draw
+    const rated = ids.map(e => { let c = 0; for (let q = s.from; q <= s.to; q++) if (seen[e.id + ':' + q]) c++; return [e.id, c / s.c + (e.official ? 0 : .15) + Math.random() * .5]; }).sort((a, b) => a[1] - b[1]);
+    const es = await Promise.all(rated.slice(0, Math.max(3, Math.ceil(n / s.c) + 2)).map(r => loadExam(r[0])));
+    es.forEach((e, k) => { for (let q = s.from; q <= s.to; q++) { const x = examQ(e, q); if (x) { x._ = score(x.id) + k * .1; real.push(x); } } });
+  }
+  const grouped = sec === 'rea' || sec === 'clo';
+  if (grouped && src !== 'bank') {
+    const g = {}; real.forEach(x => (g[x.pk] = g[x.pk] || []).push(x));
+    for (const k of Object.values(g).sort((a, b) => a.reduce((t, x) => t + x._, 0) / a.length - b.reduce((t, x) => t + x._, 0) / b.length)) { if (out.length && out.length + k.length > n + 1) break; out.push(...k); if (out.length >= n) break; }
+    if (src === 'real' || out.length >= n) return out;
+  } else if (src !== 'bank') { real.sort((a, b) => a._ - b._); out.push(...real.slice(0, src === 'real' ? n : Math.ceil(n * .7))); if (src === 'real') return shuffle(out); }
+  await loadBank();
+  const bs = BANK.items.filter(b => b.c === sec).map(b => [b, score(b.id)]).sort((a, b) => a[1] - b[1]).map(b => b[0]);
+  const rest = n - out.length; if (grouped) { const by = {}; bs.forEach(b => (by[b.p] = by[b.p] || []).push(b)); const l = Object.values(by); let c = 0; for (const g of l) { if (c >= rest) break; out.push(...g.slice(0, rest - c).map(bankQ)); c += g.length; } return out; }
+  out.push(...bs.slice(0, rest).map(bankQ));
+  return shuffle(out);
+}
+export async function drawTopic(i, n) {
+  await loadBank(); const seen = lastSeen();
+  return BANK.items.filter(b => b.g && b.g.includes(i)).map(b => [b, (seen[b.id] || 0) + Math.random()]).sort((a, b) => a[1] - b[1]).slice(0, n).map(x => bankQ(x[0]));
+}
+export function topicStats() {
+  if (!BANK) return []; const st = GUIDE.topics.map(() => [0, 0, 0]); BANK.items.forEach(b => (b.g || []).forEach(g => st[g][2]++));
+  for (const e of N.ev) { const b = BANK.by.get(e[3]); if (b && b.g) b.g.forEach(g => { st[g][1]++; st[g][0] += e[2]; }); } return st;
+}
+
+// ---- estimate: expected correct answers out of 80
+// Practice items have 4 options, the exam has 5, so a lucky guess is worth less there.
+const four = p => { const k = Math.max(0, (p - .25) / .75); return k + (1 - k) * .2; };
+export function estimate() {
+  const base = (N.last || 65) / 100, secs = {}; let tot = 0, v = 0;
+  for (const s of SEC) {
+    const ev = N.ev.filter(e => e[1] === s.k).slice(-50); let a = 0, w = 0, n = ev.length;
+    const r = ev.filter(e => isExamId(e[3])), b = ev.filter(e => !isExamId(e[3])); a += r.reduce((t, e) => t + e[2], 0); w += r.length;
+    if (b.length) { const bw = b.length * .5; a += four(b.reduce((t, e) => t + e[2], 0) / b.length) * bw; w += bw; }
+    const o = N.prior[s.k]; if (o && o[1]) { const ow = Math.min(o[1], 40) * .25; a += four(o[0] / o[1]) * ow; w += ow; n += o[1]; }
+    const p = (a + base * 8) / (w + 8); secs[s.k] = { p, n, real: r.length, exp: p * s.c }; tot += p * s.c; v += s.c * p * (1 - p) + s.c * s.c * p * (1 - p) / (w + 9);
+  }
+  const need = Math.ceil(N.target * .8); return { secs, net: tot, score: tot * 1.25, sd: Math.sqrt(v) * 1.25, need, known: N.last != null || Object.keys(N.prior).length > 0 || N.ev.length > 19 };
+}
+// Where practice pays most: questions still being lost, a little more for sections with thin data.
+export function priorities() { const e = estimate(); return SEC.map(s => { const x = e.secs[s.k]; return { k: s.k, lose: s.c - x.exp, v: (s.c - x.exp) * (x.real < 10 ? 1.25 : 1) }; }).sort((a, b) => b.v - a.v); }
+
+// ---- words
+export const learnt = id => N.kn[id] || (N.box[id] || 0) >= 4;
+export const wordsDue = () => { const t = dayNo(), l = WORDS.filter(w => N.box[w.id] != null && !N.kn[w.id] && (N.due[w.id] || 0) <= t).map(w => ({ ...w })); for (const k in N.own) if (N.own[k].due <= t && N.own[k].box < 6) l.push({ id: 'own:' + k, w: k, m: N.own[k].m, rank: 40, own: 1 }); return l.sort((a, b) => (N.star[b.id] ? 50 : 0) + b.rank - (N.star[a.id] ? 50 : 0) - a.rank); };
+export const wordsNew = () => WORDS.filter(w => N.box[w.id] == null && !N.kn[w.id]).sort((a, b) => (N.star[b.id] ? 100 : 0) + b.rank - (N.star[a.id] ? 100 : 0) - a.rank);
+const IRR = Object.fromEntries(`was be,were be,been be,is be,are be,am be,has have,had have,did do,done do,does do,goes go,went go,gone go,came come,became become,rose rise,risen rise,arose arise,arisen arise,led lead,sought seek,withdrew withdraw,withdrawn withdraw,withstood withstand,underwent undergo,undergone undergo,undertook undertake,undertaken undertake,overcame overcome,bore bear,borne bear,gave give,given give,made make,took take,taken take,found find,lost lose,meant mean,kept keep,held hold,brought bring,thought think,bred breed,fed feed,shrank shrink,began begin,begun begin,saw see,seen see,shown show,wrote write,written write,knew know,known know,grew grow,grown grow,drew draw,drawn draw,broke break,spoke speak,sold sell,told tell,said say,met meet,taught teach,caught catch,bought buy,fought fight,felt feel,left leave,built build,sent send,spent spend,lent lend,slept sleep,ate eat,eaten eat,drank drink,drove drive,driven drive,chose choose,chosen choose,froze freeze,stole steal,stolen steal,wore wear,worn wear,tore tear,flew fly,flown fly,threw throw,thrown throw,blew blow,shook shake,stood stand,understood understand,won win,ran run,sang sing,swam swim,sank sink,hid hide,forgot forget,forgotten forget,laid lay,paid pay,heard hear,sat sit,struck strike,stuck stick,dug dig,fell fall,fallen fall,became become,burnt burn,learnt learn,proven prove,woke wake,children child,men man,women woman,people people,feet foot,teeth tooth,mice mouse,lives life,leaves leaf,wolves wolf,criteria criterion,phenomena phenomenon,bacteria bacterium,data data,stimuli stimulus,fungi fungi,analyses analysis,hypotheses hypothesis,crises crisis,theses thesis,worse worse,better better,larger large,bigger big,biggest big,earlier early,earliest early,easier easy,easiest easy,happier happy,healthier healthy,heavier heavy,busier busy`.split(',').map(x => x.split(' ')));
+export function stems(w) {
+  w = w.toLowerCase().replace(/[’']s?$/, ''); const o = [w]; if (IRR[w]) o.push(IRR[w]); const add = x => x.length > 2 && o.push(x);
+  if (/ies$/.test(w)) add(w.slice(0, -3) + 'y'); if (/ied$/.test(w)) add(w.slice(0, -3) + 'y'); if (/es$/.test(w)) add(w.slice(0, -2)); if (/s$/.test(w)) add(w.slice(0, -1));
+  for (const x of ['ed', 'ing']) if (w.endsWith(x)) { const b = w.slice(0, -x.length); add(b); add(b + 'e'); if (/(.)\1$/.test(b)) add(b.slice(0, -1)); }
+  if (/er$/.test(w)) { add(w.slice(0, -2)); add(w.slice(0, -1)); } if (/est$/.test(w)) { add(w.slice(0, -3)); add(w.slice(0, -2)); }
+  if (/ily$/.test(w)) add(w.slice(0, -3) + 'y'); if (/ly$/.test(w)) { add(w.slice(0, -2)); add(w.slice(0, -1) + 'e'); } if (/isation|isation$/.test(w)) add(w.replace(/isation$/, 'ization'));
+  for (const x of o.slice()) { if (/is(e|ed|ing)$/.test(x)) o.push(x.replace(/is(e|ed|ing)$/, 'iz$1')); if (/iz(e|ed|ing)$/.test(x)) o.push(x.replace(/iz(e|ed|ing)$/, 'is$1')); } return [...new Set(o)];
+}
+export function lookup(w) { for (const s of stems(w)) { const x = WBY.get(s); if (x) return { w: s, m: x.m, x }; if (N.own[s]) return { w: s, m: N.own[s].m, own: 1 }; if (DICT[s]) return { w: s, m: DICT[s] }; if (N.lx[s]) return { w: s, m: N.lx[s] }; } return null; }
+export const STEP = [1, 2, 4, 9, 21, 45, 90];
+export function grade(id, g) { // 0 again, 1 hard, 2 good
+  const t = dayNo(), own = id.startsWith('own:') ? N.own[id.slice(4)] : null; let b = own ? own.box : N.box[id] || 0;
+  b = g === 0 ? 0 : g === 1 ? Math.max(1, b) : Math.min(6, b + 1); const due = t + (g === 0 ? 1 : g === 1 ? Math.max(1, Math.round(STEP[b] / 2)) : STEP[b]);
+  if (own) { own.box = b; own.due = due; own.at = Date.now(); } else { N.box[id] = b; N.due[id] = due; }
+}

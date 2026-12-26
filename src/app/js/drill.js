@@ -1,7 +1,7 @@
 // Pattern cards: which preposition, which connector. Five choices, one tap, spaced like the words.
 import { N, save, dayKey, dayNo } from './store.js';
 import { STEP, loadPat, PAT, GUIDE, stems } from './data.js';
-import { $, esc, ic, act, paint, toast, buzz, awake } from './ui.js';
+import { $, esc, ic, act, paint, toast, buzz, awake, ring, burst, combo, fin, planDone } from './ui.js';
 const PREP = ['on', 'in', 'at', 'for', 'to', 'of', 'from', 'with', 'about', 'by', 'into', 'against'];
 const NAME = { edat: 'Edat', bag: 'Bağlaç', phr: 'Phrasal verb', kol: 'Kolokasyon', syn: 'Eş anlam' };
 // Wrong options for a synonym card come from groups of the same word class, never from a group with a neighbouring meaning.
@@ -35,11 +35,11 @@ export async function drill(deck, onDone, key) {
 function draw() {
   const c = D.q[D.i], x = c.x; clearTimeout(tm); D.lock = false;
   paint(`<header class="bar"><button class="rb" data-a="dexit" aria-label="Çık">${ic('x')}</button><div class="prog one"><i style="width:${D.i / D.q.length * 100}%"></i></div><span class="cnt">${D.i + 1} / ${D.q.length}</span></header>
-<main class="drill"><div class="dtop"><p class="src"><b>${NAME[x.k]}</b>${c.again ? ' Yeniden' : ''}</p><p class="dq en" lang="en">${x.k === 'syn' ? esc(c.p) : gap(x, '<mark class="gap now">&nbsp;</mark>')}</p><p class="dm" id="dm">${x.k === 'edat' || x.k === 'kol' ? esc(x.m) : x.k === 'syn' ? 'Eş anlamlısı hangisi?' : '&nbsp;'}</p></div><div class="dopts ${c.o.some(o => o.length > 9) || x.k !== 'edat' && x.k !== 'kol' ? 'bag' : ''}" id="dopts">${c.o.map((o, i) => `<button data-a="dpick|${i}" lang="en">${esc(o)}</button>`).join('')}</div><div id="dgo"></div></main>`, 'run', 'next');
+<main class="drill"><div class="dtop"><p class="src"><b>${NAME[x.k]}</b>${c.again ? '<span>yeniden</span>' : ''}</p><p class="dq en ${x.s && x.s.length > 74 ? 'lg' : ''}" lang="en">${x.k === 'syn' ? esc(c.p) : gap(x, '<mark class="gap now">&nbsp;</mark>')}</p><p class="dm" id="dm">${x.k === 'edat' || x.k === 'kol' ? esc(x.m) : x.k === 'syn' ? 'Eş anlamlısı hangisi?' : '&nbsp;'}</p></div><div class="dopts ${c.o.some(o => o.length > 9) || x.k !== 'edat' && x.k !== 'kol' ? 'bag' : ''}" id="dopts">${c.o.map((o, i) => `<button data-a="dpick|${i}" lang="en">${esc(o)}</button>`).join('')}</div><div id="dgo"></div></main>`, 'run', 'next');
 }
 const gap = (x, h) => esc(x.s).replace('~', h);
 act.dpick = i => {
-  if (!D) return; if (D.lock) return; D.lock = true; const c = D.q[D.i], x = c.x, ok = c.o[+i] === c.a; buzz(ok ? 1 : 2);
+  if (!D) return; if (D.lock) return; D.lock = true; const c = D.q[D.i], x = c.x, ok = c.o[+i] === c.a; buzz(ok ? 1 : 2); combo(ok);
   document.querySelectorAll('#dopts button').forEach((b, j) => { b.disabled = true; b.className = c.o[j] === c.a ? 'ok' : j === +i ? 'no' : ''; const m = ok ? '' : x.k === 'syn' ? c.h[c.o[j]] : x.k === 'phr' ? phMean(c.o[j]) : ''; if (m) b.insertAdjacentHTML('beforeend', ` <small lang="tr">${esc(m)}</small>`); });
   $('.dq').innerHTML = x.k === 'syn' ? `${esc(c.p)} = <b class="fill">${esc(c.a)}</b>` : gap(x, `<b class="fill">${esc(x.a)}</b>`); $('#dm').textContent = x.m;
   if (!c.again) { const o = N.dk[x.id], b = ok ? Math.min(6, (o ? o[0] : 0) + 1) : 0; N.dk[x.id] = [b, dayNo() + STEP[b], Date.now()]; const k = dayKey(), d = N.days[k] = N.days[k] || [0, 0, 0, 0]; d[3]++; if (ok) D.ok++; else D.bad.push(x); save(); }
@@ -51,7 +51,8 @@ act.dnext = () => { if (D && D.lock) next(); };
 act.dexit = () => { clearTimeout(tm); awake(false); const d = D.onDone; D = null; d(); };
 function end() {
   awake(false); const d = D; D = null; if (d.key && N.plan) { N.plan.done[d.key] = 1; save(); }
-  paint(`<main class="end"><p class="kick">Kalıp kartları</p><h1>${d.ok} / ${d.n} doğru</h1><p class="lead">${d.bad.length ? 'Kaçanlar yarın yeniden gelecek, bildiklerin giderek seyrekleşecek.' : 'Hepsi doğru. Bu kartlar aralıkları uzayarak geri gelecek.'}</p>${d.bad.length ? `<ul class="wl">${d.bad.map(x => `<li><b class="en" lang="en">${x.k === 'syn' ? esc(x.g.slice(0, 5).join(', ')) : gap(x, `<u>${esc(x.a)}</u>`)}</b><span>${esc(x.k === 'syn' ? x.t : x.m)}</span></li>`).join('')}</ul>` : ''}<div class="row"><button class="b1" data-a="dmore">10 kart daha</button><button class="b2" data-a="ddone">Bitir</button></div></main>`, 'plain');
+  const p = d.ok / d.n, all = planDone(d.key);
+  paint(`<main class="end"><header class="hd">${all || p >= .9 ? burst() : ''}<p class="kick">Kalıp kartları</p>${ring(p, '%' + Math.round(p * 100), `data-up="${Math.round(p * 100)}" data-pre="%"`)}<h1>${d.ok} / ${d.n} doğru</h1><p class="lead">${all ? 'Bugünün planı da bitti. ' : ''}${d.bad.length ? 'Kaçanlar yarın yeniden gelecek, bildiklerin giderek seyrekleşecek.' : 'Bu kartlar aralıkları uzayarak geri gelecek.'}</p></header><div class="page">${d.bad.length ? `<h2>Kaçanlar</h2><ul class="wl st">${d.bad.map(x => `<li><b class="en" lang="en">${x.k === 'syn' ? esc(x.g.slice(0, 5).join(', ')) : gap(x, `<u>${esc(x.a)}</u>`)}</b><span>${esc(x.k === 'syn' ? x.t : x.m)}</span></li>`).join('')}</ul>` : ''}<div class="box" ${d.bad.length ? 'style="margin-top:12px"' : ''}><button class="rw" data-a="dmore"><span class="ti">${ic('again')}</span><span><b>10 kart daha</b><small>${d.deck === 'mix' ? 'Karışık' : NAME[d.deck]}</small></span>${ic('next')}</button></div></div>${fin('ddone', d.key)}</main>`, 'plain');
   act.dmore = () => drill(d.deck, d.onDone); act.ddone = () => d.onDone();
 }
 addEventListener('keydown', e => { if (!D) return; const i = '12345'.indexOf(e.key); if (i >= 0 && e.key.length === 1) { const b = $(`#dopts [data-a="dpick|${i}"]`); if (b && !b.disabled) b.click(); } });

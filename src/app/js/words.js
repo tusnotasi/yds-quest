@@ -1,13 +1,13 @@
 // Vocabulary: spaced repetition with recall first, meaning second.
 import { N, save, dayKey, dayNo } from './store.js';
 import { WORDS, GUIDE, wordsDue, wordsNew, grade, learnt, loadExs, EXS, lookup, STEP } from './data.js';
-import { $, esc, ic, act, paint, toast, speak, buzz, pref } from './ui.js';
+import { $, esc, ic, act, paint, toast, speak, buzz, pref, ring, burst, combo, liftCard, fin, planDone } from './ui.js';
 let W = null;
 const exOf = w => w.own ? null : EXS && EXS[w.i];
 export async function review(kind, onDone, key) {
   await loadExs().catch(() => {}); const due = wordsDue(), nw = wordsNew();
   const q = kind === 'new' ? nw.slice(0, N.newPerDay).map(w => ({ w, intro: 1 })) : kind === 'due' ? due.slice(0, 25).map(w => ({ w })) : [...due.slice(0, 20).map(w => ({ w })), ...nw.slice(0, N.newPerDay).map(w => ({ w, intro: 1 }))];
-  if (!q.length) return toast('Bugün için kelime kalmadı'); W = { q, i: 0, ok: 0, seen: 0, bad: [], onDone, key, n: q.length }; draw();
+  if (!q.length) return toast('Bugün için kelime kalmadı'); W = { q, i: 0, ok: 0, rev: 0, seen: 0, bad: [], onDone, key, n: q.length }; draw();
 }
 const hl = (s, w) => { let h = esc(s); const b = w.toLowerCase().replace(/[^a-z ]/g, '').slice(0, Math.max(4, w.length - 2)); return h.replace(new RegExp('\\b(' + b + '[a-z]*)', 'i'), '<b>$1</b>'); };
 // ---- testing: five choices instead of "I knew it". New words are recognised first, later recalled inside their sentence.
@@ -34,10 +34,10 @@ function setTest(c) {
 function drawTest(c) {
   const w = c.w, x = exOf(w), en = c.t === 'en', gap = '<mark class="gap now">&nbsp;</mark>'; W.lock = false; clearTimeout(W.tm);
   paint(`<header class="bar"><button class="rb" data-a="wexit" aria-label="Çık">${ic('x')}</button><div class="prog one"><i style="width:${W.i / W.q.length * 100}%"></i></div><span class="cnt">${W.i + 1} / ${W.q.length}</span></header>
-<main class="drill wt"><div class="dtop"><p class="src"><b>${c.again ? 'Yeniden' : en ? 'Cümleyi tamamla' : 'Anlamı hangisi?'}</b>${w.p ? ` ${w.p} sınavda geçti` : ''}</p>${en ? `<p class="dq en${x[0].length > 90 ? ' lg' : ''}" id="wq" lang="en">${esc(x[0]).replace(formRe(w.w), gap)}</p><p class="dm">${esc(brief(w.m))}</p>` : `<h1 lang="en">${esc(w.w)} <button class="rb" data-a="say|${esc(w.w)}" aria-label="Dinle">${ic('sound')}</button></h1>${x && x[0] ? `<p class="exs en" lang="en">${hl(x[0], w.w)}</p>` : ''}`}<div id="wm"></div></div><div class="dopts bag" id="dopts">${c.o.map((o, i) => `<button data-a="wpick|${i}" lang="${en ? 'en' : 'tr'}">${esc(en ? o.w : brief(o.m))}</button>`).join('')}</div><div id="dgo"><button class="b2 go" data-a="wpick|-1">Bilmiyorum</button></div></main>`, 'run', 'next');
+<main class="drill wt"><div class="dtop"><p class="src"><b>${c.again ? 'Yeniden' : en ? 'Cümleyi tamamla' : 'Anlamı hangisi?'}</b>${w.p ? `<span>${w.p} sınavda geçti</span>` : ''}</p>${en ? `<p class="dq en${x[0].length > 90 ? ' lg' : ''}" id="wq" lang="en">${esc(x[0]).replace(formRe(w.w), gap)}</p><p class="dm">${esc(brief(w.m))}</p>` : `<h1 lang="en">${esc(w.w)}</h1><button class="say" data-a="say|${esc(w.w)}" aria-label="Dinle">${ic('sound')}</button>${x && x[0] ? `<p class="exs en" lang="en">${hl(x[0], w.w)}</p>` : ''}`}<div id="wm"></div></div><div class="dopts bag" id="dopts">${c.o.map((o, i) => `<button data-a="wpick|${i}" lang="${en ? 'en' : 'tr'}">${esc(en ? o.w : brief(o.m))}</button>`).join('')}</div><div id="dgo"><button class="b2 go" data-a="wpick|-1">Bilmiyorum</button></div></main>`, 'run', 'next');
 }
 act.wpick = i => {
-  if (!W || W.lock) return; W.lock = true; const c = W.q[W.i], w = c.w, x = exOf(w), en = c.t === 'en', ok = +i >= 0 && c.o[+i] === w; buzz(ok ? 1 : 2);
+  if (!W || W.lock) return; W.lock = true; const c = W.q[W.i], w = c.w, x = exOf(w), en = c.t === 'en', ok = +i >= 0 && c.o[+i] === w; buzz(ok ? 1 : 2); combo(ok);
   document.querySelectorAll('#dopts button').forEach((b, j) => { b.disabled = true; b.className = c.o[j] === w ? 'ok' : j === +i ? 'no' : ''; if (!ok) b.insertAdjacentHTML('beforeend', ` <small lang="${en ? 'tr' : 'en'}">${esc(en ? brief(c.o[j].m) : c.o[j].w)}</small>`); });
   if (en) $('#wq').innerHTML = esc(x[0]).replace(formRe(w.w), '<b class="fill">$1</b>');
   $('#wm').innerHTML = `<p class="wm">${en ? `<b lang="en">${esc(w.w)}</b> ` : ''}${esc(w.m)}</p>${x && x[1] ? `<p class="dim">${esc(x[1])}</p>` : ''}`;
@@ -60,30 +60,41 @@ function drag(c, show) {
   if (!show || c.intro) return;
   el.ontouchstart = e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; on = false; el.style.transition = 'none'; };
   el.ontouchmove = e => { if (x0 == null) return; dx = e.touches[0].clientX - x0; if (!on && Math.abs(dx) < 12) return; if (!on && Math.abs(e.touches[0].clientY - y0) > Math.abs(dx)) { x0 = null; return; } on = true; e.preventDefault(); el.style.transform = `translateX(${dx}px) rotate(${dx / 28}deg)`; el.dataset.go = dx > 80 ? 'yes' : dx < -80 ? 'no' : ''; };
-  el.ontouchend = () => { if (x0 == null || !on) { x0 = null; return; } x0 = null; el.style.transition = 'transform .22s ease-out'; if (Math.abs(dx) > 80) { el.style.transform = `translateX(${Math.sign(dx) * innerWidth * 1.1}px) rotate(${Math.sign(dx) * 14}deg)`; setTimeout(() => act.wg(dx > 0 ? 2 : 0), 170); } else { el.style.transform = ''; el.dataset.go = ''; } };
+  el.ontouchend = () => { if (x0 == null || !on) { x0 = null; return; } x0 = null; el.style.transition = 'transform .22s ease-out'; if (Math.abs(dx) > 80) { el.style.transition = 'none'; act.wg(dx > 0 ? 2 : 0); } else { el.style.transform = ''; el.dataset.go = ''; } };
 }
 const step = () => { W.i++; if (W.i < W.q.length) draw(); else end(); };
 const count = () => { const k = dayKey(), d = N.days[k] = N.days[k] || [0, 0, 0, 0]; d[3]++; W.seen++; save(); };
 act.wopen = () => { buzz(); W.q[W.i].open = 1; draw(); };
-const mark = g => { const c = W.q[W.i]; if (!c.again || g === 0) grade(c.w.id, g); if (!c.again) { count(); if (g) W.ok++; else W.bad.push(c.w); } if (g === 0 && !(c.again > 2)) W.q.splice(Math.min(W.q.length, W.i + 5), 0, { w: c.w, again: (c.again || 0) + 1 }); save(); };
-act.wg = g => { g = +g; buzz(g ? 1 : 2); mark(g); step(); };
+const mark = g => { const c = W.q[W.i]; if (!c.again || g === 0) grade(c.w.id, g); if (!c.again) { count(); W.rev++; if (g) W.ok++; else W.bad.push(c.w); } if (g === 0 && !(c.again > 2)) W.q.splice(Math.min(W.q.length, W.i + 5), 0, { w: c.w, again: (c.again || 0) + 1 }); save(); };
+act.wg = g => { g = +g; buzz(g ? 1 : 2); mark(g); const go = liftCard($('.card')); step(); go(g ? 1 : -1); };
 act.wlearn = () => { const c = W.q[W.i]; grade(c.w.id, 0); W.q.splice(Math.min(W.q.length, W.i + 4), 0, { w: c.w, again: 1 }); count(); step(); };
 act.wknow = () => { N.kn[W.q[W.i].w.id] = 1; count(); step(); };
 act.wexit = () => { clearTimeout(W.tm); const d = W.onDone; W = null; d(); };
-function end() { const w = W; W = null; if (w.key && N.plan) { N.plan.done[w.key] = 1; save(); } paint(`<main class="end"><p class="kick">Kelime</p><h1>${w.seen} kelime tamam</h1><p class="lead">${w.bad.length ? 'Zorlandıkların yarın yeniden gelecek.' : 'Bildiklerin aralıkları uzayarak geri gelecek.'}</p>${w.bad.length ? `<ul class="wl">${w.bad.map(b => `<li><b lang="en">${esc(b.w)}</b><span>${esc(b.m)}</span></li>`).join('')}</ul>` : ''}<div class="row"><button class="b1" data-a="wdone">Bitir</button></div></main>`, 'plain'); act.wdone = () => w.onDone(); }
+function end() {
+  const w = W; W = null; if (w.key && N.plan) { N.plan.done[w.key] = 1; save(); } const all = planDone(w.key), p = w.rev ? w.ok / w.rev : 1;
+  paint(`<main class="end"><header class="hd">${all || p >= .9 ? burst() : ''}<p class="kick">Kelime</p>${w.rev ? ring(p, '%' + Math.round(p * 100), `data-up="${Math.round(p * 100)}" data-pre="%"`) : ring(1, ic('check'))}<h1>${w.seen} kelime tamam</h1><p class="lead">${all ? 'Bugünün planı da bitti. ' : ''}${w.bad.length ? `${w.bad.length} tanesi yarın yeniden gelecek.` : 'Bildiklerin aralıkları uzayarak geri gelecek.'}</p></header><div class="page">${w.bad.length ? `<h2>Yarın tekrar</h2><ul class="wl">${w.bad.map(b => `<li><b lang="en">${esc(b.w)}</b><span>${esc(b.m)}</span></li>`).join('')}</ul>` : '<p class="dim" style="text-align:center;padding:24px">Kaçan kelime yok.</p>'}</div>${fin('wdone', w.key)}</main>`, 'plain'); act.wdone = () => w.onDone();
+}
 
 // ---- quick sort of a long backlog: what is really known goes away for weeks, the rest stays for study
 let T = null;
 export const backlog = () => wordsDue().filter(w => !w.own && (N.due[w.id] || 0) < dayNo() - 6);
 export async function triage(onDone, key) { const q = backlog().slice(0, 40); if (!q.length) return toast('Birikmiş kelime yok'); T = { q, i: 0, k: 0, onDone, key }; drawT(); }
-function drawT() {
+function drawT(anim = 'stk') {
   const w = T.q[T.i], l = T.last;
   paint(`<header class="bar"><button class="rb" data-a="texit" aria-label="Çık">${ic('x')}</button><div class="prog one"><i style="width:${T.i / T.q.length * 100}%"></i></div><span class="cnt">${T.i + 1} / ${T.q.length}</span></header>
-<main class="drill wt"><div class="dtop"><p class="src"><b>Hızlı ayıklama</b></p><h1 lang="en">${esc(w.w)}</h1><p class="dm">Anlamını hemen söyleyebiliyor musun?</p></div><div class="tl">${l ? `<p><b lang="en">${esc(l.w.w)}</b> ${esc(brief(l.w.m))}</p>${l.k ? '<button class="b2 sm" data-a="tundo">Bilmiyormuşum</button>' : ''}` : ''}</div><div class="tb2"><button class="b2" data-a="tk|0">Bilmiyorum</button><button class="b1" data-a="tk|1">Biliyorum</button></div></main>`, 'run', T.i ? 'next' : 'in');
+<main class="drill wt"><div class="stk"><div class="dtop"><p class="src"><b>Hızlı ayıklama</b><span>kaydır ya da dokun</span></p><h1 lang="en">${esc(w.w)}</h1><p class="dm">Anlamını hemen söyleyebiliyor musun?</p><span class="stp y" aria-hidden="true">Biliyorum</span><span class="stp n" aria-hidden="true">Bilmiyorum</span></div></div><div class="tl">${l ? `<p><b lang="en">${esc(l.w.w)}</b> ${esc(brief(l.w.m))}</p>${l.k ? `<button class="rb" data-a="tundo" aria-label="Geri al, bilmiyormuşum">${ic('undo')}</button>` : ''}` : ''}</div><div class="tb2"><button class="b2 n" data-a="tk|0">Bilmiyorum</button><button class="b1 y" data-a="tk|1">Biliyorum</button></div></main>`, 'run', T.i ? anim : 'in');
+  toss($('.stk .dtop'));
+}
+// Throw the card: right for known, left for unknown.
+function toss(el) {
+  let x0 = null, y0, dx = 0, on = false; const y = $('.stp.y', el), n = $('.stp.n', el);
+  el.ontouchstart = e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; on = false; el.style.transition = 'none'; };
+  el.ontouchmove = e => { if (x0 == null) return; dx = e.touches[0].clientX - x0; if (!on && Math.abs(dx) < 10) return; if (!on && Math.abs(e.touches[0].clientY - y0) > Math.abs(dx)) { x0 = null; return; } on = true; e.preventDefault(); el.style.transform = `translateX(${dx}px) rotate(${dx / 26}deg)`; y.style.opacity = Math.max(0, Math.min(1, dx / 80)); n.style.opacity = Math.max(0, Math.min(1, -dx / 80)); };
+  el.ontouchend = () => { if (x0 == null || !on) { x0 = null; return; } x0 = null; if (Math.abs(dx) > 84) return act.tk(dx > 0 ? 1 : 0); el.style.transition = 'transform .28s cubic-bezier(.2,.8,.25,1)'; el.style.transform = ''; y.style.opacity = n.style.opacity = 0; };
 }
 const away = id => { N.box[id] = Math.max(4, N.box[id] || 0); N.due[id] = dayNo() + 14 + (Math.random() * 22 | 0); }, stay = id => { N.box[id] = Math.min(1, N.box[id] || 0); N.due[id] = dayNo(); };
-act.tk = k => { const w = T.q[T.i]; k = +k; buzz(); if (k) { away(w.id); T.k++; } else stay(w.id); T.last = { w, k }; save(); T.i++; if (T.i < T.q.length) return drawT(); const d = T; T = null; if (d.key && N.plan) { N.plan.done[d.key] = 1; save(); } const left = backlog().length; paint(`<main class="end"><p class="kick">Hızlı ayıklama</p><h1>${d.k} kelime ayıklandı</h1><p class="lead">Bunlar 2-5 hafta sonra bir testle geri gelecek. ${d.q.length - d.k} tanesi çalışma listende kaldı.</p><p class="dim">${left ? `Ayıklanacak ${left} kelime daha var.` : 'Birikmiş kelime kalmadı.'}</p><div class="row">${left ? `<button class="b1" data-a="tmore">${Math.min(40, left)} kelime daha</button>` : ''}<button class="b2" data-a="tdone">Bitir</button></div></main>`, 'plain'); act.tmore = () => triage(d.onDone); act.tdone = () => d.onDone(); };
-act.tundo = () => { if (!T || !T.last || !T.last.k) return; stay(T.last.w.id); T.last.k = 0; T.k--; save(); drawT(); toast('Çalışma listesine alındı'); };
+act.tk = k => { const w = T.q[T.i]; k = +k; buzz(); if (k) { away(w.id); T.k++; } else stay(w.id); T.last = { w, k }; save(); T.i++; if (T.i < T.q.length) { const go = liftCard($('.stk .dtop')); drawT(); return go(k ? 1 : -1); } const d = T; T = null; if (d.key && N.plan) { N.plan.done[d.key] = 1; save(); } const left = backlog().length; paint(`<main class="end"><header class="hd"><p class="kick">Hızlı ayıklama</p>${ring(d.k / d.q.length, `${d.k}`, `data-up="${d.k}"`)}<h1>${d.k} kelime ayıklandı</h1><p class="lead">Bunlar 2-5 hafta sonra bir testle geri gelecek. ${d.q.length - d.k} tanesi çalışma listende kaldı.</p></header><div class="page">${left ? `<div class="box"><button class="rw" data-a="tmore"><span class="ti">${ic('layers')}</span><span><b>${Math.min(40, left)} kelime daha ayıkla</b><small>Birikmiş ${left} kelime var</small></span>${ic('next')}</button></div>` : '<p class="dim" style="text-align:center;padding:24px">Birikmiş kelime kalmadı.</p>'}</div>${fin('tdone', d.key)}</main>`, 'plain'); act.tmore = () => triage(d.onDone); act.tdone = () => d.onDone(); };
+act.tundo = () => { if (!T || !T.last || !T.last.k) return; stay(T.last.w.id); T.last.k = 0; T.k--; save(); drawT(''); toast('Çalışma listesine alındı'); };
 act.texit = () => { const d = T.onDone; T = null; d(); };
 export function wordStats() { const top = WORDS.filter(w => (w.p || 0) >= 3); return { due: wordsDue().length, fresh: wordsNew().length, top: top.length, topKnown: top.filter(w => learnt(w.id)).length, topSeen: top.filter(w => !learnt(w.id) && N.box[w.id] != null).length }; }
 export function list(q, f) {

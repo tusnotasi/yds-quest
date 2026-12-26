@@ -1,7 +1,7 @@
 // Vocabulary: spaced repetition with recall first, meaning second.
-import { N, save, dayKey } from './store.js';
-import { WORDS, wordsDue, wordsNew, grade, learnt, loadExs, EXS, lookup, STEP } from './data.js';
-import { $, esc, ic, act, paint, toast, speak, buzz } from './ui.js';
+import { N, save, dayKey, dayNo } from './store.js';
+import { WORDS, GUIDE, wordsDue, wordsNew, grade, learnt, loadExs, EXS, lookup, STEP } from './data.js';
+import { $, esc, ic, act, paint, toast, speak, buzz, pref } from './ui.js';
 let W = null;
 const exOf = w => w.own ? null : EXS && EXS[w.i];
 export async function review(kind, onDone, key) {
@@ -10,8 +10,43 @@ export async function review(kind, onDone, key) {
   if (!q.length) return toast('Bugün için kelime kalmadı'); W = { q, i: 0, ok: 0, seen: 0, bad: [], onDone, key, n: q.length }; draw();
 }
 const hl = (s, w) => { let h = esc(s); const b = w.toLowerCase().replace(/[^a-z ]/g, '').slice(0, Math.max(4, w.length - 2)); return h.replace(new RegExp('\\b(' + b + '[a-z]*)', 'i'), '<b>$1</b>'); };
+// ---- testing: five choices instead of "I knew it". New words are recognised first, later recalled inside their sentence.
+const GEN = /^(etmek|olmak|almak|vermek|yapmak|getirmek|olan|olarak|için|gibi|daha|çok|bir|büyük|şey)$/;
+const toks = m => m.toLocaleLowerCase('tr').replace(/\([^)]*\)/g, ' ').split(/[^a-zçğıöşüâîû]+/).filter(t => t.length > 3 && !GEN.test(t)).map(t => t.slice(0, 5));
+const kindOf = w => w.k || (/m[ae]k(?![a-zçğıöşü])/.test(w.m) ? 'v' : 'n'); // own words have no class
+export const brief = m => { const p = m.split(';').map(x => x.trim()); let s = p[0]; if (p[1] && (s + '; ' + p[1]).length < 44) s += '; ' + p[1]; return s; };
+// Two meanings that share a word, or belong to the same Turkish synonym group, never stand side by side.
+const hit = (a, b) => a.some(x => b.some(y => x.length > 3 && y.length > 3 && (x.startsWith(y) || y.startsWith(x))));
+// Turkish neighbours that would make a second option look right as well.
+const NEAR = ['iyileştirmek geliştirmek güçlendirmek onarmak artırmak', 'göstermek kanıtlamak ortaya açığa belirtmek vurgulamak', 'azaltmak hafifletmek zayıflatmak kısıtlamak sınırlamak', 'engellemek önlemek durdurmak aksatmak zorlaştırmak', 'neden açmak başlatmak harekete tetiklemek', 'bozmak zarar yıkmak yok kötüleştirmek', 'önemli temel başlıca vazgeçilmez hayati yaşamsal gerekli', 'açık belirgin belli kesin apaçık', 'geniş yaygın kapsamlı büyük devasa', 'sürekli kalıcı düzenli değişmez kronik', 'elde kazanmak ulaşmak edinmek', 'artmak büyümek çoğalmak yayılmak genişlemek', 'değişmek dönüştürmek uyarlamak', 'sorun zorluk sıkıntı engel', 'sonuç etki', 'özellik nitelik', 'olağan sıradan alışılmış tipik', 'garip tuhaf sıra dışı alışılmadık', 'zeki kurnaz akıllı', 'eski modası eskimiş', 'karışık karmaşık dağınık', 'yanlış hatalı yanılgı', 'üzgün kederli hüzünlü', 'sert acımasız katı', 'incelemek araştırmak değerlendirmek', 'düşünmek saymak görmek kabul', 'ileri iddia savunmak'];
+let TG = null; const groups = t => { if (!TG) TG = [...GUIDE.syn.map(([n]) => n.replace(/\//g, ',')), ...NEAR].map(toks); return TG.map((g, i) => hit(g, t) ? i : -1).filter(i => i >= 0); };
+let SYNS = null; const synOf = w => { if (!SYNS) { SYNS = new Map(); GUIDE.syn.forEach(([, g]) => g.forEach(x => { if (!SYNS.has(x)) SYNS.set(x, new Set()); g.forEach(y => SYNS.get(x).add(y)); })); } return SYNS.get(w) || new Set(); };
+function wrongs(w) {
+  const k = kindOf(w), used = toks(w.m), tg = new Set(groups(used)), syn = synOf(w.w.toLowerCase()), r = w.rank == null ? 30 : w.rank, out = [];
+  const near = WORDS.filter(x => x.w !== w.w && !syn.has(x.w) && kindOf(x) === k).map(x => [Math.abs((x.rank || 0) - r) + Math.random() * 14, x]).sort((a, b) => a[0] - b[0]);
+  for (const [, x] of near) { const t = toks(x.m); if (!t.length || hit(t, used) || x.w.slice(0, 5) === w.w.slice(0, 5) || groups(t).some(g => tg.has(g))) continue; used.push(...t); out.push(x); if (out.length === 4) break; } return out;
+}
+export const formRe = w => { w = w.toLowerCase(); const e = /e$/.test(w), y = /[^aeiou]y$/.test(w), b = w.slice(0, -1), last = w.slice(-1), f = [w, w + 's', w + 'es', w + 'ed', w + 'ing', w + 'ly', ...(e ? [w + 'd', b + 'ing'] : []), ...(y ? [b + 'ies', b + 'ied', b + 'ily'] : []), ...(/[aeiou][bdglmnprt]$/.test(w) ? [w + last + 'ed', w + last + 'ing'] : [])]; return new RegExp('(?<![\\w-])(' + f.sort((a, c) => c.length - a.length).join('|') + ')(?![\\w-])', 'gi'); };
+function setTest(c) {
+  const w = c.w, x = exOf(w), can = x && x[0] && !/ /.test(w.w) && formRe(w.w).test(x[0]), l = [w, ...wrongs(w)].map(v => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map(v => v[1]);
+  c.t = can && !c.again && (N.box[w.id] || 0) >= 2 ? 'en' : 'tr'; c.o = l; return l.length === 5;
+}
+function drawTest(c) {
+  const w = c.w, x = exOf(w), en = c.t === 'en', gap = '<mark class="gap now">&nbsp;</mark>'; W.lock = false; clearTimeout(W.tm);
+  paint(`<header class="bar"><button class="rb" data-a="wexit" aria-label="Çık">${ic('x')}</button><div class="prog one"><i style="width:${W.i / W.q.length * 100}%"></i></div><span class="cnt">${W.i + 1} / ${W.q.length}</span></header>
+<main class="drill wt"><div class="dtop"><p class="src"><b>${c.again ? 'Yeniden' : en ? 'Cümleyi tamamla' : 'Anlamı hangisi?'}</b>${w.p ? ` ${w.p} sınavda geçti` : ''}</p>${en ? `<p class="dq en${x[0].length > 90 ? ' lg' : ''}" id="wq" lang="en">${esc(x[0]).replace(formRe(w.w), gap)}</p><p class="dm">${esc(brief(w.m))}</p>` : `<h1 lang="en">${esc(w.w)} <button class="rb" data-a="say|${esc(w.w)}" aria-label="Dinle">${ic('sound')}</button></h1>${x && x[0] ? `<p class="exs en" lang="en">${hl(x[0], w.w)}</p>` : ''}`}<div id="wm"></div></div><div class="dopts bag" id="dopts">${c.o.map((o, i) => `<button data-a="wpick|${i}" lang="${en ? 'en' : 'tr'}">${esc(en ? o.w : brief(o.m))}</button>`).join('')}</div><div id="dgo"><button class="b2 go" data-a="wpick|-1">Bilmiyorum</button></div></main>`, 'run', 'next');
+}
+act.wpick = i => {
+  if (!W || W.lock) return; W.lock = true; const c = W.q[W.i], w = c.w, x = exOf(w), en = c.t === 'en', ok = +i >= 0 && c.o[+i] === w; buzz(ok ? 1 : 2);
+  document.querySelectorAll('#dopts button').forEach((b, j) => { b.disabled = true; b.className = c.o[j] === w ? 'ok' : j === +i ? 'no' : ''; if (!ok) b.insertAdjacentHTML('beforeend', ` <small lang="${en ? 'tr' : 'en'}">${esc(en ? brief(c.o[j].m) : c.o[j].w)}</small>`); });
+  if (en) $('#wq').innerHTML = esc(x[0]).replace(formRe(w.w), '<b class="fill">$1</b>');
+  $('#wm').innerHTML = `<p class="wm">${en ? `<b lang="en">${esc(w.w)}</b> ` : ''}${esc(w.m)}</p>${x && x[1] ? `<p class="dim">${esc(x[1])}</p>` : ''}`;
+  mark(ok ? 2 : 0); if (ok) W.tm = setTimeout(act.wnext, 1300); $('#dgo').innerHTML = `<button class="b1 go" data-a="wnext">${ok ? 'Sonraki' : 'Anladım'}</button>`;
+};
+act.wnext = () => { if (!W || !W.lock) return; clearTimeout(W.tm); W.lock = false; step(); };
 function draw() {
-  const c = W.q[W.i], w = c.w, x = exOf(w), show = c.intro || c.open;
+  const c = W.q[W.i], w = c.w; if (!c.intro && pref('wmode') !== 'kart' && setTest(c)) return drawTest(c);
+  const x = exOf(w), show = c.intro || c.open;
   paint(`<header class="bar"><button class="rb" data-a="wexit" aria-label="Çık">${ic('x')}</button><div class="prog one"><i style="width:${W.i / W.q.length * 100}%"></i></div><span class="cnt">${W.i + 1} / ${W.q.length}</span></header>
 <main class="card"><p class="src"><b>${c.intro ? 'Yeni kelime' : c.again ? 'Yeniden' : 'Tekrar'}</b>${w.p ? ` 19 YDS sınavının ${w.p} tanesinde geçti` : ''}</p><h1 lang="en">${esc(w.w)} <button class="rb" data-a="say|${esc(w.w)}" aria-label="Dinle">${ic('sound')}</button></h1>${x && x[0] ? `<p class="exs" lang="en">${hl(x[0], w.w)}</p>` : ''}${show ? `<div class="mean"><p>${esc(w.m)}</p></div>${x && x[1] ? `<p class="dim">${esc(x[1])}</p>` : ''}${x && x[2] ? `<div class="real"><p lang="en">${hl(x[2], w.w)}</p><small>${esc(x[3])}</small></div>` : ''}` : ''}</main>
 <footer class="wnav">${c.intro ? '<button class="b2" data-a="wknow">Zaten biliyorum</button><button class="b1" data-a="wlearn">Öğrenmeye başla</button>' : show ? '<button class="b2 no" data-a="wg|0">Bilemedim</button><button class="b2" data-a="wg|1">Zorlandım</button><button class="b1" data-a="wg|2">Bildim</button>' : '<button class="b1" data-a="wopen">Anlamı göster</button>'}</footer>`, 'run', c.open ? 'flip' : 'next');
@@ -30,12 +65,26 @@ function drag(c, show) {
 const step = () => { W.i++; if (W.i < W.q.length) draw(); else end(); };
 const count = () => { const k = dayKey(), d = N.days[k] = N.days[k] || [0, 0, 0, 0]; d[3]++; W.seen++; save(); };
 act.wopen = () => { buzz(); W.q[W.i].open = 1; draw(); };
-act.wg = g => { const c = W.q[W.i]; g = +g; buzz(g ? 1 : 2); if (!c.again || g === 0) grade(c.w.id, g); if (!c.again) { count(); if (g) W.ok++; else W.bad.push(c.w); } if (g === 0 && !(c.again > 2)) W.q.splice(Math.min(W.q.length, W.i + 5), 0, { w: c.w, again: (c.again || 0) + 1 }); save(); step(); };
+const mark = g => { const c = W.q[W.i]; if (!c.again || g === 0) grade(c.w.id, g); if (!c.again) { count(); if (g) W.ok++; else W.bad.push(c.w); } if (g === 0 && !(c.again > 2)) W.q.splice(Math.min(W.q.length, W.i + 5), 0, { w: c.w, again: (c.again || 0) + 1 }); save(); };
+act.wg = g => { g = +g; buzz(g ? 1 : 2); mark(g); step(); };
 act.wlearn = () => { const c = W.q[W.i]; grade(c.w.id, 0); W.q.splice(Math.min(W.q.length, W.i + 4), 0, { w: c.w, again: 1 }); count(); step(); };
 act.wknow = () => { N.kn[W.q[W.i].w.id] = 1; count(); step(); };
-act.wexit = () => { const d = W.onDone; W = null; d(); };
+act.wexit = () => { clearTimeout(W.tm); const d = W.onDone; W = null; d(); };
 function end() { const w = W; W = null; if (w.key && N.plan) { N.plan.done[w.key] = 1; save(); } paint(`<main class="end"><p class="kick">Kelime</p><h1>${w.seen} kelime tamam</h1><p class="lead">${w.bad.length ? 'Zorlandıkların yarın yeniden gelecek.' : 'Bildiklerin aralıkları uzayarak geri gelecek.'}</p>${w.bad.length ? `<ul class="wl">${w.bad.map(b => `<li><b lang="en">${esc(b.w)}</b><span>${esc(b.m)}</span></li>`).join('')}</ul>` : ''}<div class="row"><button class="b1" data-a="wdone">Bitir</button></div></main>`, 'plain'); act.wdone = () => w.onDone(); }
 
+// ---- quick sort of a long backlog: what is really known goes away for weeks, the rest stays for study
+let T = null;
+export const backlog = () => wordsDue().filter(w => !w.own && (N.due[w.id] || 0) < dayNo() - 6);
+export async function triage(onDone, key) { const q = backlog().slice(0, 40); if (!q.length) return toast('Birikmiş kelime yok'); T = { q, i: 0, k: 0, onDone, key }; drawT(); }
+function drawT() {
+  const w = T.q[T.i], l = T.last;
+  paint(`<header class="bar"><button class="rb" data-a="texit" aria-label="Çık">${ic('x')}</button><div class="prog one"><i style="width:${T.i / T.q.length * 100}%"></i></div><span class="cnt">${T.i + 1} / ${T.q.length}</span></header>
+<main class="drill wt"><div class="dtop"><p class="src"><b>Hızlı ayıklama</b></p><h1 lang="en">${esc(w.w)}</h1><p class="dm">Anlamını hemen söyleyebiliyor musun?</p></div><div class="tl">${l ? `<p><b lang="en">${esc(l.w.w)}</b> ${esc(brief(l.w.m))}</p>${l.k ? '<button class="b2 sm" data-a="tundo">Bilmiyormuşum</button>' : ''}` : ''}</div><div class="tb2"><button class="b2" data-a="tk|0">Bilmiyorum</button><button class="b1" data-a="tk|1">Biliyorum</button></div></main>`, 'run', T.i ? 'next' : 'in');
+}
+const away = id => { N.box[id] = Math.max(4, N.box[id] || 0); N.due[id] = dayNo() + 14 + (Math.random() * 22 | 0); }, stay = id => { N.box[id] = Math.min(1, N.box[id] || 0); N.due[id] = dayNo(); };
+act.tk = k => { const w = T.q[T.i]; k = +k; buzz(); if (k) { away(w.id); T.k++; } else stay(w.id); T.last = { w, k }; save(); T.i++; if (T.i < T.q.length) return drawT(); const d = T; T = null; if (d.key && N.plan) { N.plan.done[d.key] = 1; save(); } const left = backlog().length; paint(`<main class="end"><p class="kick">Hızlı ayıklama</p><h1>${d.k} kelime ayıklandı</h1><p class="lead">Bunlar 2-5 hafta sonra bir testle geri gelecek. ${d.q.length - d.k} tanesi çalışma listende kaldı.</p><p class="dim">${left ? `Ayıklanacak ${left} kelime daha var.` : 'Birikmiş kelime kalmadı.'}</p><div class="row">${left ? `<button class="b1" data-a="tmore">${Math.min(40, left)} kelime daha</button>` : ''}<button class="b2" data-a="tdone">Bitir</button></div></main>`, 'plain'); act.tmore = () => triage(d.onDone); act.tdone = () => d.onDone(); };
+act.tundo = () => { if (!T || !T.last || !T.last.k) return; stay(T.last.w.id); T.last.k = 0; T.k--; save(); drawT(); toast('Çalışma listesine alındı'); };
+act.texit = () => { const d = T.onDone; T = null; d(); };
 export function wordStats() { const top = WORDS.filter(w => (w.p || 0) >= 3); return { due: wordsDue().length, fresh: wordsNew().length, top: top.length, topKnown: top.filter(w => learnt(w.id)).length, topSeen: top.filter(w => !learnt(w.id) && N.box[w.id] != null).length }; }
 export function list(q, f) {
   let l = WORDS; if (q) { q = q.toLowerCase('tr'); l = l.filter(w => w.w.toLowerCase().includes(q) || w.m.toLocaleLowerCase('tr').includes(q)); }

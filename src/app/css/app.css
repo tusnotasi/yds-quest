@@ -122,3 +122,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 a.b2{text-decoration:none;color:inherit}
 @media(prefers-reduced-motion:reduce){*,::before{animation:none!important;transition:none!important}}
 @media(hover:none){.b2:hover:not(:disabled),.opt:not(.done):hover{border-color:var(--line)}.b2.on:hover{border-color:var(--rose)}.rb:hover{background:none}.b1:hover:not(:disabled){filter:none}.tiles button:hover:not(:disabled){outline:0}.ol:hover span,.plan button:hover b,.gain button:hover b,.secs b:hover{color:inherit}}
+
+.wt h1{font:600 clamp(2rem,9vw,2.6rem)/1.15 "Source Serif 4",Georgia,serif;margin:12px 0 6px;overflow-wrap:anywhere}.wt .dtop{justify-content:flex-start;padding-top:4px}.dq.lg{font-size:1.24rem;line-height:1.5;text-wrap:pretty}.wt .exs{color:var(--dim);font-size:1.08rem;margin:0}.wm{margin:12px 0 0;font-size:1.12rem;font-weight:600}
+.dopts small{font-weight:400;font-size:.94rem;color:var(--dim);text-align:right}.dopts.bag button:has(small){display:flex;justify-content:space-between;align-items:center;gap:14px}.cont small{display:block;font-weight:400;font-size:.98rem}.tiles+.tri{margin-top:12px}.wt .dtop:has(+.tl){justify-content:center}
+.tl{min-height:104px}.tl p{padding:12px 0;border-top:1px solid var(--line);color:var(--dim)}.tl b{color:var(--ink)}.tb2{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding-top:12px}.tb2 button{min-height:60px;margin:0}.wt .tb2+*{display:none}

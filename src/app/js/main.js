@@ -4,7 +4,7 @@ import { SEC, S, PLAN, RESERVED, hasPast, hasFull, EXAMS, GUIDE, WORDS, setReade
 import { $, esc, md, ic, act, app, paint, sheet, closeSheet, toast, pct, num, mmss, dur, dateTR, SITE, standalone, pref, applyPrefs, buzz } from './ui.js';
 import { pack, unpack, take } from './carry.js';
 import { start, resume, pending, dropPending, REASON } from './quiz.js';
-import { openExam, result, setHome } from './exam.js';
+import { openExam, result, resultText, setHome } from './exam.js';
 import { review, wordStats, list, stateOf } from './words.js';
 import { openWord } from './ask.js';
 
@@ -77,6 +77,8 @@ function section(k) {
 <h2>Nasıl çözülür</h2><ul class="tips">${PLAN[k].map(t => `<li>${md(t)}</li>`).join('')}</ul>${k === 'gra' ? '<p><button class="b2" data-a="nav|calis-konu">Gramer konularına git</button></p>' : ''}</main>`);
 }
 act.src = v => { SRC = v; section(page.split('-')[1]); }; act.cnt = v => { CNT = +v; section(page.split('-')[1]); };
+act.xprac = k => busy(async () => start(S[k].n, await draw(k, k === 'rea' ? 8 : 10), () => go('calis-' + k)));
+act.xcopy = async id => { const t = resultText(id); await copyLate(async () => t) ? toast('Sonuç kopyalandı') : showCode(t); };
 act.sgo = k => busy(async () => start(S[k].n, await draw(k, CNT, SRC), () => go('calis-' + k)));
 async function topics() {
   if (!topicStats().length) { shell('<main class="page"><p class="dim">Yükleniyor…</p></main>'); try { await loadBank(); } catch (e) { return shell('<main class="page"><p>Konular yüklenemedi.</p><button class="b2" data-a="nav|calis-konu">Yeniden dene</button></main>'); } if (page !== 'calis-konu') return; }

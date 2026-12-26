@@ -81,6 +81,8 @@ export async function draw(sec, n, src = 'mix') {
     es.forEach((e, k) => { for (let q = s.from; q <= s.to; q++) { const x = examQ(e, q); if (x && !N.flags[x.id]) { x._ = score(x.id) + k * .1; real.push(x); } } });
   }
   const grouped = sec === 'rea' || sec === 'clo';
+  // A paper that was just taken must not come straight back as practice; its mistakes return on their own schedule.
+  if (src === 'mix') { const hot = new Set(real.filter(x => Date.now() - (seen[x.id] || 0) < 30 * 864e5).map(x => x.pk || x.id)); real = real.filter(x => !hot.has(x.pk || x.id)); }
   if (grouped && src !== 'bank') {
     const g = {}; real.forEach(x => (g[x.pk] = g[x.pk] || []).push(x));
     for (const k of Object.values(g).sort((a, b) => a.reduce((t, x) => t + x._, 0) / a.length - b.reduce((t, x) => t + x._, 0) / b.length)) { if (out.length && out.length + k.length > n + 1) break; out.push(...k); if (out.length >= n) break; }
@@ -89,7 +91,7 @@ export async function draw(sec, n, src = 'mix') {
   await loadBank();
   const weak = sec === 'gra' ? weakTopics(2) : [];
   const val0 = b => score(b.id) - (seen[b.id] ? 0 : (b.lv === 2 ? .5 : b.o.length < 5 ? -.2 : 0) + ((b.g || []).some(g => weak.includes(g)) ? .3 : 0)), vals = new Map(), val = b => vals.get(b.id);
-  const all = BANK.items.filter(b => b.c === sec && !N.flags[b.id]), ord = new Map(all.map((b, i) => [b.id, i])); all.forEach(b => vals.set(b.id, val0(b)));
+  const all = BANK.items.filter(b => b.c === sec && !b.ret && !N.flags[b.id]), ord = new Map(all.map((b, i) => [b.id, i])); all.forEach(b => vals.set(b.id, val0(b)));
   const bs = all.slice().sort((a, b) => val(a) - val(b));
   const rest = n - out.length; if (grouped) { const by = {}; bs.forEach(b => (by[b.p] = by[b.p] || []).push(b)); const avg = g => g.reduce((t, b) => t + val(b), 0) / g.length;
     const l = Object.values(by).map(g => [g, avg(g)]).sort((a, b) => a[1] - b[1]).map(x => x[0]); let c = 0;

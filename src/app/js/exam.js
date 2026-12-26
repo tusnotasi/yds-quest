@@ -43,12 +43,19 @@ function grade() {
   const used = LIMIT - a.left, d = N.days[dayKey()] = N.days[dayKey()] || [0, 0, 0, 0]; d[0] += a.a.filter(x => x >= 0).length; d[1] += ok; d[2] += Math.round(used);
   Object.assign(a, { done: true, ok, n, score: Math.round(ok / n * 1000) / 10, by, day: dayKey(), used, at: now, c: {} }); if (N.plan && N.plan.items.some(i => i.k === 'exam')) N.plan.done.exam = 1; save(); X = null; result(id);
 }
+// What to do with the result: the sections that cost most, one tap from practice, and a text version to send.
+const lostBy = a => SEC.filter(s => a.by[s.k]).map(s => [s, a.by[s.k][1] - a.by[s.k][0]]).filter(x => x[1] > 0).sort((x, y) => y[1] - x[1]);
+function nextStep(a, id) {
+  const l = lostBy(a).slice(0, 3), blank = a.a.filter(x => x < 0).length; if (!l.length) return '';
+  return `<h2>Sıradaki adım</h2><p class="dim">${blank ? `${blank} soruyu boş bıraktın. Yanlış doğruyu götürmez, hepsini işaretle. ` : ''}En çok bu bölümlerde soru kaybettin:</p><div class="tiles">${l.map(([s, n]) => `<button data-a="xprac|${s.k}"><b>${s.n}</b><span>${n} soru kaçtı. Şimdi ${s.k === 'rea' ? 8 : 10} soru çöz</span></button>`).join('')}</div><div class="row"><button class="b2" data-a="xcopy|${id}">Sonucu kopyala</button></div>`;
+}
+export const resultText = id => { const a = N.ex[id]; return `${id[0] === 'm' ? 'Deneme ' + id.slice(1) : id}: ${num(a.score)} puan, ${a.ok}/${a.n} doğru, ${dur(a.used)}\n` + SEC.filter(s => a.by[s.k]).map(s => `${s.n}: ${a.by[s.k][0]}/${a.by[s.k][1]}, soru başına ${mmss(a.by[s.k][2] / a.by[s.k][1])}`).join('\n'); };
 export async function result(id) {
   const e = await loadExam(id), a = N.ex[id]; clearInterval(tick);
   const wrong = []; for (let k = 1; k <= 80; k++) { const q = examQ(e, k); if (q && a.a[k - 1] !== q.a) wrong.push(k); }
   paint(`<main class="end wide"><button class="lnk" data-a="nav|denemeler">${ic('back')} Denemeler</button><p class="kick">${esc(e.name)}, ${dur(a.used)}</p><h1>${num(a.score)} puan</h1><p class="lead">${a.ok} doğru, ${a.n - a.ok} yanlış veya boş. ${a.score >= N.target ? `Hedefin olan ${N.target} puanı geçtin.` : `${N.target} için ${Math.ceil(a.n * N.target / 100) - a.ok} doğru daha gerekiyor.`}${e.official ? '' : ' Bu sınavın anahtarı resmî değil, puanı yaklaşık say.'}${a.n < 80 ? ` ${80 - a.n} soru kaynakta okunamadığı için puan ${a.n} soru üzerinden hesaplandı.` : ''}</p>
 <h2>Bölümler</h2><table class="tb"><thead><tr><th>Bölüm</th><th>Doğru</th><th>Soru başına</th></tr></thead><tbody>${SEC.filter(s => a.by[s.k]).map(s => { const b = a.by[s.k]; return `<tr><td>${s.n}</td><td><span class="mb"><i style="width:${b[0] / b[1] * 100}%"></i></span><b>${b[0]} / ${b[1]}</b></td><td class="${b[2] / b[1] > s.t * 1.2 ? 'warn' : ''}">${mmss(b[2] / b[1])}</td></tr>`; }).join('')}</tbody></table>
-<h2>Kaçan sorular</h2>${wrong.length ? `<p class="dim">Numaraya dokun, soruyu ve açıklamasını gör.</p><div class="nums">${wrong.map(k => `<button data-a="xrev|${id}:${k}">${k}</button>`).join('')}</div>` : '<p>Hepsi doğru.</p>'}</main>`, 'plain');
+${nextStep(a, id)}<h2>Kaçan sorular</h2>${wrong.length ? `<p class="dim">Numaraya dokun, soruyu ve açıklamasını gör.</p><div class="nums">${wrong.map(k => `<button data-a="xrev|${id}:${k}">${k}</button>`).join('')}</div>` : '<p>Hepsi doğru.</p>'}</main>`, 'plain');
 }
 act.xres = id => result(id);
 let RQ = null;

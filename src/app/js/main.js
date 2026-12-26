@@ -1,6 +1,6 @@
 // Pages, navigation, daily plan.
 import { N, save, boot, rescue, connect, onRemote, sync, dayNo, dayKey, errorsDue, errorsOpen, streak } from './store.js';
-import { SEC, S, PLAN, RESERVED, hasPast, hasFull, EXAMS, GUIDE, WORDS, setReader, loadCore, loadBank, draw, drawMini, drawTopic, topicStats, weakTopics, BANK, estimate, priorities, getQ, secAt, isExamId, wordsDue, wordsNew } from './data.js';
+import { SEC, S, PLAN, RESERVED, examDone, hasPast, hasFull, EXAMS, GUIDE, WORDS, setReader, loadCore, loadBank, draw, drawMini, drawTopic, topicStats, weakTopics, BANK, estimate, priorities, getQ, secAt, isExamId, wordsDue, wordsNew } from './data.js';
 import { $, esc, md, ic, act, app, paint, sheet, closeSheet, toast, pct, num, mmss, dur, dateTR, SITE, standalone, pref, applyPrefs, buzz } from './ui.js';
 import { pack, unpack, take } from './carry.js';
 import { start, resume, pending, dropPending, REASON } from './quiz.js';
@@ -19,6 +19,24 @@ addEventListener('hashchange', () => { const h = location.hash.slice(1); if (h &
 function route() { const [a, b] = page.split('-'); (({ bugun: today, calis: () => b === 'konu' ? topics() : b === 'defter' ? notebook() : b === 'yontem' ? methods() : S[b] ? section(b) : practice(), kelime: vocab, denemeler: exams, gelisim: progress, ayarlar: settings })[a] || today)(); }
 const daysLeft = () => N.exam ? Math.round((new Date(N.exam + 'T12:00') - new Date(dayKey() + 'T12:00')) / 864e5) : null;
 
+// ---- calendar: full mocks spread evenly over the weeks left, mini mocks in between; it rebuilds itself every week
+const monday = (t = Date.now()) => { const d = new Date(t); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d; };
+const inWeek = (day, m) => { const x = (new Date(day + 'T12:00') - m) / 864e5; return x > -.5 && x < 6.5; };
+function calendar() {
+  if (!N.exam) return null; const m0 = monday(), W = Math.round((monday(new Date(N.exam + 'T12:00')) - m0) / 6048e5); if (W < 1 || W > 60) return null;
+  const fin = Object.entries(N.ex).filter(([, a]) => a.done && inWeek(a.day, m0))[0], left = EXAMS.filter(e => RESERVED.has(e.id) && !examDone(e.id)), from = fin ? 1 : 0, n = W - from, k = Math.min(left.length, Math.ceil(n * .6) || 0), at = {};
+  for (let i = 0; i < k; i++) at[from + (k > 1 ? Math.round(i * (n - 1) / (k - 1)) : 0)] = left[i];
+  const rows = []; for (let i = 0; i < W; i++) { const a = new Date(m0); a.setDate(a.getDate() + i * 7); const b = new Date(a); b.setDate(b.getDate() + 6); rows.push({ a, b, e: at[i] || null, fin: i ? null : fin, mini: i ? null : N.minis.filter(x => inWeek(x.d, m0)).slice(-1)[0] }); } return rows;
+}
+const dm = d => d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' }), span = (a, b) => (a.getMonth() === b.getMonth() ? a.getDate() : dm(a)) + ' - ' + dm(b);
+const examWeek = () => { const d = daysLeft(); return d != null && d >= 0 && d < 7; };
+function calHTML() {
+  if (examWeek()) return '<h2>Sınav haftası</h2><p class="dim">Tam deneme çözme, yeni konuya başlama. Kelimelerini ve eski yanlışlarını tekrar et, uykunu düzene koy.</p>';
+  const c = calendar(); if (!c) return '';
+  const row = (r, i) => { const name = r.fin ? (EXAMS.find(x => x.id === r.fin[0]) || {}).name || 'Deneme' : r.e ? r.e.name : 'Mini deneme', ok = r.fin || (!r.e && r.mini); return `<li class="${i ? '' : 'now'}"><span>${i ? span(r.a, r.b) : 'Bu hafta'}</span><b>${esc(name)}</b>${ok ? `<em>${r.fin ? num(r.fin[1].score) + ' puan' : `${r.mini.ok} / ${r.mini.n}`}</em>` : i ? `<em>${r.e ? '80 soru' : '20 soru'}</em>` : `<button class="b1 sm" data-a="${r.e ? 'xstart|' + r.e.id : 'mini'}">${r.e && N.ex[r.e.id] ? 'Devam et' : 'Başla'}</button>`}</li>`; };
+  return `<h2>Sınava kadar takvim</h2><p class="dim">${c.length} hafta var. Her hafta bir deneme var, tam denemelerin arasında mini denemeler. Bir hafta kaçırırsan takvim kendini yeniden kurar.</p><ul class="cal">${c.slice(0, 4).map(row).join('')}</ul>${c.length > 4 ? `<details class="more"><summary>Kalan ${c.length - 4} hafta</summary><ul class="cal">${c.slice(4).map((r, i) => row(r, i + 4)).join('')}<li><span>Sınav haftası</span><b>Hafif tekrar</b><em>yeni konu yok</em></li></ul></details>` : ''}`;
+}
+
 // ---- plan
 const isWeekend = () => [0, 6].includes(new Date().getDay());
 const lastExam = () => Object.values(N.ex).filter(a => a.done).sort((a, b) => a.day < b.day ? 1 : -1)[0];
@@ -28,12 +46,12 @@ function plan() {
   const w = Math.min(20, wordsDue().length) + N.newPerDay; items.push({ k: 'word', t: 'Kelime', s: `${Math.min(20, wordsDue().length)} tekrar, ${N.newPerDay} yeni`, sec: w * 14 }); left -= w * 14;
   const er = errorsDue().length; if (er) { const n = Math.min(8, er); items.push({ k: 'err', t: 'Eski yanlışların', s: `${n} soru`, sec: n * 80, n }); left -= n * 80; }
   const pr = priorities(); let i = 0; while ((left > 300 || i < 1) && i < 4) { const k = pr[i].k, unit = k === 'rea' ? 4 : k === 'clo' ? 5 : 5; let n = unit; while (n < unit * 2 && (n + unit) * S[k].t < left * .8) n += unit; items.push({ k: 'sec-' + k, sec1: k, t: S[k].n, s: `${n} soru${hasPast() ? ', çoğu çıkmış sınavlardan' : ''}`, sec: n * S[k].t, n }); left -= n * S[k].t; i++; }
-  if (isWeekend() && (!le || dayNo() - days >= 6)) items.push({ k: 'exam', t: 'Haftalık deneme', s: '80 soru, 180 dakika', sec: 10800, opt: 1 });
+  if (isWeekend() && !examWeek()) { const c = calendar(), r = c && c[0]; if (r && !r.fin && !r.e && !r.mini) items.push({ k: 'mini', t: 'Mini deneme', s: '20 soru, 45 dakika', sec: 2700, opt: 1 }); else if (r ? r.e : !le || dayNo() - days >= 6) items.push({ k: 'exam', t: r ? 'Haftalık deneme: ' + r.e.name : 'Haftalık deneme', s: '80 soru, 180 dakika', sec: 10800, opt: 1 }); }
   N.plan = { d, min: N.min, items, done: keepDone }; save(); return N.plan;
 }
 act.plan = async k => {
   const it = plan().items.find(x => x.k === k); if (k === 'word') return review('mix', () => go('bugun'), 'word');
-  if (k === 'exam') return go('denemeler'); if (k === 'err') return errRun(it.n, 'err');
+  if (k === 'exam') return go('denemeler'); if (k === 'mini') return act.mini(); if (k === 'err') return errRun(it.n, 'err');
   busy(async () => start(it.t, await draw(it.sec1, it.n), () => go('bugun'), k));
 };
 async function busy(f) { try { document.body.classList.add('busy'); await f(); } catch (e) { console.error(e); toast('Yüklenemedi. Bağlantını kontrol edip yeniden dene.'); } document.body.classList.remove('busy'); }
@@ -57,7 +75,7 @@ function today() {
 }
 act.how = () => { const e = estimate(); sheet(`<h2>Tahmin nasıl hesaplanıyor?</h2><p>${N.target} puan ${e.need} doğru demek, yani en fazla ${80 - e.need} yanlış. Her bölüm için buradaki son 50 cevabına${N.last ? ` ve son sınavına (${N.last})` : ''} bakılır. Deneme soruları daha ağır sayılır, 4 şıklı alıştırmalarda şans payı düşülür.</p><p class="dim">Hata payı ±${Math.round(e.sd)} puan. Tam deneme çözdükçe daralır.</p><div class="row"><button class="b1" data-a="close">Tamam</button></div>`); };
 act.mini = () => sheet(`<h2>Mini deneme</h2><p>20 soru, 45 dakika. Bölüm dağılımı gerçek sınavla aynı oranda. Cevaplar sonda açıklanır.</p><div class="row"><button class="b1" data-a="minigo">Süreyi başlat</button><button class="b2" data-a="close">Vazgeç</button></div>`);
-act.minigo = () => { closeSheet(); busy(async () => start('Mini deneme', await drawMini(), () => go('denemeler'), '', 2700)); };
+act.minigo = () => { closeSheet(); busy(async () => start('Mini deneme', await drawMini(), () => go('denemeler'), 'mini', 2700)); };
 act.quick = () => busy(async () => { const top = priorities().map(x => x.k).filter(k => k !== 'rea' && k !== 'clo'), l = await Promise.all([[top[0], 2], [top[1], 2], [top[2], 1]].map(([k, n]) => draw(k, n))); start('Hızlı 5 soru', l.flat(), () => go('bugun')); });
 act.res = () => busy(() => resume(() => go('bugun'))); act.resx = () => { dropPending(); go('bugun'); };
 
@@ -112,7 +130,7 @@ document.addEventListener('word', () => { if (page === 'kelime' && document.body
 function exams() {
   const row = e => { const a = N.ex[e.id], st = a && a.done ? `<b class="sc">${num(a.score)}</b>` : a ? `${a.a.filter(x => x >= 0).length} / 80, ${mmss(a.left)} kaldı` : `${e.n - e.skip.filter(n => !(e.id === 'y2024_1' && (n === 8 || n === 9))).length} soru`; return `<li><div><b>${esc(e.name)}</b><span>${st}${e.why > 40 ? ', açıklamalı' : ''}</span></div>${a && a.done ? `<button class="b2 sm" data-a="xres|${e.id}">Sonuç</button><button class="b2 sm" data-a="xstart|${e.id}">Yeniden</button>` : `<button class="${a ? 'b1' : 'b2'} sm" data-a="xstart|${e.id}">${a ? 'Devam et' : 'Başla'}</button>`}</li>`; };
   const g = [['Özgün denemeler', 'YDS biçiminde hazırlanmış yeni sorular, hepsi açıklamalı. ÖSYM sorusu değildir.', EXAMS.filter(e => e.own)], ['Çıkmış sınavlardan ayrılanlar', 'Resmî anahtarlı. Soruları çalışma setlerine karışmaz, ilk kez denemede görürsün.', EXAMS.filter(e => !e.own && RESERVED.has(e.id))], ['Diğer resmî anahtarlı sınavlar', 'Soruları çalışma setlerinde de çıkar.', EXAMS.filter(e => e.official && !RESERVED.has(e.id))], ['Anahtarı resmî olmayan sınavlar', 'Cevaplar Claude çözümü ve doğrulanmadı. Puanı yaklaşık kabul et.', EXAMS.filter(e => !e.official)]].filter(x => x[2].length);
-  shell(`<main class="page"><h1>Denemeler</h1><div class="tiles two"><button data-a="mini"><b>Mini deneme</b><span>20 soru, 45 dakika. Her seferinde yeni sorular.${N.minis.length ? ` Son: ${N.minis[N.minis.length - 1].ok} / ${N.minis[N.minis.length - 1].n}` : ''}</span></button></div><p class="lead">Tam deneme 80 soru, 180 dakika. Haftada bir tane, tek oturuşta.</p>${g.map(([t, d, l]) => `<h2>${t}</h2><p class="dim">${d}</p><ul class="exl">${l.map(row).join('')}</ul>`).join('')}</main>`);
+  shell(`<main class="page"><h1>Denemeler</h1><div class="tiles two"><button data-a="mini"><b>Mini deneme</b><span>20 soru, 45 dakika. Her seferinde yeni sorular.${N.minis.length ? ` Son: ${N.minis[N.minis.length - 1].ok} / ${N.minis[N.minis.length - 1].n}` : ''}</span></button></div><p class="lead">Tam deneme 80 soru, 180 dakika. Tek oturuşta çöz.</p>${calHTML()}${g.map(([t, d, l]) => `<h2>${t}</h2><p class="dim">${d}</p><ul class="exl">${l.map(row).join('')}</ul>`).join('')}</main>`);
 }
 act.xstart = id => { const a = N.ex[id]; if (a && !a.done) return busy(() => openExam(id)); const e = EXAMS.find(x => x.id === id); sheet(`<h2>${esc(e.name)}</h2><p>Süre 180 dakika. Yanlış doğruyu götürmez, boş bırakma. Şıkkın yanındaki çizgiyle eleyebilir, soruyu sonra bakmak üzere işaretleyebilirsin.</p><div class="row"><button class="b1" data-a="xbegin|${id}">Süreyi başlat</button><button class="b2" data-a="close">Vazgeç</button></div>`); };
 act.xbegin = id => { closeSheet(); busy(() => openExam(id)); };

@@ -100,7 +100,7 @@ export async function draw(sec, n, src = 'mix') {
   } else if (src !== 'bank') { real.sort((a, b) => a._ - b._); out.push(...real.slice(0, src === 'real' ? n : Math.ceil(n * .7))); if (src === 'real') return shuffle(out); }
   await loadBank();
   const weak = sec === 'gra' ? weakTopics(2) : [];
-  const val0 = b => score(b.id) - (seen[b.id] ? 0 : (b.lv === 3 ? .7 : b.lv === 2 ? .5 : b.o.length < 5 ? -.2 : 0) + ((b.g || []).some(g => weak.includes(g)) ? .3 : 0)), vals = new Map(), val = b => vals.get(b.id);
+  const val0 = b => score(b.id) - (seen[b.id] ? 0 : (b.lv === 3 ? .9 : b.lv === 2 ? .5 : b.o.length < 5 ? -.2 : 0) + ((b.g || []).some(g => weak.includes(g)) ? .3 : 0)), vals = new Map(), val = b => vals.get(b.id);
   const taken = id => id[0] === 'd' && N.ex['m' + id[1]]; // questions of an early mock that was really taken
   const all = BANK.items.filter(b => b.c === sec && !b.ret && !N.flags[b.id] && !taken(b.id)), ord = new Map(all.map((b, i) => [b.id, i])); all.forEach(b => vals.set(b.id, val0(b)));
   const bs = all.slice().sort((a, b) => val(a) - val(b));
@@ -112,7 +112,7 @@ export async function draw(sec, n, src = 'mix') {
 }
 export async function drawTopic(i, n) {
   await loadBank(); const seen = lastSeen();
-  return BANK.items.filter(b => b.g && b.g.includes(i)).map(b => [b, (seen[b.id] || 0) + Math.random() - (b.lv === 2 ? 1 : 0)]).sort((a, b) => a[1] - b[1]).slice(0, n).map(x => bankQ(x[0]));
+  return BANK.items.filter(b => b.g && b.g.includes(i)).map(b => [b, (seen[b.id] || 0) + Math.random() - (b.lv === 3 ? 1.3 : b.lv === 2 ? 1 : 0)]).sort((a, b) => a[1] - b[1]).slice(0, n).map(x => bankQ(x[0]));
 }
 export function topicStats() {
   if (!BANK) return []; const st = GUIDE.topics.map(() => [0, 0, 0]); BANK.items.forEach(b => (b.g || []).forEach(g => st[g][2]++));
@@ -126,7 +126,7 @@ export async function drawMini() { const l = []; for (const [k, n] of [['voc', 2
 
 // ---- estimate: expected correct answers out of 80
 // Practice items have 4 options, the exam has 5, so a lucky guess is worth less there.
-const full = id => isExamId(id) && !/^m\d:/.test(id) || id.startsWith('nj'); // as long as the real thing; shorter practice counts half
+const full = id => isExamId(id) && !/^m\d:/.test(id) || /^n[jkl]/.test(id); // as long as the real thing; shorter practice counts half
 const four = p => { const k = Math.max(0, (p - .25) / .75); return k + (1 - k) * .2; };
 export function estimate() {
   const base = (N.last || 65) / 100, secs = {}; let tot = 0, v = 0;

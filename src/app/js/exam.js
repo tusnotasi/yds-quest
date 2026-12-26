@@ -1,7 +1,7 @@
 // Full mock exam: 80 questions, 180 minutes, no feedback until the end.
 import { N, save, saveLocal, dayNo, dayKey } from './store.js';
 import { SEC, S, secAt, loadExam, examQ, isExamId, EXAMS } from './data.js';
-import { $, esc, md, ic, act, paint, sheet, closeSheet, mmss, dur, num, toast, buzz, swipe, awake, ring, burst } from './ui.js';
+import { $, esc, md, ic, act, paint, sheet, closeSheet, mmss, dur, num, toast, buzz, swipe, awake, ring, burst, paceText } from './ui.js';
 import { passageHTML, stemHTML, noteOf, flagIt, keepPlace, evidence, evBtn, noteFor, markTrap, dense } from './quiz.js';
 import { explain, aiBtn } from './ask.js';
 const LIMIT = 180 * 60; let X = null, tick = 0, home = () => {};
@@ -13,21 +13,24 @@ export async function openExam(id) {
   if (!a || a.done) { a = N.ex[id] = { a: Array(80).fill(-1), f: [], c: {}, q: Array(80).fill(0), left: LIMIT, i: 0, at: Date.now(), prev: a && a.done ? [...(a.prev || []), [a.day, a.score]] : [] }; save(); }
   X.i = a.i || 0; X.last = Date.now(); clearInterval(tick); tick = setInterval(clock, 1000); awake(true); draw();
 }
+// Target times per section add up to about 160 minutes, which leaves twenty to look back.
+const paceNow = () => { const a = A(), n = a.a.filter(x => x >= 0).length; return n < 3 ? `${n} / 80` : `${n} / 80, ${paceText(a.a.reduce((t, x, i) => t + (x >= 0 ? secAt(i + 1).t : 0), 0), LIMIT - a.left)}`; };
+const showPace = () => { const p = $('#pace'); if (p) { const t = paceNow(); if (p.textContent !== t) p.textContent = t; p.classList.toggle('low', /geride/.test(t)); } };
 function clock() {
   if (!X || !document.body.classList.contains('exam')) return clearInterval(tick); const now = Date.now(), d = Math.min(5, (now - X.last) / 1000); X.last = now; if (document.hidden) return;
-  const a = A(); a.left -= d; a.q[X.i] += d; const t = $('#clk'); if (t) { t.textContent = mmss(a.left); t.classList.toggle('low', a.left < 900); } if (now - (X.kept || 0) > 10000) keepClock(); if (a.left <= 0) { toast('Süre doldu'); grade(); }
+  const a = A(); a.left -= d; a.q[X.i] += d; const t = $('#clk'); if (t) { t.textContent = mmss(a.left); t.classList.toggle('low', a.left < 900); } showPace(); if (now - (X.kept || 0) > 10000) keepClock(); if (a.left <= 0) { toast('Süre doldu'); grade(); }
 }
 function keepClock() { const a = A(); X.kept = Date.now(); a.at = X.kept; a.left = Math.round(a.left * 10) / 10; a.q = a.q.map(x => Math.round(x * 10) / 10); saveLocal(); }
 addEventListener('visibilitychange', () => { if (document.hidden && X) keepClock(); });
 const valid = n => !!examQ(X.e, n);
 function draw(anim = 'in') {
   const a = A(), n = X.i + 1, q = examQ(X.e, n); a.i = X.i; const cut = a.c[n] || [];
-  paint(`<header class="bar"><button class="rb" data-a="xpause" aria-label="Ara ver">${ic('x')}</button><b id="clk" class="clk">${mmss(a.left)}</b><button class="b2 sm" data-a="xgrid">${ic('grid')} Optik form</button></header>
+  paint(`<header class="bar"><button class="rb" data-a="xpause" aria-label="Ara ver">${ic('x')}</button><div class="ck"><b id="clk" class="clk">${mmss(a.left)}</b><small id="pace"></small></div><button class="b2 sm" data-a="xgrid">${ic('grid')} Optik form</button></header>
 <main class="quiz${q && q.passage ? ' two' : ''}">${q ? `${q.passage ? `<section class="left">${passageHTML(q)}</section>` : ''}<section class="right"><p class="src"><b>Soru ${n}</b> ${S[q.sec].n}</p>${stemHTML(q)}<div class="opts${dense(q)}" id="opts">${q.o.map((o, i) => `<div class="xo ${cut.includes(i) ? 'cut' : ''}"><button class="opt ${a.a[X.i] === i ? 'sel' : ''}" data-a="pick|${i}" aria-pressed="${a.a[X.i] === i}"><i>${'ABCDE'[i]}</i><span>${esc(o)}</span></button><button class="rb" data-a="xcut|${i}" aria-label="${'ABCDE'[i]} şıkkını ele">${ic('cut')}</button></div>`).join('')}</div></section>` : `<section class="right"><h2>Soru ${n}</h2><p>Bu sorunun metni kaynakta okunamıyor. Puanlamaya katılmaz.</p></section>`}</main>
 <footer class="xnav"><button class="b2 pv" data-a="xgo|${X.i - 1}" aria-label="Önceki soru" ${X.i ? '' : 'disabled'}>${ic('back')}</button><button class="b2 fl2 ${a.f.includes(n) ? 'on' : ''}" data-a="xflag" aria-pressed="${a.f.includes(n)}">${ic('flag')} İşaretle</button>${X.i < 79 ? `<button class="b1" data-a="xgo|${X.i + 1}">Sonraki ${ic('next')}</button>` : '<button class="b1" data-a="xfin">Bitir</button>'}</footer>`, 'exam', anim);
-  if (q) keepPlace(q);
+  showPace(); if (q) keepPlace(q);
 }
-window.__exPick = i => { const a = A(); a.a[X.i] = a.a[X.i] === i ? -1 : i; a.at = Date.now(); save(); buzz(); document.querySelectorAll('#opts .opt').forEach((b, j) => { b.classList.toggle('sel', a.a[X.i] === j); b.setAttribute('aria-pressed', a.a[X.i] === j); }); };
+window.__exPick = i => { const a = A(); a.a[X.i] = a.a[X.i] === i ? -1 : i; a.at = Date.now(); save(); buzz(); showPace(); document.querySelectorAll('#opts .opt').forEach((b, j) => { b.classList.toggle('sel', a.a[X.i] === j); b.setAttribute('aria-pressed', a.a[X.i] === j); }); };
 act.xcut = i => { const c = A().c, n = X.i + 1; i = +i; c[n] = c[n] || []; c[n].includes(i) ? c[n].splice(c[n].indexOf(i), 1) : c[n].push(i); document.querySelectorAll('#opts .xo').forEach((b, j) => b.classList.toggle('cut', c[n].includes(j))); save(); };
 act.xgo = i => { closeSheet(); const o = X.i; X.i = Math.max(0, Math.min(79, +i)); if (o !== X.i || !document.querySelector('#opts')) draw(X.i > o ? 'next' : 'prev'); };
 swipe(document.getElementById('app'), d => { if (X && document.body.classList.contains('exam') && $('#sheet').hidden) act.xgo(X.i + d); });
@@ -49,13 +52,15 @@ function nextStep(a, id) {
   const l = lostBy(a).slice(0, 3), blank = a.a.filter(x => x < 0).length; if (!l.length) return '';
   return `<h2>Sıradaki adım</h2><p class="dim">${blank ? `${blank} soruyu boş bıraktın. Yanlış doğruyu götürmez, hepsini işaretle. ` : ''}En çok bu bölümlerde soru kaybettin:</p><div class="box">${l.map(([s, n]) => `<button class="rw" data-a="xprac|${s.k}"><span class="ti">${ic('pen')}</span><span><b>${s.n}</b><small>Şimdi 10 soru çöz</small></span><span class="pill">${n} kaçtı</span></button>`).join('')}</div><div class="row"><button class="b2" data-a="xcopy|${id}">Sonucu kopyala</button></div>`;
 }
+// The section that took the most time beyond its target, if any.
+function slow(a) { const l = SEC.filter(s => a.by[s.k]).map(s => [s, a.by[s.k][2] - s.t * a.by[s.k][1]]).filter(x => x[1] > 120).sort((x, y) => y[1] - x[1]); return l.length ? `<p class="dim" style="margin:12px 4px 0">En çok zamanı ${l[0][0].n} aldı, hedefin ${Math.round(l[0][1] / 60)} dakika üstünde.</p>` : ''; }
 export const resultText = id => { const a = N.ex[id]; return `${(EXAMS.find(e => e.id === id) || {}).name || id}: ${num(a.score)} puan, ${a.ok}/${a.n} doğru, ${dur(a.used)}\n` + SEC.filter(s => a.by[s.k]).map(s => `${s.n}: ${a.by[s.k][0]}/${a.by[s.k][1]}, soru başına ${mmss(a.by[s.k][2] / a.by[s.k][1])}`).join('\n'); };
 export async function result(id) {
   const e = await loadExam(id), a = N.ex[id]; clearInterval(tick);
   const wrong = []; for (let k = 1; k <= 80; k++) { const q = examQ(e, k); if (q && a.a[k - 1] !== q.a) wrong.push(k); }
   paint(`<main class="end wide"><header class="hd">${a.score >= N.target ? burst() : ''}<button class="lnk" data-a="nav|denemeler">${ic('back')} Denemeler</button><p class="kick" style="clear:both">${esc(e.name)}, ${dur(a.used)}</p>${ring(a.ok / a.n, `${a.ok}/${a.n}`)}<h1>${num(a.score)} puan</h1><p class="lead">${a.score >= N.target ? `Hedefin olan ${N.target} puanı geçtin.` : `${N.target} için ${Math.ceil(a.n * N.target / 100) - a.ok} doğru daha gerekiyor.`}${e.official ? '' : ' Bu sınavın anahtarı resmî değil, puanı yaklaşık say.'}${a.n < 80 ? ` ${80 - a.n} soru kaynakta okunamadığı için puan ${a.n} soru üzerinden hesaplandı.` : ''}</p></header><div class="page">
 <h2>Bölümler</h2><div class="box"><table class="tb"><thead><tr><th>Bölüm</th><th>Doğru</th><th>Soru başına</th></tr></thead><tbody>${SEC.filter(s => a.by[s.k]).map(s => { const b = a.by[s.k]; return `<tr><td>${s.n}</td><td><span class="mb"><i style="width:${b[0] / b[1] * 100}%"></i></span><b>${b[0]} / ${b[1]}</b></td><td class="${b[2] / b[1] > s.t * 1.2 ? 'warn' : ''}">${mmss(b[2] / b[1])}</td></tr>`; }).join('')}</tbody></table></div>
-${nextStep(a, id)}<h2>Kaçan sorular</h2>${wrong.length ? `<p class="dim">Numaraya dokun, soruyu ve açıklamasını gör.</p><div class="nums">${wrong.map(k => `<button data-a="xrev|${id}:${k}">${k}</button>`).join('')}</div>` : '<p class="dim">Hepsi doğru.</p>'}</div></main>`, 'plain');
+${slow(a)}${nextStep(a, id)}<h2>Kaçan sorular</h2>${wrong.length ? `<p class="dim">Numaraya dokun, soruyu ve açıklamasını gör.</p><div class="nums">${wrong.map(k => `<button data-a="xrev|${id}:${k}">${k}</button>`).join('')}</div>` : '<p class="dim">Hepsi doğru.</p>'}</div></main>`, 'plain');
 }
 act.xres = id => result(id);
 let RQ = null;

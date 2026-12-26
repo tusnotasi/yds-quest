@@ -1,16 +1,16 @@
 // Practice runner: one question at a time, feedback straight away.
 import { N, save, logAnswer, dayKey } from './store.js';
 import { S, getQ, isExamId, TRAP } from './data.js';
-import { $, esc, md, ic, act, paint, sheet, closeSheet, mmss, pct, toast, buzz, swipe, awake, ring, burst, combo, fin, planDone } from './ui.js';
+import { $, esc, md, ic, act, paint, sheet, closeSheet, mmss, pct, toast, buzz, swipe, awake, ring, burst, combo, fin, planDone, paceText } from './ui.js';
 import { explain, aiBtn } from './ask.js';
 
 export const REASON = { kel: 'Kelimeyi bilmiyordum', gra: 'Kuralı bilmiyordum', oku: 'Metni yanlış anladım', cel: 'Çeldiriciye kandım', hiz: 'Acele ettim' };
 const RK = 'yds2:run'; let R = null;
-const keep = () => { try { R ? localStorage.setItem(RK, JSON.stringify({ title: R.title, ids: R.qs.map(q => q.id), i: R.i, res: R.res, done: R.doneKey, at: Date.now(), t: R.timed && { left: R.timed.left, tm: R.timed.tm, a: R.timed.a.map((x, i) => x < 0 ? null : R.qs[i].o[x]) } })) : localStorage.removeItem(RK); } catch (e) {} };
+const keep = () => { try { R ? localStorage.setItem(RK, JSON.stringify({ title: R.title, ids: R.qs.map(q => q.id), i: R.i, res: R.res, done: R.doneKey, at: Date.now(), t: R.timed && { left: R.timed.left, all: R.timed.all, tm: R.timed.tm, a: R.timed.a.map((x, i) => x < 0 ? null : R.qs[i].o[x]) } })) : localStorage.removeItem(RK); } catch (e) {} };
 export const pending = () => { try { const r = JSON.parse(localStorage.getItem(RK)); return r && Date.now() - r.at < 864e5 * 2 && r.res.length < r.ids.length ? { ...r, n: r.t ? r.t.a.filter(Boolean).length : r.res.length } : null; } catch (e) { return null; } };
 export const dropPending = () => { try { localStorage.removeItem(RK); } catch (e) {} };
 export function start(title, qs, onDone, doneKey, secs) { if (!qs.length) return toast('Bu seçimde soru kalmadı'); R = { title, qs, i: 0, res: [], onDone, doneKey }; if (secs) R.timed = { left: secs, all: secs, a: qs.map(() => -1), tm: qs.map(() => 0) }; keep(); secs ? drawTimed() : draw(); }
-export async function resume(onDone) { const p = pending(); if (!p) return; const qs = (await Promise.all(p.ids.map(getQ))); if (qs.some(q => !q)) return dropPending(); R = { title: p.title, qs, i: p.res.length, res: p.res, onDone, doneKey: p.done }; if (p.t) { R.i = p.i; R.timed = { left: p.t.left, tm: p.t.tm, a: p.t.a.map((x, i) => x == null ? -1 : qs[i].o.indexOf(x)) }; return drawTimed(); } draw(); }
+export async function resume(onDone) { const p = pending(); if (!p) return; const qs = (await Promise.all(p.ids.map(getQ))); if (qs.some(q => !q)) return dropPending(); R = { title: p.title, qs, i: p.res.length, res: p.res, onDone, doneKey: p.done }; if (p.t) { R.i = p.i; R.timed = { left: p.t.left, all: p.t.all || qs.reduce((t, q) => t + S[q.sec].t, 0), tm: p.t.tm, a: p.t.a.map((x, i) => x == null ? -1 : qs[i].o.indexOf(x)) }; return drawTimed(); } draw(); }
 export const running = () => !!R;
 
 const markBlank = (t, n) => { let h = esc(t); h = h.replace(/\[\[____\]\]/g, '<mark class="gap now">&nbsp;</mark>'); h = h.replace(/\((\d\d)\)\s*____/g, (m, k) => `<mark class="gap${+k === n ? ' now' : ''}">${k}</mark>`); return h.replace(/____/g, '<mark class="gap">&nbsp;</mark>'); };
@@ -54,7 +54,9 @@ function draw() {
 <main class="quiz${wide}">${q.passage ? `<section class="left">${passageHTML(q)}</section>` : ''}<section class="right"><p class="src"><b>${S[q.sec].n}</b> ${esc(q.src)}${isExamId(q.id) ? ', soru ' + q.n : ''}</p>${stemHTML(q)}<div class="opts${dense(q)}" id="opts">${q.o.map((o, i) => optHTML(q, o, i, '')).join('')}</div><div id="fb" aria-live="polite"></div></section></main>`, 'run', R.i ? 'next' : 'in');
   keepPlace(q); awake(true);
 }
-export function keepPlace(q) { const p = $('#app .pass'); /* not a closing sheet's copy */ if (!p) { same = ''; return; } if (same && same.k === q.pk) { p.scrollTop = same.y; if (same.h) p.style.maxHeight = same.h; } else same = { k: q.pk, y: 0 }; p.addEventListener('scroll', () => { same.y = p.scrollTop; }, { passive: true }); grip(p); }
+export function keepPlace(q) { const p = $('#app .pass'); /* not a closing sheet's copy */ if (!p) { same = ''; return; } if (same && same.k === q.pk) { p.scrollTop = same.y; if (same.h) p.style.maxHeight = same.h; } else same = { k: q.pk, y: 0 }; seeGap(p); p.addEventListener('scroll', () => { same.y = p.scrollTop; }, { passive: true }); grip(p); }
+// In a cloze text the blank being asked about is brought into view.
+function seeGap(p) { const g = p.querySelector('.gap.now'); if (!g) return; const y = g.getBoundingClientRect().top - p.getBoundingClientRect().top, h = p.clientHeight; if (y < 24 || y > h - 64) p.scrollTop += y - h * .45; }
 function grip(p) { const g = $('#app .grip'); if (!g) return; let y0 = null, h0, moved; g.onpointerdown = e => { y0 = e.clientY; h0 = p.offsetHeight; moved = false; g.setPointerCapture(e.pointerId); }; g.onpointermove = e => { if (y0 == null) return; const d = e.clientY - y0; if (Math.abs(d) > 4) moved = true; if (moved) { same.h = Math.max(110, Math.min(innerHeight * .74, h0 + d)) + 'px'; p.style.maxHeight = same.h; } }; g.onpointerup = g.onpointercancel = () => { y0 = null; setTimeout(() => { moved = false; }, 0); }; g.onclick = e => { e.stopPropagation(); if (moved) return; same.h = p.offsetHeight > innerHeight * .5 ? '34vh' : '68vh'; p.style.maxHeight = same.h; buzz(); }; }
 function answer(i) {
   if (!R || R.lock) return; R.lock = true; const q = R.qs[R.i], ok = i === q.a, secs = (Date.now() - R.t0) / 1000;
@@ -84,12 +86,13 @@ function leave() { awake(false); clearInterval(tk); const d = R.onDone; if (R.ti
 let tk = 0;
 function drawTimed(anim = 'in') {
   const T = R.timed, q = R.qs[R.i], n = R.qs.length; T.at = Date.now(); clearInterval(tk); tk = setInterval(beat, 1000); awake(true);
-  paint(`<header class="bar"><button class="rb" data-a="qexit" aria-label="Çık">${ic('x')}</button><b id="clk" class="clk">${mmss(T.left)}</b><span class="cnt" style="margin-left:auto">${R.i + 1} / ${n}</span></header>
+  paint(`<header class="bar"><button class="rb" data-a="qexit" aria-label="Çık">${ic('x')}</button><div class="ck"><b id="clk" class="clk">${mmss(T.left)}</b><small id="pace"></small></div><span class="cnt" style="margin-left:auto">${R.i + 1} / ${n}</span></header>
 <main class="quiz${q.passage ? ' two' : ''}">${q.passage ? `<section class="left">${passageHTML(q)}</section>` : ''}<section class="right"><p class="src"><b>${S[q.sec].n}</b></p>${stemHTML(q)}<div class="opts${dense(q)}" id="opts">${q.o.map((o, i) => optHTML(q, o, i, T.a[R.i] === i ? 'sel' : '')).join('')}</div></section></main>
-<footer class="xnav"><button class="b2 pv" data-a="tgo|${R.i - 1}" aria-label="Önceki soru" ${R.i ? '' : 'disabled'}>${ic('back')}</button>${R.i + 1 < n ? `<button class="b1" data-a="tgo|${R.i + 1}">Sonraki ${ic('next')}</button>` : '<button class="b1" data-a="tend">Bitir</button>'}</footer>`, 'timed', anim); keepPlace(q);
+<footer class="xnav"><button class="b2 pv" data-a="tgo|${R.i - 1}" aria-label="Önceki soru" ${R.i ? '' : 'disabled'}>${ic('back')}</button>${R.i + 1 < n ? `<button class="b1" data-a="tgo|${R.i + 1}">Sonraki ${ic('next')}</button>` : '<button class="b1" data-a="tend">Bitir</button>'}</footer>`, 'timed', anim); keepPlace(q); showPace();
 }
-function beat() { if (!R || !R.timed || !document.body.classList.contains('timed')) return clearInterval(tk); const T = R.timed, now = Date.now(), d = Math.min(5, (now - T.at) / 1000); T.at = now; if (document.hidden) return; T.left -= d; T.tm[R.i] += d; const c = $('#clk'); c.textContent = mmss(T.left); c.classList.toggle('low', T.left < 300); if (T.left <= 0) { toast('Süre doldu'); gradeTimed(); } }
-function pickTimed(i) { const T = R.timed; T.a[R.i] = T.a[R.i] === i ? -1 : i; buzz(); keep(); document.querySelectorAll('#opts .opt').forEach((b, j) => b.classList.toggle('sel', T.a[R.i] === j)); }
+const showPace = () => { const T = R.timed, p = $('#pace'); if (!p) return; const w = R.qs.map(q => S[q.sec].t), all = w.reduce((a, b) => a + b, 0), n = T.a.filter(x => x >= 0).length; p.textContent = n < 2 ? '' : paceText(T.a.reduce((t, x, i) => t + (x >= 0 ? w[i] : 0), 0) / all * T.all, T.all - T.left); p.classList.toggle('low', /geride/.test(p.textContent)); };
+function beat() { if (!R || !R.timed || !document.body.classList.contains('timed')) return clearInterval(tk); const T = R.timed, now = Date.now(), d = Math.min(5, (now - T.at) / 1000); T.at = now; if (document.hidden) return; T.left -= d; T.tm[R.i] += d; const c = $('#clk'); c.textContent = mmss(T.left); c.classList.toggle('low', T.left < 300); showPace(); if (T.left <= 0) { toast('Süre doldu'); gradeTimed(); } }
+function pickTimed(i) { const T = R.timed; T.a[R.i] = T.a[R.i] === i ? -1 : i; buzz(); keep(); showPace(); document.querySelectorAll('#opts .opt').forEach((b, j) => b.classList.toggle('sel', T.a[R.i] === j)); }
 act.tgo = i => { const o = R.i; R.i = Math.max(0, Math.min(R.qs.length - 1, +i)); keep(); if (o !== R.i) drawTimed(R.i > o ? 'next' : 'prev'); };
 act.tend = () => { const e = R.timed.a.filter(x => x < 0).length; sheet(`<h2>${esc(R.title)}</h2><p>${e ? e + ' soru boş. Yanlış doğruyu götürmez, boş bırakma.' : 'Bütün sorular işaretli.'}</p><div class="row"><button class="b1" data-a="tgrade">Bitir ve puanla</button><button class="b2" data-a="close">Sorulara dön</button></div>`); };
 act.tgrade = () => { closeSheet(); gradeTimed(); };

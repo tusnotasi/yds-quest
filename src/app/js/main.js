@@ -5,6 +5,7 @@ import { $, esc, md, ic, act, app, paint, sheet, closeSheet, toast, pct, num, mm
 import { pack, unpack, take } from './carry.js';
 import { start, resume, pending, dropPending, REASON } from './quiz.js';
 import { openExam, result, resultText, setHome } from './exam.js';
+import { drill, knownPat, patDue } from './drill.js';
 import { review, wordStats, list, stateOf } from './words.js';
 import { openWord } from './ask.js';
 
@@ -45,13 +46,14 @@ function plan() {
   const keepDone = N.plan && N.plan.d === d ? N.plan.done : {}; let left = N.min * 60; const items = [], le = lastExam(), days = le ? dayNo(new Date(le.day + 'T12:00')) : 0;
   const w = Math.min(20, wordsDue().length) + N.newPerDay; items.push({ k: 'word', t: 'Kelime', s: `${Math.min(20, wordsDue().length)} tekrar, ${N.newPerDay} yeni`, sec: w * 14 }); left -= w * 14;
   const er = errorsDue().length; if (er) { const n = Math.min(8, er); items.push({ k: 'err', t: 'Eski yanlışların', s: `${n} soru`, sec: n * 80, n }); left -= n * 80; }
+  if (patDue() || Object.keys(N.dk).length < GUIDE.pn[0] + GUIDE.pn[1]) { items.push({ k: 'pat', t: 'Edat ve bağlaç kartları', s: '10 kart, 2 dakika', sec: 150 }); left -= 150; }
   const pr = priorities(); let i = 0; while ((left > 300 || i < 1) && i < 4) { const k = pr[i].k, unit = k === 'rea' ? 4 : k === 'clo' ? 5 : 5; let n = unit; while (n < unit * 2 && (n + unit) * S[k].t < left * .8) n += unit; items.push({ k: 'sec-' + k, sec1: k, t: S[k].n, s: `${n} soru${hasPast() ? ', çoğu çıkmış sınavlardan' : ''}`, sec: n * S[k].t, n }); left -= n * S[k].t; i++; }
   if (isWeekend() && !examWeek()) { const c = calendar(), r = c && c[0]; if (r && !r.fin && !r.e && !r.mini) items.push({ k: 'mini', t: 'Mini deneme', s: '20 soru, 45 dakika', sec: 2700, opt: 1 }); else if (r ? r.e : !le || dayNo() - days >= 6) items.push({ k: 'exam', t: r ? 'Haftalık deneme: ' + r.e.name : 'Haftalık deneme', s: '80 soru, 180 dakika', sec: 10800, opt: 1 }); }
   N.plan = { d, min: N.min, items, done: keepDone }; save(); return N.plan;
 }
 act.plan = async k => {
   const it = plan().items.find(x => x.k === k); if (k === 'word') return review('mix', () => go('bugun'), 'word');
-  if (k === 'exam') return go('denemeler'); if (k === 'mini') return act.mini(); if (k === 'err') return errRun(it.n, 'err');
+  if (k === 'pat') return busy(() => drill('mix', () => go('bugun'), 'pat')); if (k === 'exam') return go('denemeler'); if (k === 'mini') return act.mini(); if (k === 'err') return errRun(it.n, 'err');
   busy(async () => start(it.t, await draw(it.sec1, it.n), () => go('bugun'), k));
 };
 async function busy(f) { try { document.body.classList.add('busy'); await f(); } catch (e) { console.error(e); toast('Yüklenemedi. Bağlantını kontrol edip yeniden dene.'); } document.body.classList.remove('busy'); }
@@ -84,7 +86,7 @@ function practice() {
   const e = estimate(), due = errorsDue().length, open = errorsOpen().length;
   shell(`<main class="page"><h1>Çalış</h1><p class="lead">Bölümler sınavdaki sırasıyla. Çubuk beklenen doğruluğunu, çizgi 90 puan için gereken yeri gösterir.</p>
 <div class="secs">${SEC.map(s => { const x = e.secs[s.k]; return `<button data-a="nav|calis-${s.k}"><b>${s.n}</b><span>Soru ${s.from}-${s.to}</span><i class="tr"><i style="width:${x.p * 100}%"></i><u></u></i><em>${x.n < 10 ? 'az veri' : pct(x.p)}</em></button>`; }).join('')}</div>
-<h2>Tekrar ve başvuru</h2><div class="tiles"><button data-a="err" ${open ? '' : 'disabled'}><b>Eski yanlışların</b><span>${open ? `${due} soru bugün hazır, toplam ${open}` : 'Yanlış yaptıkça burada birikir'}</span></button><button data-a="nav|calis-konu"><b>Gramer konuları</b><span>12 konu, kural, tuzak ve sorular</span></button><button data-a="nav|calis-yontem"><b>Yöntem ve notlar</b><span>${GUIDE.notes.length} kısa not, eş anlam kümeleri</span></button><button data-a="nav|calis-defter"><b>Defterin</b><span>${N.notes.length} not</span></button></div></main>`);
+<h2>Tekrar ve başvuru</h2><div class="tiles"><button data-a="err" ${open ? '' : 'disabled'}><b>Eski yanlışların</b><span>${open ? `${due} soru bugün hazır, toplam ${open}` : 'Yanlış yaptıkça burada birikir'}</span></button><button data-a="nav|calis-konu"><b>Gramer konuları</b><span>${GUIDE.topics.length} konu: ipucu, kalıp, tuzak, örnek çözüm</span></button>${[['edat', 'Edat kartları', 0], ['bag', 'Bağlaç kartları', 1]].map(([d, n, i]) => `<button data-a="drill|${d}"><b>${n}</b><span>${GUIDE.pn[i]} kalıptan ${knownPat(d)} tanesi oturdu</span></button>`).join('')}<button data-a="nav|calis-yontem"><b>Yöntem ve notlar</b><span>${GUIDE.notes.length} kısa not, eş anlam kümeleri</span></button><button data-a="nav|calis-defter"><b>Defterin</b><span>${N.notes.length} not</span></button></div></main>`);
 }
 let SRC = 'mix', CNT = 10;
 function section(k) {
@@ -92,17 +94,19 @@ function section(k) {
   const cs = k === 'rea' ? [4, 8, 12, 20] : [5, 10, 20]; if (!cs.includes(CNT)) CNT = cs[1];
   shell(`<main class="page"><button class="lnk" data-a="nav|calis">${ic('back')} Çalış</button><h1>${s.n}</h1><p class="lead">Sınavda ${s.from}-${s.to} arası, ${s.c} soru. ${x.n ? `Beklenen: ${num(x.exp)} doğru.` : ''} 90 için hedef: ${k === 'rea' ? 18 : Math.ceil(s.c * .9 - .01)} doğru.${med ? ` Soru başına ${mmss(med)}, hedef ${mmss(s.t)}.` : ` Süre hedefi soru başına ${mmss(s.t)}.`}</p>
 <section class="set">${hasPast() ? `<div><p id="lsrc">Kaynak</p><div class="seg" role="group" aria-labelledby="lsrc">${[['mix', 'Karışık'], ['real', 'Yalnız çıkmış'], ['bank', 'Açıklamalı alıştırma']].map(([v, n]) => `<button data-a="src|${v}" aria-pressed="${SRC === v}">${n}</button>`).join('')}</div></div>` : ''}<div><p id="lcnt">Soru sayısı</p><div class="seg" role="group" aria-labelledby="lcnt">${cs.map(v => `<button data-a="cnt|${v}" aria-pressed="${CNT === v}">${v}</button>`).join('')}</div></div><button class="b1" data-a="sgo|${k}">Başla</button></section>
-<h2>Nasıl çözülür</h2><ul class="tips">${PLAN[k].map(t => `<li>${md(t)}</li>`).join('')}</ul>${k === 'gra' ? '<p><button class="b2" data-a="nav|calis-konu">Gramer konularına git</button></p>' : ''}</main>`);
+<h2>Nasıl çözülür</h2><ul class="tips">${PLAN[k].map(t => `<li>${md(t)}</li>`).join('')}</ul>${k === 'gra' ? '<p><button class="b2" data-a="nav|calis-konu">Gramer konularına git</button></p><p class="row"><button class="b2" data-a="drill|edat">Edat kartları</button><button class="b2" data-a="drill|bag">Bağlaç kartları</button></p>' : ''}</main>`);
 }
 act.src = v => { SRC = v; section(page.split('-')[1]); }; act.cnt = v => { CNT = +v; section(page.split('-')[1]); };
 act.xprac = k => busy(async () => start(S[k].n, await draw(k, k === 'rea' ? 8 : 10), () => go('calis-' + k)));
 act.xcopy = async id => { const t = resultText(id); await copyLate(async () => t) ? toast('Sonuç kopyalandı') : showCode(t); };
 act.sgo = k => busy(async () => start(S[k].n, await draw(k, CNT, SRC), () => go('calis-' + k)));
+const gaps = t => esc(t).replace(/____/g, '<mark class="gap">&nbsp;</mark>');
 async function topics() {
   if (!topicStats().length) { shell('<main class="page"><p class="dim">Yükleniyor…</p></main>'); try { await loadBank(); } catch (e) { return shell('<main class="page"><p>Konular yüklenemedi.</p><button class="b2" data-a="nav|calis-konu">Yeniden dene</button></main>'); } if (page !== 'calis-konu') return; }
   const st = topicStats(), wk = weakTopics(3), ord = GUIDE.topics.map((t, i) => i).sort((a, b) => (wk.includes(b) ? 9 - wk.indexOf(b) : 0) - (wk.includes(a) ? 9 - wk.indexOf(a) : 0) || a - b);
-  shell(`<main class="page"><button class="lnk" data-a="nav|calis">${ic('back')} Çalış</button><h1>Gramer konuları</h1><p class="lead">Kuralı oku, hemen ardından o konudan soru çöz. Zayıf konuların başta; günlük gramer sorularında da öne alınır.</p><div class="acc">${ord.map(i => [GUIDE.topics[i], i]).map(([t, i]) => `<details><summary><b>${esc(t.t)}${wk.includes(i) ? ' <mark class="wkm">zayıf</mark>' : ''}</b><span>${st[i][1] ? `${st[i][0]} / ${st[i][1]} doğru` : st[i][2] + ' soru'}</span></summary><div class="ab"><h3>Kural</h3><ul>${t.r.map(x => `<li>${esc(x)}</li>`).join('')}</ul><h3>Sık tuzaklar</h3><ul>${t.x.map(x => `<li>${esc(x)}</li>`).join('')}</ul><h3>Örnekler</h3><ul class="en" lang="en">${[t.e, ...t.s].map(x => `<li>${esc(x)}</li>`).join('')}</ul><button class="b1 sm" data-a="topic|${i}">Bu konudan 10 soru</button></div></details>`).join('')}</div></main>`);
+  shell(`<main class="page"><button class="lnk" data-a="nav|calis">${ic('back')} Çalış</button><h1>Gramer konuları</h1><p class="lead">Önce ipuçlarını oku, örneği kendin çöz, sonra o konudan soru çöz. Zayıf konuların başta.</p><div class="acc">${ord.map(i => [GUIDE.topics[i], i]).map(([t, i]) => `<details><summary><b>${esc(t.t)}${wk.includes(i) ? ' <mark class="wkm">zayıf</mark>' : ''}</b><span>${st[i][1] ? `${st[i][0]} / ${st[i][1]} doğru` : st[i][2] + ' soru'}</span></summary><div class="ab"><p>${esc(t.q)}</p><h3>Bunu görürsen</h3><dl class="cue">${t.c.map(([a, b]) => `<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl><h3>Kalıplar</h3><ul class="frm">${t.f.map(([a, b, c]) => `<li><b>${esc(a)}</b>${b ? `<span>${esc(b)}</span>` : ''}<p class="en" lang="en">${esc(c)}</p></li>`).join('')}</ul><h3>Tuzaklar</h3><ul>${t.x.map(x => `<li>${esc(x)}</li>`).join('')}</ul><h3>Örnek soru</h3><div class="slv"><p class="rd en" lang="en">${gaps(t.s.s)}</p><details><summary>Çözümü göster</summary><p><b class="en" lang="en">${esc(t.s.a)}</b></p><ol>${t.s.w.map(x => `<li>${esc(x)}</li>`).join('')}</ol></details></div><div class="row"><button class="b1 sm" data-a="topic|${i}">Bu konudan ${Math.min(10, st[i][2])} soru</button>${i === 5 || i === 7 ? `<button class="b2 sm" data-a="drill|${i === 5 ? 'bag' : 'edat'}">Kartlarla çalış</button>` : ''}</div></div></details>`).join('')}</div></main>`);
 }
+act.drill = d => { const p = page; busy(() => drill(d, () => go(p))); };
 act.topic = i => busy(async () => start(GUIDE.topics[i].t, await drawTopic(+i, 10), () => go('calis-konu')));
 const clean = t => String(t).replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF\u23E9-\u23FA\uFE0F]/gu, '').trim();
 function methods() { shell(`<main class="page"><button class="lnk" data-a="nav|calis">${ic('back')} Çalış</button><h1>Yöntem ve notlar</h1><div class="acc">${GUIDE.notes.map(n => `<details><summary><b>${esc(clean(n.t))}</b></summary><div class="ab"><ul>${n.r.map(x => `<li>${esc(clean(x))}</li>`).join('')}</ul></div></details>`).join('')}</div><h2>Eş anlam kümeleri</h2><p class="dim">Paragrafta ve şıklarda aynı fikir farklı kelimeyle söylenir. Kelimeye dokun, anlamını gör.</p><dl class="syn">${GUIDE.syn.map(([t, w]) => `<dt>${esc(t)}</dt><dd class="en" lang="en">${w.map(esc).join(', ')}</dd>`).join('')}</dl></main>`); }
@@ -118,7 +122,7 @@ let vq = '', vf = 'all';
 function vocab() {
   const s = wordStats(), k = s.topKnown / s.top * 100, m = s.topSeen / s.top * 100;
   shell(`<main class="page"><h1>Kelime</h1><p class="lead">Sıralama, 19 YDS sınavında kaç kez geçtiğine göre. En az 3 sınavda geçen ${s.top} kelimenin ${s.topKnown} tanesini biliyorsun.</p><div class="cover" role="img" aria-label="${s.topKnown} biliniyor, ${s.topSeen} öğreniliyor"><i style="width:${k}%"></i><i class="m" style="width:${m}%"></i></div><p class="dim">Dolu: bildiğin. Açık: üzerinde çalıştığın. Boş: hiç görmediğin.</p>
-<div class="tiles two"><button data-a="wrev|due" ${s.due ? '' : 'disabled'}><b>Tekrar et</b><span>${s.due ? `${Math.min(25, s.due)} kelime şimdi${s.due > 25 ? `, ${s.due - 25} sırada` : ''}` : 'Bugün tekrar yok'}</span></button><button data-a="wrev|new"><b>Yeni kelime</b><span>Sınavda en sık geçen ${N.newPerDay} yeni kelime</span></button></div>
+<div class="tiles two"><button data-a="wrev|due" ${s.due ? '' : 'disabled'}><b>Tekrar et</b><span>${s.due ? `${Math.min(25, s.due)} kelime şimdi${s.due > 25 ? ', sınavda en sık çıkanlar önce' : ''}` : 'Bugün tekrar yok'}</span></button><button data-a="wrev|new"><b>Yeni kelime</b><span>Sınavda en sık geçen ${N.newPerDay} yeni kelime</span></button></div>
 <h2>Kelime listesi</h2><div class="find"><input id="vq" type="search" placeholder="İngilizce ya da Türkçe ara" aria-label="Kelime ara" value="${esc(vq)}"><div class="seg">${[['all', 'Hepsi'], ['due', 'Tekrar'], ['hard', 'Zor'], ['know', 'Bilinen'], ...(Object.keys(N.own).length ? [['own', 'Eklediğin']] : [])].map(([v, n]) => `<button data-a="vf|${v}" aria-pressed="${vf === v}">${n}</button>`).join('')}</div></div><div id="vl"></div></main>`);
   $('#vq').oninput = e => { vq = e.target.value.trim(); vlist(); }; vlist();
 }

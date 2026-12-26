@@ -100,8 +100,9 @@ export async function draw(sec, n, src = 'mix') {
   } else if (src !== 'bank') { real.sort((a, b) => a._ - b._); out.push(...real.slice(0, src === 'real' ? n : Math.ceil(n * .7))); if (src === 'real') return shuffle(out); }
   await loadBank();
   const weak = sec === 'gra' ? weakTopics(2) : [];
-  const val0 = b => score(b.id) - (seen[b.id] ? 0 : (b.lv === 2 ? .5 : b.o.length < 5 ? -.2 : 0) + ((b.g || []).some(g => weak.includes(g)) ? .3 : 0)), vals = new Map(), val = b => vals.get(b.id);
-  const all = BANK.items.filter(b => b.c === sec && !b.ret && !N.flags[b.id]), ord = new Map(all.map((b, i) => [b.id, i])); all.forEach(b => vals.set(b.id, val0(b)));
+  const val0 = b => score(b.id) - (seen[b.id] ? 0 : (b.lv === 3 ? .7 : b.lv === 2 ? .5 : b.o.length < 5 ? -.2 : 0) + ((b.g || []).some(g => weak.includes(g)) ? .3 : 0)), vals = new Map(), val = b => vals.get(b.id);
+  const taken = id => id[0] === 'd' && N.ex['m' + id[1]]; // questions of an early mock that was really taken
+  const all = BANK.items.filter(b => b.c === sec && !b.ret && !N.flags[b.id] && !taken(b.id)), ord = new Map(all.map((b, i) => [b.id, i])); all.forEach(b => vals.set(b.id, val0(b)));
   const bs = all.slice().sort((a, b) => val(a) - val(b));
   const rest = n - out.length; if (grouped) { const by = {}; bs.forEach(b => (by[b.p] = by[b.p] || []).push(b)); const avg = g => g.reduce((t, b) => t + val(b), 0) / g.length;
     const l = Object.values(by).map(g => [g, avg(g)]).sort((a, b) => a[1] - b[1]).map(x => x[0]); let c = 0;
@@ -125,12 +126,13 @@ export async function drawMini() { const l = []; for (const [k, n] of [['voc', 2
 
 // ---- estimate: expected correct answers out of 80
 // Practice items have 4 options, the exam has 5, so a lucky guess is worth less there.
+const full = id => isExamId(id) && !/^m\d:/.test(id) || id.startsWith('nj'); // as long as the real thing; shorter practice counts half
 const four = p => { const k = Math.max(0, (p - .25) / .75); return k + (1 - k) * .2; };
 export function estimate() {
   const base = (N.last || 65) / 100, secs = {}; let tot = 0, v = 0;
   for (const s of SEC) {
     const ev = N.ev.filter(e => e[1] === s.k).slice(-50); let a = 0, w = 0, n = ev.length;
-    const r = ev.filter(e => isExamId(e[3]) || e[5] === 5), b = ev.filter(e => !isExamId(e[3]) && e[5] !== 5); a += r.reduce((t, e) => t + e[2], 0); w += r.length;
+    const r = ev.filter(e => full(e[3])), h = ev.filter(e => !full(e[3]) && (e[5] === 5 || isExamId(e[3]))), b = ev.filter(e => !isExamId(e[3]) && e[5] !== 5); a += r.reduce((t, e) => t + e[2], 0) + h.reduce((t, e) => t + e[2], 0) * .5; w += r.length + h.length * .5;
     if (b.length) { const bw = b.length * .5; a += four(b.reduce((t, e) => t + e[2], 0) / b.length) * bw; w += bw; }
     const o = N.prior[s.k]; if (o && o[1]) { const ow = Math.min(o[1], 40) * .25; a += four(o[0] / o[1]) * ow; w += ow; n += o[1]; }
     const p = (a + base * 8) / (w + 8); secs[s.k] = { p, n, real: r.length, exp: p * s.c }; tot += p * s.c; v += s.c * p * (1 - p) + s.c * s.c * p * (1 - p) / (w + 9);

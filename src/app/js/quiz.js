@@ -45,11 +45,13 @@ export function stemHTML(q) {
 }
 export const optHTML = (q, o, i, cls, extra = '') => { const tr = /[ğışİçöü]/.test(o) && q.sec === 'tra'; return `<button class="opt ${cls}" data-a="pick|${i}" lang="${tr ? 'tr' : 'en'}"><i>${'ABCDE'[i]}</i><span>${esc(o)}</span>${extra}</button>`; };
 
+// five long options have to fit with as little scrolling as possible
+export const dense = q => q.o.every(o => /^[IV]+$/.test(o)) ? ' ro' : q.o.reduce((a, o) => a + o.length, 0) > 380 ? ' lo' : '';
 let same = ''; // keeps the reading position while the passage stays the same
 function draw() {
   const q = R.qs[R.i], wide = q.passage ? ' two' : ''; R.t0 = Date.now(); R.lock = false;
   paint(`<header class="bar"><button class="rb" data-a="qexit" aria-label="Çık">${ic('x')}</button><div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="${R.qs.length}" aria-valuenow="${R.i}">${R.qs.map((_, i) => `<i class="${R.res[i] ? (R.res[i][1] ? 'ok' : 'no') : i === R.i ? 'now' : ''}"></i>`).join('')}</div><span class="cnt">${R.i + 1} / ${R.qs.length}</span></header>
-<main class="quiz${wide}">${q.passage ? `<section class="left">${passageHTML(q)}</section>` : ''}<section class="right"><p class="src"><b>${S[q.sec].n}</b> ${esc(q.src)}${isExamId(q.id) ? ', soru ' + q.n : ''}</p>${stemHTML(q)}<div class="opts" id="opts">${q.o.map((o, i) => optHTML(q, o, i, '')).join('')}</div><div id="fb" aria-live="polite"></div></section></main>`, 'run', R.i ? 'next' : 'in');
+<main class="quiz${wide}">${q.passage ? `<section class="left">${passageHTML(q)}</section>` : ''}<section class="right"><p class="src"><b>${S[q.sec].n}</b> ${esc(q.src)}${isExamId(q.id) ? ', soru ' + q.n : ''}</p>${stemHTML(q)}<div class="opts${dense(q)}" id="opts">${q.o.map((o, i) => optHTML(q, o, i, '')).join('')}</div><div id="fb" aria-live="polite"></div></section></main>`, 'run', R.i ? 'next' : 'in');
   keepPlace(q); awake(true);
 }
 export function keepPlace(q) { const p = $('#app .pass'); /* not a closing sheet's copy */ if (!p) { same = ''; return; } if (same && same.k === q.pk) { p.scrollTop = same.y; if (same.h) p.style.maxHeight = same.h; } else same = { k: q.pk, y: 0 }; p.addEventListener('scroll', () => { same.y = p.scrollTop; }, { passive: true }); grip(p); }
@@ -83,7 +85,7 @@ let tk = 0;
 function drawTimed(anim = 'in') {
   const T = R.timed, q = R.qs[R.i], n = R.qs.length; T.at = Date.now(); clearInterval(tk); tk = setInterval(beat, 1000); awake(true);
   paint(`<header class="bar"><button class="rb" data-a="qexit" aria-label="Çık">${ic('x')}</button><b id="clk" class="clk">${mmss(T.left)}</b><span class="cnt" style="margin-left:auto">${R.i + 1} / ${n}</span></header>
-<main class="quiz${q.passage ? ' two' : ''}">${q.passage ? `<section class="left">${passageHTML(q)}</section>` : ''}<section class="right"><p class="src"><b>${S[q.sec].n}</b></p>${stemHTML(q)}<div class="opts" id="opts">${q.o.map((o, i) => optHTML(q, o, i, T.a[R.i] === i ? 'sel' : '')).join('')}</div></section></main>
+<main class="quiz${q.passage ? ' two' : ''}">${q.passage ? `<section class="left">${passageHTML(q)}</section>` : ''}<section class="right"><p class="src"><b>${S[q.sec].n}</b></p>${stemHTML(q)}<div class="opts${dense(q)}" id="opts">${q.o.map((o, i) => optHTML(q, o, i, T.a[R.i] === i ? 'sel' : '')).join('')}</div></section></main>
 <footer class="xnav"><button class="b2 pv" data-a="tgo|${R.i - 1}" aria-label="Önceki soru" ${R.i ? '' : 'disabled'}>${ic('back')}</button>${R.i + 1 < n ? `<button class="b1" data-a="tgo|${R.i + 1}">Sonraki ${ic('next')}</button>` : '<button class="b1" data-a="tend">Bitir</button>'}</footer>`, 'timed', anim); keepPlace(q);
 }
 function beat() { if (!R || !R.timed || !document.body.classList.contains('timed')) return clearInterval(tk); const T = R.timed, now = Date.now(), d = Math.min(5, (now - T.at) / 1000); T.at = now; if (document.hidden) return; T.left -= d; T.tm[R.i] += d; const c = $('#clk'); c.textContent = mmss(T.left); c.classList.toggle('low', T.left < 300); if (T.left <= 0) { toast('Süre doldu'); gradeTimed(); } }
@@ -93,7 +95,7 @@ act.tend = () => { const e = R.timed.a.filter(x => x < 0).length; sheet(`<h2>${e
 act.tgrade = () => { closeSheet(); gradeTimed(); };
 function gradeTimed() { const T = R.timed; clearInterval(tk); R.res = R.qs.map((q, i) => { const ok = T.a[i] === q.a, s = Math.round(T.tm[i]); logAnswer(q.sec, ok, q.id, s, q.o.length); markTrap(q, T.a[i]); return [q.id, ok ? 1 : 0, T.a[i], s]; }); const ok = R.res.filter(x => x[1]).length; if (R.doneKey === 'mini') N.minis.push({ at: Date.now(), d: dayKey(), ok, n: R.qs.length }); save(); finish(); }
 // one finished question, with everything there is to say about it
-const reviewHTML = (q, a) => `<p class="src"><b>${S[q.sec].n}</b> ${esc(q.src)}</p>${passageHTML(q).replace(/<button class="grip".*$/, '')}${stemHTML(q)}<div class="opts">${q.o.map((o, i) => `<div class="opt done ${i === q.a ? 'ok' : i === a ? 'no' : ''}"><i>${'ABCDE'[i]}</i><span>${esc(o)}</span>${noteFor(q, i)}</div>`).join('')}</div>${q.why ? `<div class="fb"><p>${md(q.why)}</p></div>` : ''}`;
+const reviewHTML = (q, a) => `<p class="src"><b>${S[q.sec].n}</b> ${esc(q.src)}</p>${passageHTML(q).replace(/<button class="grip".*$/, '')}${stemHTML(q)}<div class="opts${dense(q)}">${q.o.map((o, i) => `<div class="opt done ${i === q.a ? 'ok' : i === a ? 'no' : ''}"><i>${'ABCDE'[i]}</i><span>${esc(o)}</span>${noteFor(q, i)}</div>`).join('')}</div>${q.why ? `<div class="fb"><p>${md(q.why)}</p></div>` : ''}`;
 let LAST = null;
 act.qrev = i => { const [x, q] = LAST[+i]; setTimeout(() => evidence(q, $('#sheet')), 0); sheet(`${reviewHTML(q, x[2])}<div class="row"><button class="b1" data-a="close">Kapat</button><button class="b2" data-a="qrnote|${i}">Deftere ekle</button><button class="b2" data-a="qrflag|${i}">Soru hatalı</button></div>`, 'big'); };
 act.qrnote = (i, b) => { noteOf(LAST[+i][1]); b.disabled = true; }; act.qrflag = (i, b) => { flagIt(LAST[+i][1]); b.disabled = true; };

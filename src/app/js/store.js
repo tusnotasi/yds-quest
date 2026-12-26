@@ -11,7 +11,7 @@ const blank = () => ({
   own: {},       // words the person added that are not in the list: word -> {m, box, due, at}
   er: {},        // wrong answers: question id -> {b: step, due, r: reason, at}
   ex: {},        // mock exams: exam id -> attempt
-  notes: [], gone: {}, flags: {}, minis: [], dk: {},
+  notes: [], gone: {}, flags: {}, minis: [], dk: {}, tz: {},
   days: {},      // "YYYY-MM-DD" -> [answers, correct, seconds, words]
   plan: null, prior: {}, lx: {}, ai0: {}, old: null
 });
@@ -59,7 +59,7 @@ export function merge(a, b) {
   o.due = { ...old.due, ...neu.due }; o.box = { ...old.box, ...neu.box };
   for (const k in old.due) if ((old.due[k] || 0) > (neu.due[k] || 0)) { o.due[k] = old.due[k]; o.box[k] = old.box[k]; }
   o.kn = { ...old.kn, ...neu.kn }; o.star = { ...old.star, ...neu.star }; o.lx = { ...old.lx, ...neu.lx }; o.gone = { ...old.gone, ...neu.gone }; o.flags = { ...old.flags, ...neu.flags };
-  o.dk = { ...old.dk }; for (const k in neu.dk || {}) if (!o.dk[k] || o.dk[k][2] <= neu.dk[k][2]) o.dk[k] = neu.dk[k];
+  o.tz = { ...old.tz, ...neu.tz }; o.dk = { ...old.dk }; for (const k in neu.dk || {}) if (!o.dk[k] || o.dk[k][2] <= neu.dk[k][2]) o.dk[k] = neu.dk[k];
   { const m = {}; for (const x of [...(old.minis || []), ...(neu.minis || [])]) m[x.at] = x; o.minis = Object.values(m).sort((x, y) => x.at - y.at).slice(-60); }
   for (const f of ['er', 'ex', 'own']) { o[f] = { ...old[f], ...neu[f] }; for (const k in old[f]) if (neu[f] && neu[f][k] && (old[f][k].at || 0) > (neu[f][k].at || 0)) o[f][k] = old[f][k]; }
   const nb = {}; for (const n of [...(old.notes || []), ...(neu.notes || [])]) if (!o.gone[n.d]) nb[n.d] = n;

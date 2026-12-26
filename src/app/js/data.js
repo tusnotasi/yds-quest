@@ -57,13 +57,22 @@ export const examDone = id => { const a = N.ex[id]; return !!(a && a.done); };
 export const isExamId = id => id.includes(':');
 export const examQ = (e, n) => {
   const q = e.q[n - 1]; if (!q || e.skip.includes(n)) return null; const sec = secAt(n).k;
-  return { id: e.id + ':' + n, sec, n, s: q.s, o: q.o, own: e.own, a: 'ABCDE'.indexOf(e.key[n - 1]), passage: q.p ? e.passages[q.p] : '', pk: q.p ? e.id + 'P' + q.p : '', why: e.why[n] || '', src: e.name, official: e.official };
+  return { id: e.id + ':' + n, sec, n, s: q.s, o: q.o, own: e.own, a: 'ABCDE'.indexOf(e.key[n - 1]), passage: q.p ? e.passages[q.p] : '', pk: q.p ? e.id + 'P' + q.p : '', why: e.why[n] || '', src: e.name, official: e.official, trap: e.z && e.z[n] };
 };
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0;[a[i], a[j]] = [a[j], a[i]]; } return a; };
 export const bankQ = b => {
   const fixed = b.o.every(x => /^\(?[\dIV]+\)?$/.test(x)), ix = b.o.map((_, i) => i), ord = fixed ? ix.sort((x, y) => b.o[x].localeCompare(b.o[y])) : shuffle(ix);
-  return { id: b.id, sec: b.c, s: b.s, o: ord.map(i => b.o[i]), a: ord.indexOf(0), passage: b.p != null ? BANK.passages[b.p] : '', pk: b.p != null ? 'B' + b.p : '', tr: b.tr != null ? BANK.tr[b.tr] : '', n: b.no, lv: b.lv || 1, why: b.y || '', whyNot: b.n ? ord.map(i => i ? b.n[i - 1] : '') : null, src: 'Alıştırma', g: b.g };
+  return { id: b.id, sec: b.c, s: b.s, o: ord.map(i => b.o[i]), a: ord.indexOf(0), passage: b.p != null ? BANK.passages[b.p] : '', pk: b.p != null ? 'B' + b.p : '', tr: b.tr != null ? BANK.tr[b.tr] : '', n: b.no, lv: b.lv || 1, why: b.y || '', whyNot: b.n ? ord.map(i => i ? b.n[i - 1] : '') : null, src: 'Alıştırma', g: b.g, trap: b.z ? ord.map(i => i ? b.z[i - 1] : '-').join('') : '' };
 };
+// ---- reading: what kind of question it is, and which trap a wrong option sets
+export const TRAP = { Y: 'Metinde yok', T: 'Tersini söylüyor', K: 'Fazla kesin', S: 'Metinde var, cevap değil', A: 'Tanıdık kelime, başka anlam', M: 'Metinde geçiyor, aranan geçmeyen' };
+export const QT = { d: 'Ayrıntı', i: 'Çıkarım ve yazarın görüşü', e: 'Örnek neden verilmiş', m: 'Ana fikir ve başlık', v: 'Kelime anlamı', n: 'Olumsuz soru (not, false)' };
+export const qType = s => /closest in meaning|can replace|underlined (word|phrase|verb)|(word|phrase|pronoun) .{0,30}refers? to/i.test(s) ? 'v' : /\bNOT\b|\bEXCEPT\b|\bnot (mentioned|among|one of|true|stated|correct|given|a |an )|\bfalse\b|\bincorrect\b/.test(s) ? 'n' : /main (idea|point|argument|conclusion|aim|purpose|theme|subject|topic)|mainly (about|discuss|concerned)|(primary|main) purpose|passage (is|mainly) (mainly|primarily|about)|best title|title (for|of)/i.test(s) ? 'm' : /why .*mention|mentioned (because|to|as|in order|since)|given (to|in order to) show|used to show|in order to (show|explain|illustrate)|example of|illustrat|why does the (author|writer) use/i.test(s) ? 'e' : /infer|impl(y|ies|ied)|suggest|underst(oo|an)d|conclu|attitude|tone|agree|last (sentence|part|two)|opinion|view of|author.{0,14}(think|believe|regard|find|mean|consider|recommend)|means? that|by saying/i.test(s) ? 'i' : 'd';
+export function readStats() {
+  const ty = {}, tz = {}; let n = 0;
+  for (const e of N.ev) { if (e[1] !== 'rea') continue; let k; if (isExamId(e[3])) { const [x, q] = e[3].split(':'), m = EXAMS.find(z => z.id === x); k = m && m.rt && m.rt[q - 43]; } else { const b = BANK && BANK.by.get(e[3]); k = b && qType(b.s); } if (!k || k === '-') continue; n++; const t = ty[k] = ty[k] || [0, 0]; t[0] += e[2]; t[1]++; }
+  let m = 0; for (const id in N.tz) { tz[N.tz[id]] = (tz[N.tz[id]] || 0) + 1; m++; } return { ty, tz, n, m };
+}
 export async function getQ(id) {
   if (isExamId(id)) { const [e, n] = id.split(':'); if (!EXAMS.some(x => x.id === e)) return null; return examQ(await loadExam(e), +n); }
   await loadBank(); const b = BANK.by.get(id); return b ? bankQ(b) : null;
@@ -112,7 +121,7 @@ export function topicStats() {
 // The grammar topics that cost most, once there is enough to go on.
 export function weakTopics(n) { return topicStats().map((s, i) => [i, (s[0] + 2) / (s[1] + 3), s[1]]).filter(x => x[2] >= 3 && x[1] < .8).sort((a, b) => a[1] - b[1]).slice(0, n).map(x => x[0]); }
 // A short paper with the same balance as the real one: 20 questions.
-export async function drawMini() { const l = []; for (const [k, n] of [['voc', 2], ['gra', 3], ['clo', 2], ['com', 3], ['tra', 2], ['rea', 4], ['dia', 1], ['res', 1], ['par', 1], ['irr', 1]]) l.push(...(await draw(k, n)).slice(0, n)); return l; }
+export async function drawMini() { const l = []; for (const [k, n] of [['voc', 2], ['gra', 3], ['clo', 2], ['com', 3], ['tra', 2], ['rea', 4], ['dia', 1], ['res', 1], ['par', 1], ['irr', 1]]) { const q = await draw(k, n); if (k === 'rea' && q.length > n) q.splice(Math.random() * n | 0, 1); l.push(...q.slice(0, n)); } return l; }
 
 // ---- estimate: expected correct answers out of 80
 // Practice items have 4 options, the exam has 5, so a lucky guess is worth less there.

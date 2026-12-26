@@ -1,6 +1,6 @@
 // Practice runner: one question at a time, feedback straight away.
 import { N, save, logAnswer, dayKey } from './store.js';
-import { S, getQ, isExamId } from './data.js';
+import { S, getQ, isExamId, TRAP } from './data.js';
 import { $, esc, md, ic, act, paint, sheet, closeSheet, mmss, pct, toast, buzz, swipe, awake } from './ui.js';
 import { explain, aiBtn } from './ask.js';
 
@@ -16,6 +16,9 @@ export const running = () => !!R;
 const markBlank = (t, n) => { let h = esc(t); h = h.replace(/\[\[____\]\]/g, '<mark class="gap now">&nbsp;</mark>'); h = h.replace(/\((\d\d)\)\s*____/g, (m, k) => `<mark class="gap${+k === n ? ' now' : ''}">${k}</mark>`); return h.replace(/____/g, '<mark class="gap">&nbsp;</mark>'); };
 // "The underlined word ‘x’": the scan lost the underline, so find the word again.
 const under = (h, q) => { const m = q.sec === 'rea' && q.s.match(/(?:underlined|word|phrase|expression)[^‘'“"]{0,24}[‘'“"]([A-Za-z -]{3,40})[’'”"]/i); return m ? h.replace(new RegExp('\\b' + m[1].trim() + '\\b', 'i'), '<u>$&</u>') : h; };
+// Under a wrong option: the written reason if there is one, otherwise the trap it sets.
+export const noteFor = (q, j) => { const t = j === q.a ? '' : (q.whyNot && q.whyNot[j]) || (q.trap && TRAP[q.trap[j]]) || ''; return t ? `<em lang="tr">${esc(t)}</em>` : ''; };
+export const markTrap = (q, i) => { if (i >= 0 && i !== q.a && q.trap && TRAP[q.trap[i]]) N.tz[q.id] = q.trap[i]; };
 // On a phone the passage gets a grip: drag it to give the text more or less room.
 export const passageHTML = q => q.passage ? `<div class="pass en" lang="en">${under(markBlank(q.passage, q.n), q).split('\n').map(p => `<p>${p}</p>`).join('')}</div><button class="grip" data-a="grip" aria-label="Metin alanını büyüt ya da küçült"></button>` : '';
 // Explanations quote the sentence that settles the answer. Once the answer is known, mark it in the text.
@@ -53,8 +56,8 @@ export function keepPlace(q) { const p = $('.pass'); if (!p) { same = ''; return
 function grip(p) { const g = $('.grip'); let y0 = null, h0, moved; g.onpointerdown = e => { y0 = e.clientY; h0 = p.offsetHeight; moved = false; g.setPointerCapture(e.pointerId); }; g.onpointermove = e => { if (y0 == null) return; const d = e.clientY - y0; if (Math.abs(d) > 4) moved = true; if (moved) { same.h = Math.max(110, Math.min(innerHeight * .74, h0 + d)) + 'px'; p.style.maxHeight = same.h; } }; g.onpointerup = g.onpointercancel = () => { y0 = null; setTimeout(() => { moved = false; }, 0); }; g.onclick = e => { e.stopPropagation(); if (moved) return; same.h = p.offsetHeight > innerHeight * .5 ? '34vh' : '68vh'; p.style.maxHeight = same.h; buzz(); }; }
 function answer(i) {
   if (!R || R.lock) return; R.lock = true; const q = R.qs[R.i], ok = i === q.a, secs = (Date.now() - R.t0) / 1000;
-  R.res.push([q.id, ok ? 1 : 0, i, Math.round(secs)]); logAnswer(q.sec, ok, q.id, secs, q.o.length); save(); keep(); buzz(ok ? 1 : 2);
-  $('#opts').innerHTML = q.o.map((o, j) => optHTML(q, o, j, 'done ' + (j === q.a ? 'ok' : j === i ? 'no' : ''), q.whyNot && j !== q.a && q.whyNot[j] ? `<em lang="tr">${esc(q.whyNot[j])}</em>` : '')).join('');
+  R.res.push([q.id, ok ? 1 : 0, i, Math.round(secs)]); logAnswer(q.sec, ok, q.id, secs, q.o.length); markTrap(q, i); save(); keep(); buzz(ok ? 1 : 2);
+  $('#opts').innerHTML = q.o.map((o, j) => optHTML(q, o, j, 'done ' + (j === q.a ? 'ok' : j === i ? 'no' : ''), noteFor(q, j))).join('');
   $('#opts').querySelectorAll('button').forEach(b => { b.disabled = true; });
   document.querySelectorAll('.prog i')[R.i].className = ok ? 'ok' : 'no';
   const slow = secs > S[q.sec].t * 1.4, ev = evidence(q, $('#app'));
@@ -86,11 +89,11 @@ function drawTimed(anim = 'in') {
 function beat() { if (!R || !R.timed || !document.body.classList.contains('timed')) return clearInterval(tk); const T = R.timed, now = Date.now(), d = Math.min(5, (now - T.at) / 1000); T.at = now; if (document.hidden) return; T.left -= d; T.tm[R.i] += d; const c = $('#clk'); c.textContent = mmss(T.left); c.classList.toggle('low', T.left < 300); if (T.left <= 0) { toast('Süre doldu'); gradeTimed(); } }
 function pickTimed(i) { const T = R.timed; T.a[R.i] = T.a[R.i] === i ? -1 : i; buzz(); keep(); document.querySelectorAll('#opts .opt').forEach((b, j) => b.classList.toggle('sel', T.a[R.i] === j)); }
 act.tgo = i => { const o = R.i; R.i = Math.max(0, Math.min(R.qs.length - 1, +i)); keep(); if (o !== R.i) drawTimed(R.i > o ? 'next' : 'prev'); };
-act.tend = () => { const e = R.timed.a.filter(x => x < 0).length; sheet(`<h2>Mini denemeyi bitir</h2><p>${e ? e + ' soru boş. Yanlış doğruyu götürmez, boş bırakma.' : 'Bütün sorular işaretli.'}</p><div class="row"><button class="b1" data-a="tgrade">Bitir ve puanla</button><button class="b2" data-a="close">Sorulara dön</button></div>`); };
+act.tend = () => { const e = R.timed.a.filter(x => x < 0).length; sheet(`<h2>${esc(R.title)}</h2><p>${e ? e + ' soru boş. Yanlış doğruyu götürmez, boş bırakma.' : 'Bütün sorular işaretli.'}</p><div class="row"><button class="b1" data-a="tgrade">Bitir ve puanla</button><button class="b2" data-a="close">Sorulara dön</button></div>`); };
 act.tgrade = () => { closeSheet(); gradeTimed(); };
-function gradeTimed() { const T = R.timed; clearInterval(tk); R.res = R.qs.map((q, i) => { const ok = T.a[i] === q.a, s = Math.round(T.tm[i]); logAnswer(q.sec, ok, q.id, s, q.o.length); return [q.id, ok ? 1 : 0, T.a[i], s]; }); const ok = R.res.filter(x => x[1]).length; N.minis.push({ at: Date.now(), d: dayKey(), ok, n: R.qs.length }); save(); finish(); }
+function gradeTimed() { const T = R.timed; clearInterval(tk); R.res = R.qs.map((q, i) => { const ok = T.a[i] === q.a, s = Math.round(T.tm[i]); logAnswer(q.sec, ok, q.id, s, q.o.length); markTrap(q, T.a[i]); return [q.id, ok ? 1 : 0, T.a[i], s]; }); const ok = R.res.filter(x => x[1]).length; if (R.doneKey === 'mini') N.minis.push({ at: Date.now(), d: dayKey(), ok, n: R.qs.length }); save(); finish(); }
 // one finished question, with everything there is to say about it
-const reviewHTML = (q, a) => `<p class="src"><b>${S[q.sec].n}</b> ${esc(q.src)}</p>${passageHTML(q).replace(/<button class="grip".*$/, '')}${stemHTML(q)}<div class="opts">${q.o.map((o, i) => `<div class="opt done ${i === q.a ? 'ok' : i === a ? 'no' : ''}"><i>${'ABCDE'[i]}</i><span>${esc(o)}</span>${q.whyNot && i !== q.a && q.whyNot[i] ? `<em lang="tr">${esc(q.whyNot[i])}</em>` : ''}</div>`).join('')}</div>${q.why ? `<div class="fb"><p>${md(q.why)}</p></div>` : ''}`;
+const reviewHTML = (q, a) => `<p class="src"><b>${S[q.sec].n}</b> ${esc(q.src)}</p>${passageHTML(q).replace(/<button class="grip".*$/, '')}${stemHTML(q)}<div class="opts">${q.o.map((o, i) => `<div class="opt done ${i === q.a ? 'ok' : i === a ? 'no' : ''}"><i>${'ABCDE'[i]}</i><span>${esc(o)}</span>${noteFor(q, i)}</div>`).join('')}</div>${q.why ? `<div class="fb"><p>${md(q.why)}</p></div>` : ''}`;
 let LAST = null;
 act.qrev = i => { const [x, q] = LAST[+i]; setTimeout(() => evidence(q, $('#sheet')), 0); sheet(`${reviewHTML(q, x[2])}<div class="row"><button class="b1" data-a="close">Kapat</button><button class="b2" data-a="qrnote|${i}">Deftere ekle</button><button class="b2" data-a="qrflag|${i}">Soru hatalı</button></div>`, 'big'); };
 act.qrnote = (i, b) => { noteOf(LAST[+i][1]); b.disabled = true; }; act.qrflag = (i, b) => { flagIt(LAST[+i][1]); b.disabled = true; };

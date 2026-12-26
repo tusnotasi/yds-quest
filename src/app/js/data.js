@@ -61,7 +61,7 @@ export const examQ = (e, n) => {
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0;[a[i], a[j]] = [a[j], a[i]]; } return a; };
 export const bankQ = b => {
   const fixed = b.o.every(x => /^\(?[\dIV]+\)?$/.test(x)), ix = b.o.map((_, i) => i), ord = fixed ? ix.sort((x, y) => b.o[x].localeCompare(b.o[y])) : shuffle(ix);
-  return { id: b.id, sec: b.c, s: b.s, o: ord.map(i => b.o[i]), a: ord.indexOf(0), passage: b.p != null ? BANK.passages[b.p] : '', pk: b.p != null ? 'B' + b.p : '', tr: b.tr != null ? BANK.tr[b.tr] : '', lv: b.lv || 1, why: b.y || '', whyNot: b.n ? ord.map(i => i ? b.n[i - 1] : '') : null, src: 'Alıştırma', g: b.g };
+  return { id: b.id, sec: b.c, s: b.s, o: ord.map(i => b.o[i]), a: ord.indexOf(0), passage: b.p != null ? BANK.passages[b.p] : '', pk: b.p != null ? 'B' + b.p : '', tr: b.tr != null ? BANK.tr[b.tr] : '', n: b.no, lv: b.lv || 1, why: b.y || '', whyNot: b.n ? ord.map(i => i ? b.n[i - 1] : '') : null, src: 'Alıştırma', g: b.g };
 };
 export async function getQ(id) {
   if (isExamId(id)) { const [e, n] = id.split(':'); if (!EXAMS.some(x => x.id === e)) return null; return examQ(await loadExam(e), +n); }
@@ -88,8 +88,12 @@ export async function draw(sec, n, src = 'mix') {
   } else if (src !== 'bank') { real.sort((a, b) => a._ - b._); out.push(...real.slice(0, src === 'real' ? n : Math.ceil(n * .7))); if (src === 'real') return shuffle(out); }
   await loadBank();
   const weak = sec === 'gra' ? weakTopics(2) : [];
-  const bs = BANK.items.filter(b => b.c === sec && !N.flags[b.id]).map(b => [b, score(b.id) - (seen[b.id] ? 0 : (b.lv === 2 ? .5 : 0) + ((b.g || []).some(g => weak.includes(g)) ? .3 : 0))]).sort((a, b) => a[1] - b[1]).map(b => b[0]);
-  const rest = n - out.length; if (grouped) { const by = {}; bs.forEach(b => (by[b.p] = by[b.p] || []).push(b)); const l = Object.values(by); let c = 0; for (const g of l) { if (c >= rest) break; out.push(...g.slice(0, rest - c).map(bankQ)); c += g.length; } return out; }
+  const val0 = b => score(b.id) - (seen[b.id] ? 0 : (b.lv === 2 ? .5 : b.o.length < 5 ? -.2 : 0) + ((b.g || []).some(g => weak.includes(g)) ? .3 : 0)), vals = new Map(), val = b => vals.get(b.id);
+  const all = BANK.items.filter(b => b.c === sec && !N.flags[b.id]), ord = new Map(all.map((b, i) => [b.id, i])); all.forEach(b => vals.set(b.id, val0(b)));
+  const bs = all.slice().sort((a, b) => val(a) - val(b));
+  const rest = n - out.length; if (grouped) { const by = {}; bs.forEach(b => (by[b.p] = by[b.p] || []).push(b)); const avg = g => g.reduce((t, b) => t + val(b), 0) / g.length;
+    const l = Object.values(by).map(g => [g, avg(g)]).sort((a, b) => a[1] - b[1]).map(x => x[0]); let c = 0;
+    for (const g of l) { if (c >= rest) break; g.sort((a, b) => ord.get(a.id) - ord.get(b.id)); const take = g.length - (rest - c) <= 2 ? g : g.slice(0, rest - c); out.push(...take.map(bankQ)); c += take.length; } return out; }
   out.push(...bs.slice(0, rest).map(bankQ));
   return shuffle(out);
 }
@@ -133,6 +137,7 @@ export function stems(w) {
   w = w.toLowerCase().replace(/[’']s?$/, ''); const o = [w]; if (IRR[w]) o.push(IRR[w]); const add = x => x.length > 2 && o.push(x);
   if (/ies$/.test(w)) add(w.slice(0, -3) + 'y'); if (/ied$/.test(w)) add(w.slice(0, -3) + 'y'); if (/es$/.test(w)) add(w.slice(0, -2)); if (/s$/.test(w)) add(w.slice(0, -1));
   for (const x of ['ed', 'ing']) if (w.endsWith(x)) { const b = w.slice(0, -x.length); add(b); add(b + 'e'); if (/(.)\1$/.test(b)) add(b.slice(0, -1)); }
+  { const m = w.match(/^(.+?)(i|(.)\3)?(?:er|est)$/); if (m && m[2]) add(m[2] === 'i' ? m[1] + 'y' : m[1] + m[3]); }
   if (/er$/.test(w)) { add(w.slice(0, -2)); add(w.slice(0, -1)); } if (/est$/.test(w)) { add(w.slice(0, -3)); add(w.slice(0, -2)); }
   if (/ily$/.test(w)) add(w.slice(0, -3) + 'y'); if (/ly$/.test(w)) { add(w.slice(0, -2)); add(w.slice(0, -1) + 'e'); } if (/isation|isation$/.test(w)) add(w.replace(/isation$/, 'ization'));
   for (const x of o.slice()) { if (/is(e|ed|ing)$/.test(x)) o.push(x.replace(/is(e|ed|ing)$/, 'iz$1')); if (/iz(e|ed|ing)$/.test(x)) o.push(x.replace(/iz(e|ed|ing)$/, 'is$1')); } return [...new Set(o)];

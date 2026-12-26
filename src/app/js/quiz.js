@@ -18,6 +18,21 @@ const markBlank = (t, n) => { let h = esc(t); h = h.replace(/\[\[____\]\]/g, '<m
 const under = (h, q) => { const m = q.sec === 'rea' && q.s.match(/(?:underlined|word|phrase|expression)[^‘'“"]{0,24}[‘'“"]([A-Za-z -]{3,40})[’'”"]/i); return m ? h.replace(new RegExp('\\b' + m[1].trim() + '\\b', 'i'), '<u>$&</u>') : h; };
 // On a phone the passage gets a grip: drag it to give the text more or less room.
 export const passageHTML = q => q.passage ? `<div class="pass en" lang="en">${under(markBlank(q.passage, q.n), q).split('\n').map(p => `<p>${p}</p>`).join('')}</div><button class="grip" data-a="grip" aria-label="Metin alanını büyüt ya da küçült"></button>` : '';
+// Explanations quote the sentence that settles the answer. Once the answer is known, mark it in the text.
+export function evidence(q, root) {
+  const box = root && root.querySelector('.pass'); if (!box || q.sec !== 'rea' || !q.why) return 0;
+  const norm = t => t.replace(/[‘’]/g, "'").replace(/[“”]/g, '"').toLowerCase();
+  const segs = [...q.why.matchAll(/"([^"]+)"/g)].flatMap(m => m[1].replace(/\*\*/g, '').split(/\s*\.\.\.\s*/)).map(t => norm(t.trim())).filter(t => t.length > 7); let n = 0;
+  for (const g of segs) {
+    const w = document.createTreeWalker(box, NodeFilter.SHOW_TEXT), l = []; let all = ''; while (w.nextNode()) { l.push([w.currentNode, all.length]); all += w.currentNode.data; }
+    const a = norm(all).indexOf(g); if (a < 0) continue; const z = a + g.length; n++;
+    for (const [t, at] of l) { const x = Math.max(0, a - at), y = Math.min(t.data.length, z - at); if (x >= y || t.parentNode.closest('.ev')) continue; const mid = t.splitText(x); mid.splitText(y - x); const m = document.createElement('mark'); m.className = 'ev'; mid.replaceWith(m); m.append(mid); }
+  }
+  const f = box.querySelector('.ev'); if (f) box.scrollTop += f.getBoundingClientRect().top - box.getBoundingClientRect().top - box.clientHeight * .3;
+  return n;
+}
+export const evBtn = '<button class="b2" data-a="evid">Metinde göster</button>';
+act.evid = () => { const r = $('#sheet').hidden ? $('#app') : $('#sheet'), f = r.querySelector('.ev'); if (f) f.closest('.pass').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); };
 export function stemHTML(q) {
   if (q.sec === 'clo') { const m = q.s.match(/^(\d\d) numaralı/); return `<p class="ask">${m ? m[1] + ' numaralı boşluğa hangisi gelmeli?' : 'Vurgulanan boşluğa hangisi gelmeli?' + (q.s ? ` <span class="dim">${esc(q.s)}</span>` : '')}</p>`; }
   if (q.sec === 'dia') { return `<div class="stem en dlg" lang="en">${q.s.split('\n').map(l => { const m = l.match(/^([^:]{1,28}):\s*(.*)$/); return m ? `<p><b>${esc(m[1])}</b><span>${markBlank(m[2])}</span></p>` : `<p><span>${markBlank(l)}</span></p>`; }).join('')}</div>`; }
@@ -42,8 +57,8 @@ function answer(i) {
   $('#opts').innerHTML = q.o.map((o, j) => optHTML(q, o, j, 'done ' + (j === q.a ? 'ok' : j === i ? 'no' : ''), q.whyNot && j !== q.a && q.whyNot[j] ? `<em lang="tr">${esc(q.whyNot[j])}</em>` : '')).join('');
   $('#opts').querySelectorAll('button').forEach(b => { b.disabled = true; });
   document.querySelectorAll('.prog i')[R.i].className = ok ? 'ok' : 'no';
-  const slow = secs > S[q.sec].t * 1.4;
-  $('#fb').innerHTML = `<div class="fb ${ok ? 'ok' : 'no'}"><h3>${ok ? 'Doğru' : 'Doğru cevap ' + 'ABCDE'[q.a]}<small>${mmss(secs)}${slow ? ' (hedef ' + mmss(S[q.sec].t) + ')' : ''}</small></h3>${q.why ? `<p>${md(q.why)}</p>` : ''}${q.official === false ? '<p class="dim">Bu sınavın anahtarı resmî değil, Claude çözümü. Şüphelenirsen açıklama iste.</p>' : ''}${ok ? '' : `<div class="why"><p>Neden kaçtı?</p><div class="chips">${Object.entries(REASON).map(([k, t]) => `<button class="chip" data-a="qwhy|${k}">${t}</button>`).join('')}</div></div>`}<div class="row">${aiBtn(q, 'qai')}${q.tr ? '<button class="b2" data-a="qtr">Metnin Türkçesi</button>' : ''}<button class="b2" data-a="qnote">Deftere ekle</button><button class="b2" data-a="qflag">Soru hatalı</button></div><div id="aibox" hidden></div></div><button class="b1 go" data-a="qnext">${R.i + 1 < R.qs.length ? 'Sonraki soru' : 'Sonucu gör'}</button>`;
+  const slow = secs > S[q.sec].t * 1.4, ev = evidence(q, $('#app'));
+  $('#fb').innerHTML = `<div class="fb ${ok ? 'ok' : 'no'}"><h3>${ok ? 'Doğru' : 'Doğru cevap ' + 'ABCDE'[q.a]}<small>${mmss(secs)}${slow ? ' (hedef ' + mmss(S[q.sec].t) + ')' : ''}</small></h3>${q.why ? `<p>${md(q.why)}</p>` : ''}${q.official === false ? '<p class="dim">Bu sınavın anahtarı resmî değil, Claude çözümü. Şüphelenirsen açıklama iste.</p>' : ''}${ok ? '' : `<div class="why"><p>Neden kaçtı?</p><div class="chips">${Object.entries(REASON).map(([k, t]) => `<button class="chip" data-a="qwhy|${k}">${t}</button>`).join('')}</div></div>`}<div class="row">${ev ? evBtn : ''}${aiBtn(q, 'qai')}${q.tr ? '<button class="b2" data-a="qtr">Metnin Türkçesi</button>' : ''}<button class="b2" data-a="qnote">Deftere ekle</button><button class="b2" data-a="qflag">Soru hatalı</button></div><div id="aibox" hidden></div></div><button class="b1 go" data-a="qnext">${R.i + 1 < R.qs.length ? 'Sonraki soru' : 'Sonucu gör'}</button>`;
   const f = $('.fb'); if (f.getBoundingClientRect().top > innerHeight - 160) f.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
   $('.go').focus({ preventScroll: true });
 }
@@ -77,7 +92,7 @@ function gradeTimed() { const T = R.timed; clearInterval(tk); R.res = R.qs.map((
 // one finished question, with everything there is to say about it
 const reviewHTML = (q, a) => `<p class="src"><b>${S[q.sec].n}</b> ${esc(q.src)}</p>${passageHTML(q).replace(/<button class="grip".*$/, '')}${stemHTML(q)}<div class="opts">${q.o.map((o, i) => `<div class="opt done ${i === q.a ? 'ok' : i === a ? 'no' : ''}"><i>${'ABCDE'[i]}</i><span>${esc(o)}</span>${q.whyNot && i !== q.a && q.whyNot[i] ? `<em lang="tr">${esc(q.whyNot[i])}</em>` : ''}</div>`).join('')}</div>${q.why ? `<div class="fb"><p>${md(q.why)}</p></div>` : ''}`;
 let LAST = null;
-act.qrev = i => { const [x, q] = LAST[+i]; sheet(`${reviewHTML(q, x[2])}<div class="row"><button class="b1" data-a="close">Kapat</button><button class="b2" data-a="qrnote|${i}">Deftere ekle</button><button class="b2" data-a="qrflag|${i}">Soru hatalı</button></div>`, 'big'); };
+act.qrev = i => { const [x, q] = LAST[+i]; setTimeout(() => evidence(q, $('#sheet')), 0); sheet(`${reviewHTML(q, x[2])}<div class="row"><button class="b1" data-a="close">Kapat</button><button class="b2" data-a="qrnote|${i}">Deftere ekle</button><button class="b2" data-a="qrflag|${i}">Soru hatalı</button></div>`, 'big'); };
 act.qrnote = (i, b) => { noteOf(LAST[+i][1]); b.disabled = true; }; act.qrflag = (i, b) => { flagIt(LAST[+i][1]); b.disabled = true; };
 function finish() {
   awake(false);

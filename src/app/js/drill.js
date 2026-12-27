@@ -2,7 +2,7 @@
 import { N, save, dayKey, dayNo } from './store.js';
 import { STEP, loadPat, PAT, GUIDE, stems } from './data.js';
 import { $, esc, ic, md, act, paint as plain, toast, buzz, bar, barMark, goBtn, linger, cardTap, awake, ring, burst, combo, fin, planDone, tone } from './ui.js';
-const paint = (...a) => { plain(...a); document.body.dataset.sec = hueOf(); }, hueOf = () => ({ isk: 'rea', anl: 'res' })[D ? D.q[D.i] && D.q[D.i].x.k : HK] || 'com'; let HK = ''; // the colour of these pages
+const paint = (...a) => { plain(...a); document.body.dataset.sec = hueOf(); }, hueOf = () => DHUE[D ? D.q[D.i] && D.q[D.i].x.k : HK] || 'com'; let HK = ''; // the colour of these pages
 const PREP = ['on', 'in', 'at', 'for', 'to', 'of', 'from', 'with', 'about', 'by', 'into', 'against'];
 const NAME = { edat: 'Edat', bag: 'Bağlaç', phr: 'Phrasal verb', kol: 'Kolokasyon', syn: 'Eş anlam', isk: 'Cümlenin iskeleti', anl: 'Başka sözle' };
 // Wrong options for a synonym card come from groups of the same word class, never from a group with a neighbouring meaning.
@@ -17,6 +17,9 @@ let D = null, tm = 0;
 const mix = a => a.map(x => [Math.random(), x]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
 export const knownPat = k => Object.entries(N.dk).filter(([id, v]) => id[0] === k[0] && v[0] >= 3).length;
 export const patTotal = () => Object.values(GUIDE.pn).reduce((a, b) => a + b, 0);
+// Each kind keeps one colour, on its card in the shelf and in its round.
+export const DHUE = { isk: 'rea', anl: 'res', edat: 'com', bag: 'gra', phr: 'voc', kol: 'clo', syn: 'tra' };
+export const dueOfDeck = k => Object.entries(N.dk).filter(([id, v]) => id[0] === k[0] && v[1] <= dayNo()).length;
 export const patDue = () => Object.values(N.dk).filter(v => v[1] <= dayNo()).length;
 function pick(deck, n) {
   const t = dayNo(), all = PAT[deck], due = all.filter(x => N.dk[x.id] && N.dk[x.id][1] <= t).sort((a, b) => N.dk[a.id][1] - N.dk[b.id][1]), fresh = all.filter(x => !N.dk[x.id]);

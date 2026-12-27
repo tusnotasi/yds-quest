@@ -23,6 +23,9 @@ const LE='U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0
 const ff=(n,f,x='')=>`@font-face{font-family:"${n}";src:url(f/${f}.woff2) format("woff2");font-weight:200 900;font-display:swap;${x}}`;
 const css=es.transformSync(ff('Hanken Grotesk','hanken-grotesk-latin')+ff('Hanken Grotesk','hanken-grotesk-latin-ext','unicode-range:'+LE)+ff('Source Serif 4','source-serif-4-latin')+fs.readFileSync(root+'/app/css/app.css','utf8'),{loader:'css',minify:true,target:'safari17.5'}).code;
 for(const f of fs.readdirSync(root+'/site-src/icons'))fs.copyFileSync(root+'/site-src/icons/'+f,out+'/i/'+f);
+// Names the icon had before. A page the phone still remembers asks for them; without an answer iOS draws a letter instead of a picture.
+for(const s of [180,192,512])for(const n of ['logo','icon'])fs.copyFileSync(out+`/i/zirve-${s}.png`,out+`/i/${n}-${s}.png`);
+for(const n of ['apple-touch-icon.png','apple-touch-icon-precomposed.png'])fs.copyFileSync(out+'/i/zirve-180.png',out+'/'+n);
 const S=[[440,956],[430,932],[402,874],[393,852],[390,844]];
 const splash=S.flatMap(([w,h])=>['light','dark'].map(t=>[w,h,t])).filter(([w,h,t])=>fs.existsSync(`${out}/i/s-${w}x${h}-${t}.png`)).map(([w,h,t])=>`<link rel="apple-touch-startup-image" media="(device-width:${w}px) and (device-height:${h}px) and (-webkit-device-pixel-ratio:3) and (prefers-color-scheme:${t})" href="i/s-${w}x${h}-${t}.png?v=zirve">`).join('\n');
 const html=`<!DOCTYPE html>
@@ -40,7 +43,7 @@ ${splash}
 fs.writeFileSync(out+'/index.html',html);
 fs.writeFileSync(out+'/manifest.webmanifest',JSON.stringify({name:'YDS Quest',short_name:'YDS Quest',lang:'tr',id:'./',start_url:'./',scope:'./',display:'standalone',orientation:'portrait',background_color:'#a81e53',theme_color:'#a81e53',icons:[{src:'i/zirve-192.png',sizes:'192x192',type:'image/png'},{src:'i/zirve-512.png',sizes:'512x512',type:'image/png'},{src:'i/zirve-512.png',sizes:'512x512',type:'image/png',purpose:'maskable'}]}));
 fs.writeFileSync(out+'/.nojekyll','');
-const list=walk(out).map(f=>path.relative(out,f)).filter(f=>!/^(index\.html|sw\.js|\.nojekyll|i\/s-)/.test(f));const h=crypto.createHash('sha256');for(const f of ['index.html',...list])h.update(fs.readFileSync(out+'/'+f));
+const list=walk(out).map(f=>path.relative(out,f)).filter(f=>!/^(index\.html|sw\.js|\.nojekyll|i\/s-|i\/(logo|icon)-|apple-touch-icon)/.test(f));const h=crypto.createHash('sha256');for(const f of ['index.html',...list])h.update(fs.readFileSync(out+'/'+f));
 fs.writeFileSync(out+'/sw.js',fs.readFileSync(root+'/site-src/sw.js','utf8').replace('%V%','yds-'+h.digest('hex').slice(0,10)).replace('%FILES%',JSON.stringify(['./',...list])));
 const kb=f=>Math.round(fs.statSync(f).size/1024);console.log('left out',cut,'items; index',kb(out+'/index.html'),'KB, js',Math.round(js.length/1024),'KB, content',Math.round(walk(out+'/c').reduce((a,f)=>a+fs.statSync(f).size,0)/1024),'KB, fonts',walk(out+'/f').map(kb).join('+'),'KB');
 if(!KOD)fs.writeFileSync(root+'/app/js/phone.js',`// Private: this key opens the phone app's content. The page it belongs to is visible to its owner only.\nwindow.YDS_PHONE = { url: 'https://tusnotasi.github.io/yds-quest/', key: '${raw}' };\n`);

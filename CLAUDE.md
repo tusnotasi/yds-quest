@@ -75,6 +75,7 @@ tools/test.sh 1 ; tools/test.sh 2 ; tools/test.sh 3   # üç parça, yan yana ç
 tools/test.sh ad p46,p53                 # yalnız adı verilenler
 node tools/scan.js | head -1             # yayındaki bütün metinlerin taraması
 tools/deploy.sh "What changed"           # derle, gizlilik denetimi, yayınla, bittiğini bekle
+tools/yedek.sh                           # tam proje yedeği (özel); büyük turlardan sonra kullanıcıya gönder
 ```
 Testler `site/` çıktısını dener: **önce derle.** Tek test 58 saniyede biter, bitmiyorsa böl. Süreyi aşan test tek başına bir kez yinelenir; gerçek hata yinelenmez. Geri dönüş: herkese açık depoda `git revert <commit>` ve push; telefon sonraki açılışta eski sürümü alır.
 

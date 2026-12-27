@@ -1,7 +1,7 @@
 // The map of weak spots. The paper is cut into 42 spots (a grammar topic, a kind of gap, a kind of reading question ...).
 // Each has the number of questions it brings in a real paper, so what matters is not how weak a spot feels but how many points leak there.
 import { N, dayNo } from './store.js';
-import { S, SEC, BANK, EXAMS, loadBank, firsts, estimate, isExamId, secAt, bankQ, lastSeen, planOrder, hasPast } from './data.js';
+import { S, SEC, BANK, EXAMS, loadBank, firsts, estimate, isExamId, secAt, bankQ, held, lastSeen, planOrder, hasPast } from './data.js';
 // id: [name, short name, questions in a paper: the average of the papers since 2019, counted by tools/units.mjs weights]
 export const SPOT = {
   'voc:n': ['Kelime: isim', 'İsim', 2], 'voc:a': ['Kelime: sıfat', 'Sıfat', 1], 'voc:d': ['Kelime: zarf', 'Zarf', 1], 'voc:v': ['Kelime: fiil', 'Fiil', 1], 'voc:p': ['Phrasal verb', 'Phrasal verb', 1],
@@ -36,17 +36,17 @@ export const mapLeft = () => Math.max(0, 40 - firsts().length);
 export function ranked(l = spots(), now = Date.now()) {
   const seen = lastSeen(), left = {}, sec = {}; for (const v of N.ev) (sec[v[1]] = sec[v[1]] || []).push(v[0]);
   const day = dayNo(now), rest = x => { const d = (text(x.id) ? [...new Set((sec[x.sec] || []).slice(-30).map(t => dayNo(t)))] : x.days).map(t => day - t), y = d.some(t => t <= 1); return y && d.some(t => t === 2) ? .1 : y ? .35 : d.some(t => t <= 3) ? .75 : 1; }; // a text tires as a whole, whatever kind its questions are
-  for (const b of BANK.items) if (usable(b) && !seen[b.id]) for (const c of b.u || '') left[b.c + ':' + c] = (left[b.c + ':' + c] || 0) + 1;
+  const usable = free(); for (const b of BANK.items) if (usable(b) && !seen[b.id]) for (const c of b.u || '') left[b.c + ':' + c] = (left[b.c + ':' + c] || 0) + 1;
   return l.map(x => ({ ...x, v: x.lose * (x.n < 4 && x.w >= 1 ? 1.25 : 1) * rest(x) * ((left[x.id] || 0) >= 4 ? 1 : .25), left: left[x.id] || 0 })).sort((a, b) => b.v - a.v);
 }
-const usable = b => !b.ret && !N.flags[b.id] && !(b.id[0] === 'd' && N.ex['m' + b.id[1]]);
+const free = () => { const wait = held(); return b => !b.ret && !N.flags[b.id] && !wait(b) && !(b.id[0] === 'd' && N.ex['m' + b.id[1]]); };
 // The spots of one round: at most one that needs a text, at most two of one section.
 export function choose(l, n, noText) {
   const o = [], c = {}; for (const x of l) { const id = x.id || x, s = id.slice(0, 3); if (text(id) && (noText || o.some(y => text(y)))) continue; if ((c[s] || 0) > 1) continue; o.push(id); c[s] = (c[s] || 0) + 1; if (o.length === (n >= 8 ? 3 : 2) || n < 8 && text(id) && o.length === 1) break; } return o;
 }
 export const secsOf = (ids, n) => { const t = ids.find(text), r = ids.filter(x => x !== t), m = n - (t ? 5 : 0); return (t ? 5 * S[t.slice(0, 3)].t : 0) + (r.length ? m * r.reduce((a, x) => a + S[x.slice(0, 3)].t, 0) / r.length : 0); };
 export async function drawFocus(ids, n) {
-  await loadBank(); const seen = lastSeen(), P = Object.fromEntries(spots().map(x => [x.id, x.p])), out = [], used = new Set(), t = ids.find(text), rest = ids.filter(x => x !== t);
+  await loadBank(); const usable = free(), seen = lastSeen(), P = Object.fromEntries(spots().map(x => [x.id, x.p])), out = [], used = new Set(), t = ids.find(text), rest = ids.filter(x => x !== t);
   const val = (b, id) => { const p = P[id], aim = p < .55 ? 1.8 : p < .78 ? 2.3 : 3; return (seen[b.id] ? 2 + seen[b.id] / 1e13 : 0) - (b.lv === 3 ? .9 : b.lv === 2 ? .5 : b.o.length < 5 ? -.4 : 0) + .35 * Math.abs((b.d || 2) - aim) + ((b.u || '')[0] === id[4] ? 0 : .3) + Math.random() * .3; };
   const pool = id => BANK.items.filter(b => b.c === id.slice(0, 3) && usable(b) && (b.u || '').includes(id[4]));
   let tx = []; if (t) { // the text that asks most about this spot and has not been read; some have four questions, some five

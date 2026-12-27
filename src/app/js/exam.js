@@ -1,18 +1,19 @@
 // Full mock exam: 80 questions, 180 minutes, no feedback until the end.
 import { N, save, saveLocal, dayNo, dayKey } from './store.js';
-import { SEC, S, secAt, loadExam, examQ, isExamId, EXAMS } from './data.js';
+import { SEC, S, secAt, loadExam, examQ, isExamId, EXAMS, estimate } from './data.js';
 import { $, esc, md, ic, act, paint as plain, sheet, closeSheet, mmss, dur, num, toast, buzz, swipe, awake, ring, burst, paceText } from './ui.js';
 import { secArt } from './art.js';
 const paint = (...a) => { plain(...a); document.body.dataset.sec = 'gra'; }; // mocks keep one colour from the first page to the result
 import { passageHTML, stemHTML, noteOf, flagIt, keepPlace, evidence, evBtn, noteFor, markTrap, dense } from './quiz.js';
 import { explain, aiBtn } from './ask.js';
+import { SPOT, marksOf, remember } from './spots.js';
 const LIMIT = 180 * 60; let X = null, tick = 0, home = () => {};
 export const setHome = f => { home = f; };
 
 const A = () => N.ex[X.e.id];
 export async function openExam(id) {
   const e = await loadExam(id); X = { e, i: 0 }; let a = N.ex[id];
-  if (!a || a.done) { a = N.ex[id] = { a: Array(80).fill(-1), f: [], c: {}, q: Array(80).fill(0), left: LIMIT, i: 0, v: 3, at: Date.now(), prev: a && a.done ? [...(a.prev || []), [a.day, a.score]] : [] }; save(); }
+  if (!a || a.done) { const g = estimate(); /* what was expected before the first question, to be held against the result */ a = N.ex[id] = { a: Array(80).fill(-1), f: [], c: {}, q: Array(80).fill(0), left: LIMIT, i: 0, v: 3, at: Date.now(), prev: a && a.done ? [...(a.prev || []), [a.day, a.score]] : [], ...(e.b ? { b: e.b } : {}), ...(g.known ? { g: [Math.round(g.score * 10) / 10, Math.round(g.sd * 10) / 10] } : {}) }; save(); }
   X.i = a.i || 0; X.last = Date.now(); clearInterval(tick); tick = setInterval(clock, 1000); awake(true); draw();
 }
 // Target times per section add up to about 160 minutes, which leaves twenty to look back.
@@ -44,15 +45,24 @@ act.xfin = () => { const a = A(), e = a.a.filter((x, i) => x < 0 && valid(i + 1)
 act.xgrade = () => grade();
 function grade() {
   closeSheet(); awake(false); buzz(2); clearInterval(tick); const a = A(), id = X.e.id, now = Date.now(); let ok = 0, n = 0; const by = {};
-  for (let k = 1; k <= 80; k++) { const q = examQ(X.e, k); if (!q) continue; n++; const r = a.a[k - 1] === q.a ? 1 : 0, b = by[q.sec] = by[q.sec] || [0, 0, 0]; ok += r; b[0] += r; b[1]++; b[2] += Math.round(a.q[k - 1]); if (a.a[k - 1] >= 0 || a.q[k - 1] > 3) { N.ev.push([now + k, q.sec, r, q.id, Math.round(a.q[k - 1])]); if (!r) markTrap(q, a.a[k - 1]); if (!r) N.er[q.id] = { b: 0, due: dayNo() + 1 + Math.floor(Object.keys(N.er).length % 3), at: now }; } }
+  for (let k = 1; k <= 80; k++) { const q = examQ(X.e, k); if (!q) continue; n++; const r = a.a[k - 1] === q.a ? 1 : 0, b = by[q.sec] = by[q.sec] || [0, 0, 0]; ok += r; b[0] += r; b[1]++; b[2] += Math.round(a.q[k - 1]); if (a.a[k - 1] >= 0 || a.q[k - 1] > 3) { N.ev.push([now + k, q.sec, r, q.id, Math.round(a.q[k - 1]), ...(X.e.b ? [5, q.d] : [])]); if (!r) markTrap(q, a.a[k - 1]); if (!r) N.er[q.id] = { b: 0, due: dayNo() + 1 + Math.floor(Object.keys(N.er).length % 3), at: now }; } }
   const used = LIMIT - a.left, d = N.days[dayKey()] = N.days[dayKey()] || [0, 0, 0, 0]; d[0] += a.a.filter(x => x >= 0).length; d[1] += ok; d[2] += Math.round(used);
-  Object.assign(a, { done: true, ok, n, score: Math.round(ok / n * 1000) / 10, by, day: dayKey(), used, at: now, c: {} }); if (N.plan && N.plan.items.some(i => i.k === 'exam')) N.plan.done.exam = 1; save(); X = null; result(id);
+  Object.assign(a, { done: true, ok, n, score: Math.round(ok / n * 1000) / 10, by, day: dayKey(), used, at: now, c: {} }); if (N.plan && N.plan.items.some(i => i.k === 'exam')) N.plan.done.exam = 1; save(); X = null; remember(); result(id);
 }
-// What to do with the result: the sections that cost most, one tap from practice, and a text version to send.
-const lostBy = a => SEC.filter(s => a.by[s.k]).map(s => [s, a.by[s.k][1] - a.by[s.k][0]]).filter(x => x[1] > 0).sort((x, y) => y[1] - x[1]);
-function nextStep(a, id) {
-  const l = lostBy(a).slice(0, 3), blank = a.a.filter(x => x < 0).length; if (!l.length) return '';
-  return `<h2>Sıradaki adım</h2><p class="dim">${blank ? `${blank} soruyu boş bıraktın. Yanlış doğruyu götürmez, hepsini işaretle. ` : ''}En çok bu bölümlerde soru kaybettin:</p><div class="box">${l.map(([s, n]) => `<button class="rw" data-a="xprac|${s.k}"><i class="pb" data-sec="${s.k}">${secArt(s.k)}</i><span><b>${s.n}</b><small>Şimdi 10 soru çöz</small></span><span class="pill">${n} kaçtı</span></button>`).join('')}</div><div class="row"><button class="b2" data-a="xcopy|${id}">Sonucu kopyala</button><button class="b2" data-a="xstart|${id}">Yeniden çöz</button></div>`;
+// What to do with the result: the places that cost most, one tap from practice, and a text version to send.
+// Not just the section: what exactly was asked in the questions that went wrong.
+function lostSpots(e, a) {
+  const g = {}; for (let k = 1; k <= 80; k++) { const q = examQ(e, k); if (!q) continue; const id = q.sec + ':' + (marksOf(q.id)[0] || '*'); if (!SPOT[id]) continue; const x = g[id] = g[id] || { id, sec: q.sec, n: 0, lost: 0 }; x.n++; if (a.a[k - 1] !== q.a) x.lost++; }
+  return Object.values(g).filter(x => x.lost).sort((x, y) => y.lost - x.lost || y.lost / y.n - x.lost / x.n);
+}
+function nextStep(e, a, id) {
+  const all = lostSpots(e, a), l = all.slice(0, 4), blank = a.a.filter(x => x < 0).length, sum = l.reduce((t, x) => t + x.lost, 0); if (!l.length) return '';
+  return `<h2>Puan nerede kaldı</h2><p class="dim">${blank ? `${blank} soruyu boş bıraktın. Yanlış doğruyu götürmez, hepsini işaretle. ` : ''}${all.length > l.length ? `Kaçan ${a.n - a.ok} sorunun ${sum} tanesi şu ${l.length} yerden:` : 'Kaçan sorular şuralardan:'}</p><div class="box xsp">${l.map(x => `<button class="rw" data-a="spot|${x.id}"><i class="pb" data-sec="${x.sec}">${secArt(x.sec)}</i><span><b>${SPOT[x.id][0]}</b><small>${x.n} soruda ${x.n - x.lost} doğru</small></span><span class="pill">${x.lost} kaçtı</span></button>`).join('')}</div><button class="b1 fw" data-a="foc|denemeler">${ic('aim')} Tam bana göre 10 soru</button><div class="row"><button class="b2" data-a="xcopy|${id}">Sonucu kopyala</button><button class="b2" data-a="xstart|${id}">Yeniden çöz</button></div>`;
+}
+// The estimate made before the paper against the paper itself. Inside the margin it is said to be right; one result outside it proves little, and that is said too.
+function versus(a) {
+  if (!a.g) return ''; const [s, d] = a.g, lo = Math.max(0, Math.min(s - d * 2, a.score) - 6), hi = Math.min(100, Math.max(s + d * 2, a.score) + 6), x = v => ((v - lo) / (hi - lo) * 100).toFixed(1) + '%', in1 = Math.abs(a.score - s) <= d, up = a.score > s;
+  return `<h2>Tahmin tuttu mu</h2><div class="box vs"><div class="vsl" role="img" aria-label="Tahmin ${num(s)}, sonuç ${num(a.score)}"><i style="left:${x(Math.max(lo, s - d))};right:${(100 - parseFloat(x(Math.min(hi, s + d)))).toFixed(1)}%"></i><u style="left:${x(s)}"></u><b style="left:${x(a.score)}"></b></div><p class="lg"><span><i class="z"></i>Başlamadan önce <b>${num(s)}</b></span><span><i class="f"></i>Sonuç <b>${num(a.score)}</b></span></p><p class="dim">${in1 ? 'Sonuç, tahminin beklenen aralığında.' : up ? 'Tahminin üstünde bir sonuç. Tek deneme kesin konuşmaz, bir sonrakinde de böyleyse gerçekten ilerlemişsin demektir.' : 'Tahminin altında kaldı. Tek denemede yorgunluk ve konu şansı da pay alır; bir sonrakine bakarak karar ver.'}</p></div>`;
 }
 // The section that took the most time beyond its target, if any.
 function slow(a) { const l = SEC.filter(s => a.by[s.k]).map(s => [s, a.by[s.k][2] - s.t * a.by[s.k][1]]).filter(x => x[1] > 120).sort((x, y) => y[1] - x[1]); return l.length ? `<p class="dim" style="margin:12px 4px 0">En çok zamanı ${l[0][0].n} aldı, hedefin ${Math.round(l[0][1] / 60)} dakika üstünde.</p>` : ''; }
@@ -62,7 +72,7 @@ export async function result(id) {
   const wrong = []; for (let k = 1; k <= 80; k++) { const q = examQ(e, k); if (q && a.a[k - 1] !== q.a) wrong.push(k); }
   paint(`<main class="end wide"><header class="hd">${a.score >= N.target ? burst() : ''}<button class="lnk" data-a="nav|denemeler">${ic('back')} Denemeler</button><p class="kick" style="clear:both">${esc(e.name)}, ${dur(a.used)}</p><h1 class="big">${num(a.score)} <small>puan</small></h1><div class="d80 play res" role="img" aria-label="${a.ok} doğru, ${a.n - a.ok} kaçan"><span aria-hidden="true">${Array.from({ length: 80 }, (_, i) => `<i style="--i:${i}" class="${wrong.includes(i + 1) ? '' : 'f'}"></i>`).join('')}</span></div><p class="kick">${a.ok} doğru, ${a.n - a.ok} kaçan</p><p class="lead">${a.score >= N.target ? `Hedefin olan ${N.target} puanı geçtin.` : `${N.target} için ${Math.ceil(a.n * N.target / 100) - a.ok} doğru daha gerekiyor.`}${e.official ? '' : ' Bu sınavın anahtarı resmî değil, puanı yaklaşık say.'}${a.n < 80 ? ` ${80 - a.n} soru kaynakta okunamadığı için puan ${a.n} soru üzerinden hesaplandı.` : ''}</p></header><div class="page">
 <h2>Bölümler</h2><ul class="srs">${SEC.filter(s => a.by[s.k]).map(s => { const b = a.by[s.k]; return `<li data-sec="${s.k}"><i class="pb">${secArt(s.k)}</i><div><p><b>${s.n}</b><strong>${b[0]} / ${b[1]}</strong></p><span class="mb"><i style="width:${b[0] / b[1] * 100}%"></i></span><small class="${b[2] / b[1] > s.t * 1.2 ? 'warn' : ''}">soru başına ${mmss(b[2] / b[1])}${b[2] / b[1] > s.t * 1.2 ? `, hedef ${mmss(s.t)}` : ''}</small></div></li>`; }).join('')}</ul>
-${slow(a)}${nextStep(a, id)}<h2>Kaçan sorular</h2>${wrong.length ? `<p class="dim">Numaraya dokun, soruyu ve açıklamasını gör.</p><div class="nums">${wrong.map(k => `<button data-a="xrev|${id}:${k}">${k}</button>`).join('')}</div>` : '<p class="dim">Hepsi doğru.</p>'}</div></main>`, 'plain');
+${slow(a)}${versus(a)}${nextStep(e, a, id)}<h2>Kaçan sorular</h2>${wrong.length ? `<p class="dim">Numaraya dokun, soruyu ve açıklamasını gör.</p><div class="nums">${wrong.map(k => `<button data-a="xrev|${id}:${k}">${k}</button>`).join('')}</div>` : '<p class="dim">Hepsi doğru.</p>'}</div></main>`, 'plain');
 }
 act.xres = id => result(id);
 let RQ = null;

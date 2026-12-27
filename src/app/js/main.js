@@ -13,7 +13,7 @@ import { SPOT, daySections, remember, recalled } from './spots.js';
 import { weekly, weekCard, weekOf, weekName } from './weekly.js';
 import { secArt, formArt, homeArt } from './art.js';
 import { medalHTML, medalCheck } from './medal.js';
-import { books, bookQs, today as bookToday, card, wide, KIND } from './books.js';
+import { KEPT, books, bookQs, today as bookToday, card, wide, KIND } from './books.js';
 import { openWord } from './ask.js';
 import { notes, noteCards, filled } from './notes.js';
 
@@ -198,7 +198,7 @@ act.sk = k => { SK = k; const y = scrollY; shelf(); scrollTo(0, y); };
 function shelf() {
   const h = (d, x) => hd('Kitaplık', d, { back: 'calis-rea', bt: 'Paragraf', art: 'rea', x }); if (needBank(() => { if (page === 'calis-kitaplik') shelf(); })) return shell(h('') + '<main class="page"></main>');
   const all = books(), rd = all.filter(b => b.read).length, l = all.filter(b => SK === 'all' || b.k === SK).sort((a, b) => a.read - b.read || !!b.seen - !!a.seen);
-  shell(h(`${all.length} metin. İlgini çekeni seç, oku, sorularını çöz.`, `<div class="cover" role="img" aria-label="${rd} metin okundu"><i style="width:${rd / all.length * 100}%"></i></div><p class="lg"><span><i class="f"></i><b>${rd}</b> okundu</span><span><i class="z"></i><b>${all.length - rd}</b> bekliyor</span></p>`) + `<main class="page"><div class="chips sk">${[['all', 'Hepsi'], ...Object.entries(KIND)].map(([k, t]) => `<button class="chip ${SK === k ? 'on' : ''}" data-a="sk|${k}" aria-pressed="${SK === k}">${t}</button>`).join('')}</div><div class="bks">${l.map(card).join('')}</div></main>`);
+  shell(h(`${all.length} metin. İlgini çekeni seç, oku, sorularını çöz.`, `<div class="cover" role="img" aria-label="${rd} metin okundu"><i style="width:${rd / all.length * 100}%"></i></div><p class="lg"><span><i class="f"></i><b>${rd}</b> okundu</span><span><i class="z"></i><b>${all.length - rd}</b> bekliyor</span></p>`) + `<main class="page"><div class="chips sk">${[['all', 'Hepsi'], ...Object.entries(KIND)].map(([k, t]) => `<button class="chip ${SK === k ? 'on' : ''}" data-a="sk|${k}" aria-pressed="${SK === k}">${t}</button>`).join('')}</div><div class="bks">${l.map(card).join('')}</div>${KEPT ? `<p class="dim tml">${KEPT} metin daha var. Yeni denemelere ayrıldı, denemeyi çözünce buraya gelir.</p>` : ''}</main>`);
 }
 function rowHTML() { if (needBank(() => { const b = $('#bkr'); if (b) b.innerHTML = rowHTML(); })) return ''; const l = books().filter(b => !b.read); return l.length ? `<h2>Kitaplık <small>${l.length} yeni metin</small></h2><div class="bkr">${[...l.filter(b => b.seen), ...l.filter(b => !b.seen).map((b, i, a) => a[(i + dayNo() * 5) % a.length])].slice(0, 8).map(card).join('')}</div>` : ''; }
 function section(k) {
@@ -212,7 +212,6 @@ function section(k) {
 const ordHTML = (k, from, l, last) => `<div class="box"><ol class="ord ${l.length > 6 ? 'ten' : ''}">${l.map((t, i) => `<li class="${i === last ? 'k' : ''}"><i>${from + i}</i>${t}</li>`).join('')}</ol>${rw('sord|' + k, 'sheet', `Bu sırayla ${l.length} soru çöz`, 'Tam sınavdaki gibi, uzun sorularla')}</div>`;
 act.sord = k => busy(async () => start(k === 'voc' ? 'Kelime 1-6' : 'Dilbilgisi 7-16', await drawOrder(k), () => go('calis-' + k)));
 act.src = v => { SRC = v; section(page.split('-')[1]); }; act.cnt = v => { CNT = +v; pref('cnt', v); buzz(); const y = scrollY; page === 'kelime' ? vocab() : section(page.split('-')[1]); scrollTo(0, y); };
-act.xprac = k => busy(async () => start(S[k].n, await draw(k, 10), () => go('calis-' + k)));
 act.xcopy = async id => { const t = resultText(id); await copyLate(async () => t) ? toast('Sonuç kopyalandı') : showCode(t); };
 act.stime = k => busy(async () => { const l = await draw(k, CNT, SRC, LVL); start(named(k, LVL) + ', süreli', l, () => go('calis-' + k), '', l.length * S[k].t); });
 act.sgo = k => busy(async () => start(named(k, LVL), await draw(k, CNT, SRC, LVL), () => go('calis-' + k)));
@@ -310,7 +309,7 @@ function exams() {
   const lm = N.minis[N.minis.length - 1];
   shell(hd('Denemeler', 'Tam deneme 80 soru, 180 dakika. Tek oturuşta çöz.', { art: 'irr' }) + `<main class="page">${calHTML()}<h2>Kısa ölçüm</h2><div class="box">${rw('mini', 'clock', 'Mini deneme', `20 soru, 45 dakika. ${lm ? `Son: ${lm.ok} / ${lm.n}` : 'Her seferinde yeni sorular.'}`)}</div>${g.map(([t, d, l]) => `<h2>${t}</h2><p class="dim">${d}</p>${l[0].own ? `<ul class="exl tl">${l.map(tile).join('')}</ul>` : `<ul class="exl">${l.map(row).join('')}</ul>`}`).join('')}</main>`); document.body.dataset.sec = 'gra';
 }
-act.xstart = id => { const a = N.ex[id]; if (a && !a.done) return busy(() => openExam(id)); const e = EXAMS.find(x => x.id === id); sheet(`<h2>${esc(e.name)}</h2><p>Süre 180 dakika. Yanlış doğruyu götürmez, boş bırakma. Şıkkın yanındaki çizgiyle eleyebilir, soruyu sonra bakmak üzere işaretleyebilirsin.</p><div class="row"><button class="b1" data-a="xbegin|${id}">Süreyi başlat</button><button class="b2" data-a="close">Vazgeç</button></div>`); };
+act.xstart = id => { const a = N.ex[id]; if (a && !a.done) return busy(() => openExam(id)); const e = EXAMS.find(x => x.id === id); sheet(`<h2>${esc(e.name)}</h2><p>Süre 180 dakika. Yanlış doğruyu götürmez, boş bırakma. Şıkkın yanındaki çizgiyle eleyebilir, soruyu sonra bakmak üzere işaretleyebilirsin.</p>${e.ids && !a ? '<p class="dim">Bu denemenin soruları çalışma setlerinden ayrıldı. Önceden gördüğün bir soru kaldıysa, başlarken yerine yenisi konur.</p>' : ''}<div class="row"><button class="b1" data-a="xbegin|${id}">Süreyi başlat</button><button class="b2" data-a="close">Vazgeç</button></div>`); };
 act.xbegin = id => { closeSheet(); busy(() => openExam(id)); };
 
 // ---- progress

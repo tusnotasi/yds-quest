@@ -1,13 +1,13 @@
 // The shelf: every long reading text with a title and a cover of its own, so that one can choose what to read.
 import { N } from './store.js';
-import { BANK, bankQ, firsts } from './data.js';
+import { BANK, bankQ, held, firsts } from './data.js';
 import { esc, ic } from './ui.js';
 export const KIND = { d: 'Doğa', t: 'Tarih', i: 'İnsan', k: 'Keşif', g: 'Gündelik' };
-let L = null;
+let L = null; export let KEPT = 0; // texts that wait for a mock
 export function books() {
   if (!BANK || !BANK.titles) return []; if (!L) { const by = {}; for (const b of BANK.items) if (b.c === 'rea' && !b.ret) (by[b.p] = by[b.p] || []).push(b); L = Object.values(by).filter(g => BANK.titles[g[0].id]).map(g => ({ id: g[0].id, k: BANK.titles[g[0].id][0], t: BANK.titles[g[0].id][1], q: g })); }
   const got = new Map(firsts().filter(e => e[1] === 'rea').map(e => [e[3], e[2]])), old = id => N.er[id] && !got.has(id); // on the list of mistakes since the old app: read, though never counted
-  return L.map(b => { const l = b.q.filter(x => !N.flags[x.id]), s = l.filter(x => got.has(x.id) || old(x.id)); return { ...b, n: l.length, seen: s.length, ok: s.filter(x => got.get(x.id)).length, read: l.length > 0 && s.length === l.length }; }).filter(b => b.n);
+  const wait = held(); KEPT = 0; return L.filter(b => !wait(b.q[0]) || !++KEPT).map(b => { const l = b.q.filter(x => !N.flags[x.id]), s = l.filter(x => got.has(x.id) || old(x.id)); return { ...b, n: l.length, seen: s.length, ok: s.filter(x => got.get(x.id)).length, read: l.length > 0 && s.length === l.length }; }).filter(b => b.n);
 }
 export const bookQs = b => b.q.filter(x => !N.flags[x.id]).map(bankQ);
 // One text a day, the same all day long, never one that has been read.

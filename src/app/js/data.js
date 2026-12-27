@@ -34,7 +34,7 @@ const KEEP = new Set(['y2025_1', 'y2024_kasim', 'y2023_2', 'y2023_1', 'y2022_eki
 export const RESERVED = { has: id => id[0] === 'm' || KEEP.has(id) };
 // The phone app carries only original questions, so some wording depends on what is there.
 export const hasPast = () => EXAMS.some(e => e.id[0] === 'y');
-export const hasFull = () => EXAMS.some(e => !RESERVED.has(e.id) || examDone(e.id));
+export const hasFull = () => EXAMS.some(e => !e.ids && (!RESERVED.has(e.id) || examDone(e.id)));
 
 // The page beside Claude reads plain files; the phone app replaces this with one that unlocks them.
 let J = async p => { const r = await fetch(p); if (!r.ok) throw new Error(p + ' ' + r.status); return r.json(); };
@@ -50,20 +50,48 @@ export const loadBank = () => once('bank', async () => { const b = await J('data
 export let PAT = null; export const loadPat = () => once('pat', async () => { PAT = await J('data/patterns.json'); });
 export const loadExs = () => once('exs', async () => { EXS = await J('data/examples.json'); });
 const papers = {};
-export const loadExam = id => once('ex' + id, async () => { const e = await J('data/exams/' + id + '.json'); papers[id] = e; return e; });
+export const loadExam = async id => { const m = EXAMS.find(e => e.id === id && e.ids); if (m) { await loadBank(); return compose(m, N.ex[id] && N.ex[id].b || choose(m)); } return once('ex' + id, async () => { const e = await J('data/exams/' + id + '.json'); papers[id] = e; return e; }); };
 export const examDone = id => { const a = N.ex[id]; return !!(a && a.done); };
 
 // ---- questions in one shape: {id, sec, s, o:[5], a, passage, why, whyNot, src, official}
 export const isExamId = id => id.includes(':');
 export const examQ = (e, n) => {
+  if (e.b) { // made from the bank: the question keeps its own name, so mistakes, the map and what was seen all know it
+    const b = BANK.by.get(e.b[n - 1]); if (!b) return null; const q = bankQ(b, e.ord[n - 1]), d = b.c === 'clo' ? n - b.no : 0, up = s => d ? s.replace(/\((\d\d)\)(?=\s*____)|^\d\d(?= numaralı)/g, m => m.replace(/\d+/, x => +x + d)) : s;
+    return { ...q, n, own: true, official: true, src: e.name, s: up(q.s), passage: up(q.passage) };
+  }
   const a = e.was && N.ex[e.id], w = a && e.was.find(x => (a.v || 1) < x[0] && x[1][n]), old = w && w[1][n] /* taken before this question was changed */, q = old || e.q[n - 1]; if (!q || e.skip.includes(n)) return null; const sec = secAt(n).k;
   return { id: e.id + ':' + n, sec, n, s: q.s, o: q.o, own: e.own, a: 'ABCDE'.indexOf(old && old.k || e.key[n - 1]), passage: q.p ? q.t || e.passages[q.p] : '', pk: q.p ? e.id + 'P' + q.p : '', why: (old ? old.y : e.why[n]) || '', src: e.name, official: e.official, trap: old ? old.z : e.z && e.z[n] };
 };
-const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0;[a[i], a[j]] = [a[j], a[i]]; } return a; };
-export const bankQ = b => {
-  const fixed = b.o.every(x => /^\(?[\dIV]+\)?$/.test(x)), ix = b.o.map((_, i) => i), ord = fixed ? ix.sort((x, y) => b.o[x].localeCompare(b.o[y])) : shuffle(ix);
+const shuffle = (a, r = Math.random) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = r() * (i + 1) | 0;[a[i], a[j]] = [a[j], a[i]]; } return a; };
+export const bankQ = (b, set) => {
+  const fixed = b.o.every(x => /^\(?[\dIV]+\)?$/.test(x)), ix = b.o.map((_, i) => i), ord = fixed ? ix.sort((x, y) => b.o[x].localeCompare(b.o[y])) : Array.isArray(set) ? set : shuffle(ix); // set: a fixed order, for papers; map() passes a number here
   return { id: b.id, sec: b.c, s: b.s, o: ord.map(i => b.o[i]), a: ord.indexOf(0), passage: b.p != null ? BANK.passages[b.p] : '', pk: b.p != null ? 'B' + b.p : '', tr: b.tr != null ? BANK.tr[b.tr] : '', n: b.no, lv: b.lv || 1, why: b.y || '', whyNot: b.n ? ord.map(i => i ? b.n[i - 1] : '') : null, src: b.d ? LEVEL[b.d] : 'Alıştırma', d: b.d, g: b.g, trap: b.z ? ord.map(i => i ? b.z[i - 1] : '-').join('') : '' };
 };
+// ---- papers made from the bank. Their questions wait for the paper (b.m): practice leaves them alone until it is done.
+const unit = b => b.p != null ? 'p' + b.p : b.id; // a text is met as a whole
+const met = () => { const s = new Set(), add = id => { const b = BANK.by.get(id); if (b) s.add(unit(b)); }; N.ev.forEach(e => add(e[3])); Object.keys(N.er).forEach(add); return s; };
+// Says which questions practice must not touch now: those that wait, and those of a paper that has been started.
+export function held() {
+  const seen = met(), open = new Set(); EXAMS.forEach(e => { const a = e.ids && N.ex[e.id]; if (a && !a.done && a.b) a.b.forEach(id => { const b = BANK.by.get(id); if (b) open.add(unit(b)); }); });
+  return b => open.has(unit(b)) || !!b.m && !examDone('m' + b.m) && !seen.has(unit(b));
+}
+// A question that was met before the paper is opened gives its place to a fresh one of the same kind.
+function choose(e) {
+  const seen = met(), wait = held(), l = e.ids.map(id => BANK.by.get(id)), used = new Set(l.map(unit)), bad = b => b.ret || N.flags[b.id] || seen.has(unit(b)), g = {}, out = l.slice();
+  const spare = shuffle(BANK.items.filter(b => b.lv === 3 && b.o.length === 5 && !b.m && !bad(b) && !wait(b))); spare.forEach(b => { if (b.p != null) (g[b.p] = g[b.p] || []).push(b); });
+  l.forEach((b, i) => {
+    if (b.p == null) { if (!bad(b)) return; const fit = [x => x.k === b.k && (x.u || '')[0] === (b.u || '')[0], x => x.u === b.u, x => x.k === b.k, () => true].map(f => spare.find(x => x.c === b.c && !used.has(x.id) && f(x))).find(Boolean); if (fit) { out[i] = fit; used.add(fit.id); } return; }
+    if (i && l[i - 1].p === b.p) return; const n = l.filter(x => x.p === b.p).length; if (!l.some(x => x.p === b.p && bad(x))) return;
+    const t = Object.values(g).find(x => x[0].c === b.c && x.length >= n && !used.has(unit(x[0]))); if (t) { used.add(unit(t[0])); t.sort((x, y) => BANK.items.indexOf(x) - BANK.items.indexOf(y)).slice(0, n).forEach((x, j) => { out[i + j] = x; }); }
+  }); return out.map(b => b.id);
+}
+// The order of the options comes from the name of the paper, so it is the same every time: each letter is right sixteen times, never four times in a row.
+function compose(e, b) {
+  let s = 7919 * +e.id.slice(1) | 0, bag; const r = () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  do bag = shuffle(Array.from({ length: 80 }, (_, i) => i % 5), r); while (/(.)\1\1/.test(bag.join('')));
+  return { ...e, b, ord: b.map((id, i) => { const x = shuffle([1, 2, 3, 4], r); x.splice(bag[i], 0, 0); return x; }) };
+}
 // ---- reading: what kind of question it is, and which trap a wrong option sets
 export const TRAP = { Y: 'Metinde yok', T: 'Tersini söylüyor', K: 'Fazla kesin', S: 'Metinde var, cevap değil', A: 'Tanıdık kelime, başka anlam', M: 'Metinde geçiyor, aranan geçmeyen' };
 export const QT = { d: 'Ayrıntı', i: 'Çıkarım ve yazarın görüşü', e: 'Örnek neden verilmiş', m: 'Ana fikir ve başlık', v: 'Kelime anlamı', n: 'Olumsuz soru (not, false)' };
@@ -86,7 +114,7 @@ export async function draw(sec, n, src = 'mix', lvl = 0) {
   let real = [];
   if (!hasFull()) src = 'bank';
   if (src !== 'bank') {
-    const ids = EXAMS.filter(e => !RESERVED.has(e.id) || examDone(e.id));
+    const ids = EXAMS.filter(e => !e.ids && (!RESERVED.has(e.id) || examDone(e.id)));
     // unseen papers first, official keys first, a few papers per draw
     const rated = ids.map(e => { let c = 0; for (let q = s.from; q <= s.to; q++) if (seen[e.id + ':' + q]) c++; return [e.id, c / s.c + (e.official ? 0 : .15) + Math.random() * .5]; }).sort((a, b) => a[1] - b[1]);
     const es = await Promise.all(rated.slice(0, Math.max(3, Math.ceil(n / s.c) + 2)).map(r => loadExam(r[0])));
@@ -103,8 +131,8 @@ export async function draw(sec, n, src = 'mix', lvl = 0) {
   await loadBank();
   const weak = sec === 'gra' ? weakTopics(2) : [];
   const val0 = b => score(b.id) - (seen[b.id] ? 0 : (b.lv === 3 ? .9 : b.lv === 2 ? .5 : b.o.length < 5 ? -.2 : 0) + ((b.g || []).some(g => weak.includes(g)) ? .3 : 0)), vals = new Map(), val = b => vals.get(b.id);
-  const taken = id => id[0] === 'd' && N.ex['m' + id[1]]; // questions of an early mock that was really taken
-  const all = BANK.items.filter(b => b.c === sec && !b.ret && !N.flags[b.id] && !taken(b.id) && (!lvl || b.d === lvl)), ord = new Map(all.map((b, i) => [b.id, i])); all.forEach(b => vals.set(b.id, val0(b)));
+  const taken = id => id[0] === 'd' && N.ex['m' + id[1]], /* questions of an early mock that was really taken */ wait = held();
+  const all = BANK.items.filter(b => b.c === sec && !b.ret && !N.flags[b.id] && !taken(b.id) && !wait(b) && (!lvl || b.d === lvl)), ord = new Map(all.map((b, i) => [b.id, i])); all.forEach(b => vals.set(b.id, val0(b)));
   const bs = all.slice().sort((a, b) => val(a) - val(b));
   const rest = n - out.length; if (grouped) { const by = {}; bs.forEach(b => (by[b.p] = by[b.p] || []).push(b)); const avg = g => g.reduce((t, b) => t + val(b), 0) / g.length;
     const l = Object.values(by).map(g => [g, avg(g) + (rest % 5 === 0 && g.length !== 5 ? .12 : 0)]).sort((a, b) => a[1] - b[1]).map(x => x[0]); let c = 0;
@@ -119,13 +147,13 @@ export async function draw(sec, n, src = 'mix', lvl = 0) {
 // A set in the order of the real paper: vocabulary 1-6 and grammar 7-16, long questions first.
 export const ORDER = { voc: ['n', 'n', 'a', 'd', 'v', 'p'], gra: ['t', 'm', 'f', 'e', 'e', 'b', 'b', 'b', 'i', 'o'] };
 export async function drawOrder(sec) {
-  await loadBank(); const seen = lastSeen(), used = new Set(), val = b => (seen[b.id] ? 1 + seen[b.id] / 1e13 : 0) - (seen[b.id] ? 0 : b.lv === 3 ? .9 : b.lv === 2 ? .5 : 0) + Math.random() * .3, all = BANK.items.filter(b => b.c === sec && b.k && !b.ret && !N.flags[b.id] && b.o.length === 5 && !(b.id[0] === 'd' && N.ex['m' + b.id[1]])).map(b => [b, val(b)]).sort((x, y) => x[1] - y[1]);
+  await loadBank(); const seen = lastSeen(), wait = held(), used = new Set(), val = b => (seen[b.id] ? 1 + seen[b.id] / 1e13 : 0) - (seen[b.id] ? 0 : b.lv === 3 ? .9 : b.lv === 2 ? .5 : 0) + Math.random() * .3, all = BANK.items.filter(b => b.c === sec && b.k && !b.ret && !N.flags[b.id] && b.o.length === 5 && !wait(b) && !(b.id[0] === 'd' && N.ex['m' + b.id[1]])).map(b => [b, val(b)]).sort((x, y) => x[1] - y[1]);
   return ORDER[sec].map(k => { const x = all.find(([b]) => b.k === k && !used.has(b.id)); if (!x) return null; used.add(x[0].id); return bankQ(x[0]); }).filter(Boolean);
 }
 // One grammar topic: what has not been seen comes first, the questions of exam length before the short ones; the round then climbs from easy to hard.
 export async function drawTopic(i, n) {
-  await loadBank(); const seen = lastSeen();
-  return BANK.items.filter(b => b.g && b.g.includes(i)).map(b => [b, (seen[b.id] || 0) + Math.random() - (b.lv === 3 ? 4 : b.lv === 2 ? 1 : 0)]).sort((a, b) => a[1] - b[1]).slice(0, n).map(x => x[0]).sort((a, b) => (a.d || 2) - (b.d || 2)).map(bankQ);
+  await loadBank(); const seen = lastSeen(), wait = held();
+  return BANK.items.filter(b => !wait(b) && b.g && b.g.includes(i)).map(b => [b, (seen[b.id] || 0) + Math.random() - (b.lv === 3 ? 4 : b.lv === 2 ? 1 : 0)]).sort((a, b) => a[1] - b[1]).slice(0, n).map(x => x[0]).sort((a, b) => (a.d || 2) - (b.d || 2)).map(bankQ);
 }
 export function topicStats() {
   if (!BANK) return []; const st = GUIDE.topics.map(() => [0, 0, 0, 0]); /* right, met, questions there are, old mistakes whose right answers were never recorded */ BANK.items.forEach(b => (b.g || []).forEach(g => st[g][2]++));
@@ -145,7 +173,7 @@ export function firsts(ev = N.ev) {
 }
 // ---- estimate: expected correct answers out of 80
 // Practice items have 4 options, the exam has 5, so a lucky guess is worth less there.
-const full = e => isExamId(e[3]) && !/^m\d:/.test(e[3]) || (e[1] === 'rea' ? /^n/ : /^n[jklnopqrstuvw]/).test(e[3]); // as long as the real thing; shorter practice counts half
+const full = e => isExamId(e[3]) && !/^m\d:/.test(e[3]) || (e[1] === 'rea' ? /^n/ : /^n[jklnopqrstuvwx]/).test(e[3]); // as long as the real thing; shorter practice counts half
 const four = p => { const k = Math.max(0, (p - .25) / .75); return k + (1 - k) * .2; };
 export function estimate(until) {
   const base = (N.last || 65) / 100, secs = {}, all = firsts(until ? N.ev.filter(e => e[0] <= until) : N.ev); let tot = 0, v = 0;

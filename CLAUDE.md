@@ -107,6 +107,7 @@ Düğmeler `data-a="ad|değer"` ile çalışır, karşılığı `act.ad`. Bölü
 - Yazdıktan sonra `node work/blindpool.js <harf> <bölüm>` ile **anahtarsız çöz**, anahtarla karşılaştır. İkinci bir şık savunulabiliyorsa değiştir.
 - `tools/cover2.mjs`: dokunulan her kelimenin sözlükte karşılığı olmalı (`tools/dict-extra.txt`).
 - Her sorunun ne sorduğu `u` alanındadır; `tools/units.mjs` derlemede kendiliğinden yazar. Yeni konu seçerken önce `node tools/units.mjs weights` ile sınavdaki ağırlığa bak.
+- Bankadan kurulan denemeler `tools/papers.json` içindedir ve **değişmez**; oradaki soruyu silme ya da emekli etme. Ayrılan soruda `m` (deneme numarası) vardır; soru seçen her yeni kod `held()` süzgecini kullanmalı, yoksa deneme sorusu çalışmada görünür.
 - Zorluk sınırları `tools/cuts.json` içinde sabittir; yeni soru eskilerin düzeyini kaydırmaz.
 
 ## Tasarım ölçütleri

@@ -10,12 +10,12 @@ Sınavda en az 72 doğru. Her iş şu soruyla tartılır: **bu, kaç doğru kaza
 
 | | |
 |---|---|
-| Alıştırma sorusu | 2.985; 911'i gerçek sınav uzunluğunda |
-| Tam deneme | 6 (80'er soru), ayrıca her seferinde değişen mini deneme |
+| Alıştırma sorusu | 3.060; 986'sı gerçek sınav uzunluğunda, 333'ü yeni denemelere ayrıldı |
+| Tam deneme | 10 (80'er soru; 7-10 bankadan kurulu), ayrıca her seferinde değişen mini deneme |
 | Kelime / kart | 3.421 kelime; 7 türde 605 kart |
 | Okuma metni | 60 uzun metin |
 | Açılış | 0,56 sn (işlemci 4 kat yavaşlatılmış bilgisayarda), cevap 25-50 ms |
-| Test | 73 otomatik koşu, hepsi geçiyor |
+| Test | 75 otomatik koşu, hepsi geçiyor |
 | Kod | 18 modül, 280 KB; en büyüğü `main.js` 86 KB |
 
 **Güçlü yanlar:** içerik geniş ve açıklamalı, günlük plan kendini kuruyor, internetsiz çalışıyor, hızlı, görünüm tutarlı.
@@ -35,18 +35,14 @@ Sınavda en az 72 doğru. Her iş şu soruyla tartılır: **bu, kaç doğru kaza
 “Tam bana göre” turu zorluğu noktanın yüzdesine göre seçiyor (27.12). Aynısı bölüm sayfalarında yok: “Karışık” seçiliyken son sonuçlara bakıp soruları yaklaşık %70-85 doğru yapılacak düzeyde tut. Kullanıcının elle seçimi her zaman üstün gelir.
 *Bitti sayılır:* benzetimde güçlü ve zayıf öğrencide doğruluk 30 soruda bu aralığa girer; tahmini puan kolay soruyla şişmez.
 
-### 2. Bankadan yeni tam denemeler
-Sınava kadar 13 hafta, elde 6 deneme var. Görülmemiş, sınav uzunluğundaki sorulardan gerçek dağılımla deneme kur. Bugünkü sınır Cümle tamamlama: 38 soru, 3 deneme. Önce oraya 40 soru.
-*Bitti sayılır:* en az 4 ek deneme; hiçbir soru iki denemede geçmez; başlanmış deneme sonradan değişmez.
+### 2. Tahmini kendi denemeleriyle düzeltme
+Deneme başlarken tahmin saklanıyor (`g`), sonuçta “Tahmin tuttu mu” yazıyor (27.12). Düzeltme henüz yok: en az 3 deneme birikince ortalama sapmaya bak, tahmini ona göre kaydır.
+*Bitti sayılır:* benzetimde ortalama sapma küçülür; tek denemeyle tahmin oynamaz.
 
-### 3. Tahminin doğruluğunu sınama
-Her denemeden önceki tahmini sakla, sonuçla karşılaştır, sapmayı göster ve sonraki tahminleri buna göre düzelt.
-*Bitti sayılır:* deneme sonucunda “tahmin / gerçek” yazar; benzetimde ortalama sapma küçülür.
-
-### 4. Son iki hafta programı
+### 3. Son iki hafta programı
 Şu an yalnız son hafta için ayrı davranış var. 14 gün kala yeni kelimeyi azaltan, denemeleri sınav saatine alan, son üç günü hafifleten bir takvim.
 
-### 5. Daha hafif güncelleme
+### 4. Daha hafif güncelleme
 Her yeni sürüm telefona 1,7 MB'ı baştan indiriyor. Değişmeyen dosyalar önceki önbellekten alınsın.
 *Bitti sayılır:* yalnız kod değişince indirilen en çok 0,4 MB; yarıda kesilen güncelleme eskiyi bozmaz.
 
@@ -54,10 +50,10 @@ Her yeni sürüm telefona 1,7 MB'ı baştan indiriyor. Değişmeyen dosyalar ön
 
 Neye soru yazılacağını sınavdaki ağırlık belirler (`node tools/units.mjs weights`, 2019 ve sonrası 13 sınav): **bağlaç bilgisi yaklaşık 19 soruya dokunur** (cümle tamamlama 9,7; dilbilgisi 4,9; cloze 3,9). Edat 4, fiil biçimi 5. Devrik yapı, wish, isim cümleciği, özne-fiil uyumu, miktar tek başına neredeyse hiç sorulmuyor; bunlara yeni soru yazma.
 
-- **Önce:** sınav uzunluğunda bağlaçlı cümle tamamlama (zıtlık 11, neden-sonuç 7, koşul 4 soru var) ve bağlaç ağırlıklı cloze.
-
-- Sınav uzunluğunda en az soru: Cümle tamamlama, Çeviri, Yakın anlam (38'er), Akışı bozan ve Diyalog (46'şar).
-- “Zor” düzeyde en az: Akışı bozan 36, Diyalog 41, Paragraf tamamlama 43.
+- **Önce Çeviri:** denemelere 24 soru ayrılınca çalışmaya sınav uzunluğunda yalnız 14 kaldı. 30 soru yaz.
+- Sonra Yakın anlam (22 kaldı) ve bağlaç ağırlıklı cloze.
+- Yeni deneme kurmak için: `node tools/papers.mjs pick 21 22`. Bölüm başına en az 10 soru, 5 metin ve 2 cloze yazılmadan yapma; çalışma havuzu daralır.
+- “Zor” düzeyde çalışmaya kalan en az: Diyalog 30, Paragraf tamamlama 32, Çeviri 32, Akışı bozan 33. **30'un altına inmesin**, yoksa “30 zor soru” isteği eksik gelir (`count.mjs` yakalar).
 - Cloze: 16 uzun metin. 10 metin daha.
 - “Başka sözle” ikinci seri: daha uzun cümleler. “Cümlenin iskeleti” ikinci seri: iç içe üç yan cümle.
 
@@ -77,12 +73,13 @@ Neye soru yazılacağını sınavdaki ağırlık belirler (`node tools/units.mjs
 ## Yapıldı (özet; ayrıntı commit geçmişinde)
 
 - **Temel:** ayrı dosyalara bölünmüş yeni uygulama, şifreli ve internetsiz telefon sürümü, aktarım kodu, yedek, iki cihazı birleştirme.
-- **İçerik:** 6 tam deneme, 60 uzun metin, on bölümde sınav uzunluğunda sorular, zor sorular, az sorulu gramer konuları, sözlük boşlukları.
-- **Zayıflık haritası (27.12):** sınav 42 noktaya bölündü, her noktanın ağırlığı gerçek sınavlardan ölçüldü. Kutulu harita, dört ana beceri, nokta ayrıntısı, “Tam bana göre 10 soru”, tur sonunda önce/sonra, günlük plana bağlantı. Zayıf yeri önceden bilinen 12 yapay öğrencide 30 gün benzetildi: harita doğru yerleri buldu, süre aşılmadı, hiçbir bölüm unutulmadı.
+- **İçerik:** 10 tam deneme, 60 uzun metin, on bölümde sınav uzunluğunda sorular, zor sorular, 41 bağlaçlı cümle tamamlama, 34 zor akışı bozan, diyalog ve paragraf tamamlama, az sorulu gramer konuları, sözlük boşlukları.
+- **Zayıflık haritası (27.12):** sınav 42 noktaya bölündü, her noktanın ağırlığı gerçek sınavlardan ölçüldü. Kutulu harita, dört ana beceri, nokta ayrıntısı, “Tam bana göre 10 soru”, tur sonunda önce/sonra, günlük plana bağlantı. Zayıf yeri önceden bilinen yapay öğrencide 30 gün, 24 ayrı şansla benzetildi: üç ölçütün her biri yalnız bir kez saptı; hiçbir bölüm unutulmadı.
+- **Bankadan denemeler (27.12):** Deneme 7-10, gerçek sınavın dağılımıyla. Soruları çalışma setlerinden ayrıldı; başlarken önceden görülmüş soru varsa yerine görülmemişi konur ve o hâli kayda geçer (`b`). Sonuç sayfası bölüm yerine nokta söyler ve “Tam bana göre 10 soru”ya götürür.
 - **Öğrenme:** aralıklı tekrar (kelime, kart, yanlış, defter), günlük plan ve süreye göre ayarı, zorluk ve sayı seçimi, yanlışın nedenine anında çözüm, okuma hızı, Cümlenin iskeleti, Başka sözle, defterden test, sınav günü dakika planı, haftalık özet.
 - **Ölçme:** hata paylı puan tahmini (yalnız ilk karşılaşmalar), puan çizgisi, soru tipi ve tuzak istatistiği.
 - **Görünüm:** bölüm renkleri ve çizimleri, altı renk ve altı desen, kart rafı, büyüyen kutular, rozetler, logo, açık ve koyu tema.
-- **Sağlamlık:** 73 test koşusu, her ekranı ölçen karşıtlık taraması, anahtar koruması, gizlilik denetimli yayın betiği, yalnız herkese açık depodan derleme.
+- **Sağlamlık:** 75 test koşusu, her ekranı ölçen karşıtlık taraması, anahtar koruması, gizlilik denetimli yayın betiği, yalnız herkese açık depodan derleme.
 
 ## Vazgeçildi ya da denendi
 

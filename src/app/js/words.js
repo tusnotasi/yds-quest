@@ -1,7 +1,7 @@
 // Vocabulary: spaced repetition with recall first, meaning second.
 import { N, save, dayKey, dayNo } from './store.js';
 import { WORDS, GUIDE, wordsDue, wordsNew, wordDay, grade, learnt, loadExs, EXS, lookup, STEP } from './data.js';
-import { $, esc, ic, act, paint as plain, toast, speak, buzz, pref, ring, burst, combo, liftCard, fin, planDone } from './ui.js';
+import { $, esc, ic, act, paint as plain, toast, speak, buzz, pref, ring, burst, combo, liftCard, fin, planDone , tone} from './ui.js';
 const paint = (...a) => { plain(...a); document.body.dataset.sec = 'voc'; }; // the colour of these pages
 import { secArt } from './art.js';
 let W = null;
@@ -9,7 +9,7 @@ const exOf = w => w.own ? null : EXS && EXS[w.i];
 export async function review(kind, onDone, key) {
   await loadExs().catch(() => {}); const due = wordsDue(), nw = wordsNew(), wd = wordDay();
   const q = kind === 'new' ? nw.slice(0, wd.fresh || Math.min(5, N.newPerDay)).map(w => ({ w, intro: 1 })) : kind === 'due' ? due.slice(0, wd.rev).map(w => ({ w })) : [...due.slice(0, wd.rev).map(w => ({ w })), ...nw.slice(0, wd.fresh).map(w => ({ w, intro: 1 }))];
-  if (!q.length) return toast('Bugün için kelime kalmadı'); W = { q, i: 0, ok: 0, rev: 0, seen: 0, bad: [], onDone, key, n: q.length }; draw();
+  if (!q.length) return toast('Bugün için kelime kalmadı'); W = { q, i: 0, ok: 0, rev: 0, seen: 0, bad: [], got: [], onDone, key, n: q.length }; draw();
 }
 const hl = (s, w) => { let h = esc(s); const b = w.toLowerCase().replace(/[^a-z ]/g, '').slice(0, Math.max(4, w.length - 2)); return h.replace(new RegExp('\\b(' + b + '[a-z]*)', 'i'), '<b>$1</b>'); };
 // ---- testing: five choices instead of "I knew it". New words are recognised first, later recalled inside their sentence.
@@ -35,17 +35,24 @@ function setTest(c) {
   const w = c.w, x = exOf(w), can = x && x[0] && !/ /.test(w.w) && formRe(w.w).test(x[0]), l = [w, ...wrongs(w)].map(v => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map(v => v[1]);
   c.t = can && !c.again && (N.box[w.id] || 0) >= 2 ? 'en' : 'tr'; c.o = l; return l.length === 5;
 }
+// How far a word has come: four steps, and it counts as learnt on the last one.
+const boxOf = w => w.own ? (N.own[w.w] || {}).box || 0 : N.box[w.id] || 0, dueOf = w => (w.own ? (N.own[w.w] || {}).due : N.due[w.id]) - dayNo();
+const steps = (b, was) => `<span class="lv wl4" role="img" aria-label="4 basamağın ${Math.min(4, b)} tanesi">${[1, 2, 3, 4].map(i => `<i class="${i <= b ? 'f' : ''} ${was != null && i === b && b > was ? 'up' : ''}"></i>`).join('')}</span>`;
+const inDays = n => n <= 1 ? 'yarın yeniden' : `${n} gün sonra yeniden`;
+const hear = w => { if (pref('oto') === '1') speak(w); };
 function drawTest(c) {
   const w = c.w, x = exOf(w), en = c.t === 'en', gap = '<mark class="gap now">&nbsp;</mark>'; W.lock = false; clearTimeout(W.tm);
   paint(`<header class="bar"><button class="rb" data-a="wexit" aria-label="Çık">${ic('x')}</button><div class="prog one"><i style="width:${W.i / W.q.length * 100}%"></i></div><span class="cnt">${W.i + 1} / ${W.q.length}</span></header>
-<main class="drill wt"><div class="dtop"><p class="src"><b>${c.again ? 'Yeniden' : en ? 'Cümleyi tamamla' : 'Anlamı hangisi?'}</b>${w.p ? `<span>${w.p} sınavda geçti</span>` : ''}</p>${en ? `<p class="dq en${x[0].length > 90 ? ' lg' : ''}" id="wq" lang="en">${esc(x[0]).replace(formRe(w.w), gap)}</p><p class="dm">${esc(brief(w.m))}</p>` : `<h1 lang="en">${esc(w.w)}</h1><button class="say" data-a="say|${esc(w.w)}" aria-label="Dinle">${ic('sound')}</button>${x && x[0] ? `<p class="exs en" lang="en">${hl(x[0], w.w)}</p>` : ''}`}<div id="wm"></div></div><div class="dopts bag" id="dopts">${c.o.map((o, i) => `<button data-a="wpick|${i}" lang="${en ? 'en' : 'tr'}">${esc(en ? o.w : brief(o.m))}</button>`).join('')}</div><div id="dgo"><button class="b2 go" data-a="wpick|-1">Bilmiyorum</button></div></main>`, 'run', 'next');
+<main class="drill wt"><div class="dtop"><p class="src"><b>${c.again ? 'Yeniden' : en ? 'Cümleyi tamamla' : 'Anlamı hangisi?'}</b>${w.p ? `<span>${w.p} sınavda geçti</span>` : ''}</p>${en ? `<p class="dq en${x[0].length > 90 ? ' lg' : ''}" id="wq" lang="en">${esc(x[0]).replace(formRe(w.w), gap)}</p><p class="dm">${esc(brief(w.m))}</p>` : `<h1 lang="en">${esc(w.w)}</h1><button class="say" data-a="say|${esc(w.w)}" aria-label="Dinle">${ic('sound')}</button>${x && x[0] ? `<p class="exs en" lang="en">${hl(x[0], w.w)}</p>` : ''}`}<div id="wm"></div><div id="wl4">${steps(boxOf(w))}<span></span></div></div><div class="dopts bag" id="dopts">${c.o.map((o, i) => `<button data-a="wpick|${i}" lang="${en ? 'en' : 'tr'}">${esc(en ? o.w : brief(o.m))}</button>`).join('')}</div><div id="dgo"><button class="b2 go" data-a="wpick|-1">Bilmiyorum</button></div></main>`, 'run', 'next'); if (!en) hear(w.w);
 }
 act.wpick = i => {
   if (!W || W.lock) return; W.lock = true; const c = W.q[W.i], w = c.w, x = exOf(w), en = c.t === 'en', ok = +i >= 0 && c.o[+i] === w; buzz(ok ? 1 : 2); combo(ok);
   document.querySelectorAll('#dopts button').forEach((b, j) => { b.disabled = true; b.className = c.o[j] === w ? 'ok' : j === +i ? 'no' : ''; if (!ok) b.insertAdjacentHTML('beforeend', ` <small lang="${en ? 'tr' : 'en'}">${esc(en ? brief(c.o[j].m) : c.o[j].w)}</small>`); });
-  if (en) $('#wq').innerHTML = esc(x[0]).replace(formRe(w.w), '<b class="fill">$1</b>');
+  if (en) $('.dm').remove(); if (en) $('#wq').innerHTML = esc(x[0]).replace(formRe(w.w), '<b class="fill">$1</b>');
   $('#wm').innerHTML = `<p class="wm">${en ? `<b lang="en">${esc(w.w)}</b> ` : ''}${esc(w.m)}</p>${x && x[1] ? `<p class="dim">${esc(x[1])}</p>` : ''}`;
-  mark(ok ? 2 : 0); if (ok) W.tm = setTimeout(act.wnext, 1300); $('#dgo').innerHTML = `<button class="b1 go" data-a="wnext">${ok ? 'Sonraki' : 'Anladım'}</button>`;
+  const was = boxOf(w); mark(ok ? 2 : 0); const b = boxOf(w), got = was < 4 && b >= 4; if (got) W.got.push(w);
+  $('#wl4').innerHTML = `${steps(b, was)}<span class="${got ? 'got' : ''}">${got ? 'Öğrenildi! ' : ''}${inDays(dueOf(w))}</span>`; if (en) hear(w.w); if (got) tone(3);
+  if (ok) W.tm = setTimeout(act.wnext, got ? 1900 : 1300); $('.dtop').onclick = e => { if (!e.target.closest('button')) act.wnext(); }; $('#dgo').innerHTML = `<button class="b1 go" data-a="wnext">${ok ? 'Sonraki' : 'Anladım'}</button>`;
 };
 act.wnext = () => { if (!W || !W.lock) return; clearTimeout(W.tm); W.lock = false; step(); };
 function draw() {
@@ -75,13 +82,13 @@ const step = () => { W.i++; if (W.i < W.q.length) draw(); else end(); };
 const count = () => { const k = dayKey(), d = N.days[k] = N.days[k] || [0, 0, 0, 0]; d[3]++; W.seen++; save(); };
 act.wopen = () => { buzz(); W.q[W.i].open = 1; draw(); };
 const mark = g => { const c = W.q[W.i]; if (!c.again || g === 0) grade(c.w.id, g); if (!c.again) { count(); W.rev++; if (g) W.ok++; else W.bad.push(c.w); } if (g === 0 && !(c.again > 2)) W.q.splice(Math.min(W.q.length, W.i + 5), 0, { w: c.w, again: (c.again || 0) + 1 }); save(); };
-act.wg = g => { g = +g; buzz(g ? 1 : 2); mark(g); const go = liftCard($('.card')); step(); go(g ? 1 : -1); };
+act.wg = g => { g = +g; buzz(g ? 1 : 2); const w = W.q[W.i].w, was = boxOf(w); mark(g); if (was < 4 && boxOf(w) >= 4) { W.got.push(w); tone(3); } const go = liftCard($('.card')); step(); go(g ? 1 : -1); };
 act.wlearn = () => { const c = W.q[W.i]; grade(c.w.id, 0); W.q.splice(Math.min(W.q.length, W.i + 4), 0, { w: c.w, again: 1 }); count(); step(); };
 act.wknow = () => { N.kn[W.q[W.i].w.id] = 1; count(); step(); };
 act.wexit = () => { clearTimeout(W.tm); const d = W.onDone; W = null; d(); };
 function end() {
   const w = W; W = null; if (w.key && N.plan) { N.plan.done[w.key] = 1; save(); } const all = planDone(w.key), p = w.rev ? w.ok / w.rev : 1;
-  paint(`<main class="end"><header class="hd ar">${secArt('voc')}${all || p >= .9 ? burst() : ''}<p class="kick">Kelime</p>${w.rev ? ring(p, '%' + Math.round(p * 100), `data-up="${Math.round(p * 100)}" data-pre="%"`) : ring(1, ic('check'))}<h1>${w.seen} kelime tamam</h1><p class="lead">${all ? 'Bugünün planı da bitti. ' : ''}${w.bad.length ? `${w.bad.length} tanesi yarın yeniden gelecek.` : 'Bildiklerin aralıkları uzayarak geri gelecek.'}</p></header><div class="page">${w.bad.length ? `<h2>Yarın tekrar</h2><ul class="wl">${w.bad.map(b => `<li><b lang="en">${esc(b.w)}</b><span>${esc(b.m)}</span></li>`).join('')}</ul>` : '<p class="dim" style="text-align:center;padding:24px">Kaçan kelime yok.</p>'}</div>${fin('wdone', w.key)}</main>`, 'plain'); act.wdone = () => w.onDone();
+  paint(`<main class="end"><header class="hd ar">${secArt('voc')}${all || p >= .9 ? burst() : ''}<p class="kick">Kelime</p>${w.rev ? ring(p, '%' + Math.round(p * 100), `data-up="${Math.round(p * 100)}" data-pre="%"`) : ring(1, ic('check'))}<h1>${w.seen} kelime tamam</h1><p class="lead">${all ? 'Bugünün planı da bitti. ' : ''}${w.bad.length ? `${w.bad.length} tanesi yarın yeniden gelecek.` : 'Bildiklerin aralıkları uzayarak geri gelecek.'}</p></header><div class="page">${w.got.length ? `<h2>Bugün öğrendiklerin <small>${w.got.length}</small></h2><ul class="wl gt">${w.got.map(b => `<li><b lang="en">${esc(b.w)}</b><span>${esc(brief(b.m))}</span></li>`).join('')}</ul>` : ''}${w.bad.length ? `<h2>Yarın tekrar</h2><ul class="wl">${w.bad.map(b => `<li><b lang="en">${esc(b.w)}</b><span>${esc(b.m)}</span></li>`).join('')}</ul>` : '<p class="dim" style="text-align:center;padding:24px">Kaçan kelime yok.</p>'}</div>${fin('wdone', w.key)}</main>`, 'plain'); act.wdone = () => w.onDone();
 }
 
 // ---- quick sort of a long backlog: what is really known goes away for weeks, the rest stays for study

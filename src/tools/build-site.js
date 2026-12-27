@@ -25,14 +25,14 @@ const html=`<!DOCTYPE html>
 <meta name="robots" content="noindex">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="YDS Quest"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#a81e53" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#4d1029" media="(prefers-color-scheme:dark)">
-<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="i/icon-180.png"><link rel="icon" href="i/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="i/logo-180.png"><link rel="icon" href="i/logo-192.png">
 ${splash}
 <link rel="preload" href="f/hanken-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>${css}</style></head>
 <body class="boot"><div id="app"></div><div id="sheet" hidden></div><div id="toast" role="status"></div>
 <script>window.YDS_SITE=1;${js.replace(/<\/script/g,'<\\/script')}</script></body></html>`;
 fs.writeFileSync(out+'/index.html',html);
-fs.writeFileSync(out+'/manifest.webmanifest',JSON.stringify({name:'YDS Quest',short_name:'YDS Quest',lang:'tr',id:'./',start_url:'./',scope:'./',display:'standalone',orientation:'portrait',background_color:'#a81e53',theme_color:'#a81e53',icons:[{src:'i/icon-192.png',sizes:'192x192',type:'image/png'},{src:'i/icon-512.png',sizes:'512x512',type:'image/png'},{src:'i/icon-512.png',sizes:'512x512',type:'image/png',purpose:'maskable'}]}));
+fs.writeFileSync(out+'/manifest.webmanifest',JSON.stringify({name:'YDS Quest',short_name:'YDS Quest',lang:'tr',id:'./',start_url:'./',scope:'./',display:'standalone',orientation:'portrait',background_color:'#a81e53',theme_color:'#a81e53',icons:[{src:'i/logo-192.png',sizes:'192x192',type:'image/png'},{src:'i/logo-512.png',sizes:'512x512',type:'image/png'},{src:'i/logo-512.png',sizes:'512x512',type:'image/png',purpose:'maskable'}]}));
 fs.writeFileSync(out+'/.nojekyll','');
 const list=walk(out).map(f=>path.relative(out,f)).filter(f=>!/^(index\.html|sw\.js|\.nojekyll|i\/s-)/.test(f));const h=crypto.createHash('sha256');for(const f of ['index.html',...list])h.update(fs.readFileSync(out+'/'+f));
 fs.writeFileSync(out+'/sw.js',fs.readFileSync(root+'/site-src/sw.js','utf8').replace('%V%','yds-'+h.digest('hex').slice(0,10)).replace('%FILES%',JSON.stringify(['./',...list])));

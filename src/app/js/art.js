@@ -1,0 +1,18 @@
+// A poster for each of the ten sections: what its questions ask, drawn with the round and long marks of the answer form.
+// The middle 120 x 120 also works alone, as a small badge.
+const c = (x, y, r, o) => `<circle cx="${x}" cy="${y}" r="${r}" opacity="${o}"/>`, b = (x, y, w, h, o, r = h / 2) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" opacity="${o}"/>`;
+const ln = (x, y, w, h, r = h / 2) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="none" stroke="#fff" stroke-width="4"/>`;
+const L = .3, M = .55;
+const P = {
+  voc: () => [20, 60, 100, 140, 180].flatMap(x => [20, 60, 100].map(y => x === 100 && y === 60 ? c(x, y, 18, 1) : c(x, y, 13, L))).join(''), // one of many
+  gra: () => b(-20, 8, 62, 28, L, 7) + b(48, 8, 48, 28, M, 7) + b(102, 8, 74, 28, L, 7) + b(182, 8, 40, 28, L, 7) + b(-20, 46, 84, 28, L, 7) + b(70, 46, 60, 28, 1, 7) + b(136, 46, 90, 28, L, 7) + b(-20, 84, 44, 28, L, 7) + b(30, 84, 74, 28, L, 7) + b(110, 84, 46, 28, M, 7) + b(162, 84, 60, 28, L, 7), // parts that fit
+  clo: () => b(-10, 16, 90, 12, L) + b(90, 16, 130, 12, L) + b(-10, 40, 160, 12, L) + b(160, 40, 60, 12, L) + b(-10, 64, 62, 12, L) + ln(64, 57, 72, 26, 9) + b(148, 64, 70, 12, L) + b(-10, 90, 110, 12, L) + b(110, 90, 110, 12, L), // a gap in a text
+  com: () => '<path d="M94 16a44 44 0 0 0 0 88z"/><path d="M108 16a44 44 0 0 1 0 88z" opacity=".5"/>' + c(20, 60, 12, L) + c(182, 60, 12, L), // two halves
+  tra: () => c(76, 60, 40, .42) + c(124, 60, 40, .42) + '<path d="M100 28a40 40 0 0 1 0 64a40 40 0 0 1 0-64z"/>' + c(8, 60, 10, L) + c(192, 60, 10, L), // the same thing in two languages
+  rea: () => [14, 30, 46, 62, 78, 94].map((y, i) => b(-22, y, 48, 8, L) + (i === 2 ? '' : b(44, y, 50, 8, M)) + b(106, y, i === 5 ? 34 : 50, 8, M) + b(174, y, 50, 8, L)).join('') + b(40, 40, 58, 20, 1, 7), // the sentence that settles it
+  dia: () => b(44, 14, 84, 40, 1, 20) + '<path d="M58 44l-6 22 24-13z"/>' + b(74, 68, 84, 38, .45, 19) + b(-30, 68, 60, 38, L, 19) + b(172, 14, 60, 40, L, 20), // a talk
+  res: () => b(56, 30, 88, 22, 1) + b(56, 68, 88, 22, 1) + b(-30, 30, 62, 22, L) + b(-30, 68, 62, 22, L) + b(168, 30, 62, 22, L) + b(168, 68, 62, 22, L), // equals
+  par: () => b(44, 10, 112, 12, M) + b(44, 30, 80, 12, M) + ln(44, 51, 112, 20, 8) + b(44, 80, 112, 12, M) + b(44, 100, 64, 12, M) + [10, 30, 55, 80, 100].map(y => b(-30, y, 56, 12, L) + b(174, y, 60, 12, L)).join(''), // a sentence missing
+  irr: () => [-4, 28, 60].map(x => c(x, 72, 13, M)).join('') + c(100, 34, 17, 1) + [140, 172, 204].map(x => c(x, 72, 13, M)).join('') + '<circle cx="100" cy="72" r="13" fill="none" stroke="#fff" stroke-width="3" opacity=".5"/>', // one out of line
+};
+export const secArt = (k, cls = '') => P[k] ? `<svg class="sa ${cls}" viewBox="0 0 200 120" preserveAspectRatio="xMidYMid slice" fill="#fff" aria-hidden="true">${P[k]()}</svg>` : '';

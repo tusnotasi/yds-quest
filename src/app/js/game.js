@@ -1,7 +1,8 @@
 // A short game with the words already met: match five and five, against the clock.
 import { N, save, dayNo, dayKey } from './store.js';
 import { WORDS } from './data.js';
-import { $, esc, ic, act, paint, buzz, tone, soundOn, pref, ring, burst } from './ui.js';
+import { $, esc, ic, act, paint as plain, buzz, tone, soundOn, pref, ring, burst } from './ui.js';
+const paint = (...a) => { plain(...a); document.body.dataset.sec = 'voc'; }; // the colour of these pages
 import { brief, apart, twin } from './words.js';
 export const ROUND = 90;
 let G = null;

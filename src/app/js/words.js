@@ -1,7 +1,8 @@
 // Vocabulary: spaced repetition with recall first, meaning second.
 import { N, save, dayKey, dayNo } from './store.js';
 import { WORDS, GUIDE, wordsDue, wordsNew, wordDay, grade, learnt, loadExs, EXS, lookup, STEP } from './data.js';
-import { $, esc, ic, act, paint, toast, speak, buzz, pref, ring, burst, combo, liftCard, fin, planDone } from './ui.js';
+import { $, esc, ic, act, paint as plain, toast, speak, buzz, pref, ring, burst, combo, liftCard, fin, planDone } from './ui.js';
+const paint = (...a) => { plain(...a); document.body.dataset.sec = 'voc'; }; // the colour of these pages
 let W = null;
 const exOf = w => w.own ? null : EXS && EXS[w.i];
 export async function review(kind, onDone, key) {

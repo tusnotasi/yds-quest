@@ -1,7 +1,8 @@
 // Pattern cards: which preposition, which connector. Five choices, one tap, spaced like the words.
 import { N, save, dayKey, dayNo } from './store.js';
 import { STEP, loadPat, PAT, GUIDE, stems } from './data.js';
-import { $, esc, ic, act, paint, toast, buzz, awake, ring, burst, combo, fin, planDone } from './ui.js';
+import { $, esc, ic, act, paint as plain, toast, buzz, awake, ring, burst, combo, fin, planDone } from './ui.js';
+const paint = (...a) => { plain(...a); document.body.dataset.sec = 'com'; }; // the colour of these pages
 const PREP = ['on', 'in', 'at', 'for', 'to', 'of', 'from', 'with', 'about', 'by', 'into', 'against'];
 const NAME = { edat: 'Edat', bag: 'Bağlaç', phr: 'Phrasal verb', kol: 'Kolokasyon', syn: 'Eş anlam' };
 // Wrong options for a synonym card come from groups of the same word class, never from a group with a neighbouring meaning.

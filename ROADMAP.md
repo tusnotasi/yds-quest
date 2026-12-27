@@ -31,6 +31,10 @@ Sınavda en az 72 doğru. Her iş şu soruyla tartılır: **bu, kaç doğru kaza
 
 ## Sıradaki (öncelik sırasıyla)
 
+### 0. İlerleme kaybına karşı otomatik yedek
+Telefonda ilerleme tek kopya; simge silinince gidiyor (28.12'de oldu). Hatırlatma yalnız düğme. Haftalık yedeği tek dokunuşa indir ve plana koy; alınmamışsa belirgin göster.
+*Bitti sayılır:* yedeksiz 7 günü geçen kişi bunu Bugün sayfasında görür ve tek dokunuşla alır.
+
 ### 1. Tahmini kendi denemeleriyle düzeltme
 Deneme başlarken tahmin saklanıyor (`g`), sonuçta “Tahmin tuttu mu” yazıyor (27.12). Düzeltme henüz yok: en az 3 deneme birikince ortalama sapmaya bak, tahmini ona göre kaydır.
 *Bitti sayılır:* benzetimde ortalama sapma küçülür; tek denemeyle tahmin oynamaz.
@@ -72,6 +76,8 @@ Neye soru yazılacağını sınavdaki ağırlık belirler (`node tools/units.mjs
 - **Temel:** ayrı dosyalara bölünmüş yeni uygulama, şifreli ve internetsiz telefon sürümü, aktarım kodu, yedek, iki cihazı birleştirme.
 - **İçerik:** 10 tam deneme, 60 uzun metin, on bölümde sınav uzunluğunda sorular, zor sorular, 41 bağlaçlı cümle tamamlama, 34 zor akışı bozan, diyalog ve paragraf tamamlama, az sorulu gramer konuları, sözlük boşlukları.
 - **Zayıflık haritası (27.12):** sınav 42 noktaya bölündü, her noktanın ağırlığı gerçek sınavlardan ölçüldü. Kutulu harita, dört ana beceri, nokta ayrıntısı, “Tam bana göre 10 soru”, tur sonunda önce/sonra, günlük plana bağlantı. Zayıf yeri önceden bilinen yapay öğrencide 30 gün, 24 ayrı şansla benzetildi: üç ölçütün her biri yalnız bir kez saptı; hiçbir bölüm unutulmadı.
+- **Yakın anlam ve cloze (28.12):** 30 yakın anlamlı cümle, 8 cloze metni (40 soru).
+- **Silinen uygulama (28.12):** kullanıcı yeni logo için eski simgeyi sildi, telefondaki ilerleme gitti; Claude sayfasındaki kayıttan geri alındı. İlk açılış sayfası artık kodun yerini söylüyor ve yedek dosyası kabul ediyor.
 - **Kanıt avı (27.12):** paragraf sorusunu cevapla, cevabı veren cümleye dokun; dört sonuç (sağlam, kanıtsız doğru, yanlış okuma, ikisi de değil). Açıklamadaki alıntıdan kanıt bulunan 60 kadar metin; denemeye ayrılanlar girmez. Kayıtta `kv`; cevaplar tahmine sayılır. Sonraki adım: kanıtı olmayan 165 soruya (çoğu ana fikir dışı) alıntı eklemek.
 - **Logo “Zirve” (27.12):** kullanıcı dört seçenekten seçti (zirvede bayrak). Simge adları `zirve-*`; logo yine değişirse ad da değişmeli, yoksa telefon eskisini gösterebilir. Geçiş adımları `logo` ayarıyla (`'3'`) yeniden önerilir.
 - **Bağlaç tablosu (27.12):** 61 bağlaç, ilişkiye ve yapıya göre tablo, her birine 3 cümle. İki adımlı tur (ilişki, sonra bağlaç); yanlışın ilişkide mi yapıda mı olduğu sayılır. Kaçan bağlaç sorusundan karta geçiş, haritadan bağlantı, başlayan için planda tekrar. Kayıtta `cn`.

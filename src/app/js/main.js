@@ -397,7 +397,7 @@ act.look = (a, b) => {
 }; let floods = 0;
 
 // ---- phone app: hand over, back up, restore
-const phoneHTML = () => window.YDS_PHONE ? `<h2>Telefon uygulaması</h2><p>Ana ekrana eklenen, tam ekran açılan ve internetsiz çalışan sürüm: <a href="${YDS_PHONE.url}" target="_blank" rel="noopener">${YDS_PHONE.url.replace('https://', '')}</a></p><ol class="steps"><li>Aşağıdaki düğmeyle aktarım kodunu kopyala.</li><li>Uygulamayı ana ekrandan aç, “Kodu yapıştır”a dokun.</li></ol><div class="row"><button class="b1" data-a="handover">Aktarım kodunu kopyala</button></div><p class="dim">Kodda ilerlemen ve soruları açan anahtar var. Kimseyle paylaşma.</p>` : '';
+const phoneHTML = () => window.YDS_PHONE ? `<h2>Telefon uygulaması</h2><p>Ana ekrana eklenen, tam ekran açılan ve internetsiz çalışan sürüm: <a href="${YDS_PHONE.url}" target="_blank" rel="noopener">${YDS_PHONE.url.replace('https://', '')}</a></p><p><b>Ana ekrana Claude’daki bu sayfayı değil, yukarıdaki adresi ekle.</b> Bu sayfa eklenirse Claude’un kep simgesi çıkar.</p><ol class="steps"><li>Aşağıdaki düğmeyle aktarım kodunu kopyala.</li><li>Safari’yi aç, yukarıdaki adresi yaz, Paylaş’tan Ana Ekrana Ekle.</li><li>Uygulamayı ana ekrandan aç, “Kodu yapıştır”a dokun.</li></ol><div class="row"><button class="b1" data-a="handover">Aktarım kodunu kopyala</button></div><p class="dim">Kodda ilerlemen ve soruları açan anahtar var. Kimseyle paylaşma.</p>` : '';
 async function copyLate(make) { // Safari only allows a copy that starts inside the tap itself
   try { if (navigator.clipboard && window.ClipboardItem) { await navigator.clipboard.write([new ClipboardItem({ 'text/plain': make().then(t => new Blob([t], { type: 'text/plain' })) })]); return true; } } catch (e) {}
   try { await navigator.clipboard.writeText(await make()); return true; } catch (e) { return false; }
@@ -422,7 +422,7 @@ const SHARE = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M
 export function welcome() {
   const ios = /iPhone|iPad/.test(navigator.userAgent);
   if (!standalone() && ios && !act.stayed) { act.stay = () => { act.stayed = 1; welcome(); }; return paint(`<main class="gatebox">${brand}<h1>Ana ekranına ekle</h1><p>Uygulama tam ekran açılır, internetsiz de çalışır.</p><ol class="steps"><li>Safari’nin altındaki Paylaş ${SHARE} simgesine dokun.</li><li>Listeden “Ana Ekrana Ekle” ${PLUS} seçeneğini seç.</li><li>Sağ üstte Ekle’ye dokun ve uygulamayı ana ekrandan aç.</li></ol><p><button class="lnk" data-a="stay">Tarayıcıda devam et</button></p></main>`, 'gate'); }
-  paint(`<main class="gatebox">${brand}<h1>Tek adım kaldı</h1><p>Eski uygulamanda “Yeni logo hazır”a dokunup kodu kopyala, sonra buraya dön. Kod, Claude’daki YDS Quest 2 sayfasının Ayarlar’ında da var.</p><button class="cta" data-a="paste"><span><b>Kodu yapıştır</b><small>Kelimelerin, notların ve yanlışların gelir</small></span>${ic('next')}</button><p class="cav">Bunu yalnızca bir kez yapacaksın.</p></main>`, 'gate');
+  paint(`<main class="gatebox">${brand}<h1>Tek adım kaldı</h1><p>Kodu Claude’daki <b>YDS Quest 2</b> sayfasından al: ayar simgesi, sonra <b>Aktarım kodunu kopyala</b>. Eski uygulaman duruyorsa oradaki “Yeni logo hazır” da aynı kodu verir.</p><button class="cta" data-a="paste"><span><b>Kodu yapıştır</b><small>Kelimelerin, notların ve yanlışların gelir</small></span>${ic('next')}</button><p><button class="lnk" data-a="bkin">Yedek dosyam var</button></p><p class="cav">Bunu yalnızca bir kez yapacaksın.</p></main>`, 'gate');
 }
 
 // ---- start

@@ -232,3 +232,9 @@ body[data-sec]{--hero:light-dark(var(--c),color-mix(in oklab,var(--c) 58%,#000))
 .bdg{position:fixed;left:50%;top:calc(var(--st) + 10px);translate:-50%;z-index:45;display:flex;align-items:center;gap:13px;width:min(92vw,400px);padding:10px 16px 10px 10px;border-radius:22px;background:var(--card);color:var(--ink);box-shadow:0 18px 44px -12px rgb(20 6 14/.5),0 0 0 1px var(--line);text-align:start;animation:bdg 4.6s cubic-bezier(.2,1.2,.3,1) both}.bdg>i{width:52px;height:52px;border-radius:16px;overflow:hidden;background:var(--c);flex:none}.bdg>i .sa{width:52px;height:52px}.bdg>span:nth-child(2){flex:1}.bdg small{display:block;color:var(--a);font-weight:700;font-size:.86rem}.bdg b{font-weight:700;line-height:1.25}@keyframes bdg{0%{transform:translateY(-130%)}9%,92%{transform:none;opacity:1}to{transform:translateY(-60%);opacity:0}}
 
 ::view-transition{pointer-events:none}
+/* only what is near the screen is laid out */
+#vl .wl li{content-visibility:auto;contain-intrinsic-size:auto 74px}.bks .bk{content-visibility:auto;contain-intrinsic-size:auto 196px}
+/* the finished day */
+.hero .dn{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:12px;margin:4px 0 2px;order:3;position:relative;z-index:1}.dn b{display:block;font-size:1.7rem;line-height:1.1;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums;white-space:nowrap}.dn span{font-size:.88rem;opacity:.9}.fin1 .bst{z-index:0}
+.tmr{display:flex;align-items:center;gap:14px;background:var(--okb);border-radius:20px;padding:14px 16px;margin:-12px 0 26px}.tmr i{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:var(--ok);color:var(--card);flex:none;animation:pop .45s .25s cubic-bezier(.3,1.6,.6,1) both}.tmr i .ic{stroke-width:3.2}.tmr b{display:block;font-weight:700}.tmr small{display:block;color:var(--dim);font-size:.92rem;line-height:1.35}
+.tiles+.wp{margin:12px 4px 0}.dim.wp+.gm{margin-top:14px}

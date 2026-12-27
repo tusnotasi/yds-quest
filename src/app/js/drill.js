@@ -12,6 +12,7 @@ const near = i => new Set(CLASH.filter(c => c.includes(i)).flat());
 const slug = t => t.toLocaleLowerCase('tr').replace(/[^a-zçğıöşü0-9]+/g, '-').slice(0, 40);
 const synDeck = () => PAT.syn || (PAT.syn = GUIDE.syn.map(([t, g], i) => ({ id: 's:' + slug(t), k: 'syn', i, t, g, m: t + ': ' + g.join(', ') })));
 const any = a => a[Math.random() * a.length | 0];
+import { secArt } from './art.js';
 let D = null, tm = 0;
 const mix = a => a.map(x => [Math.random(), x]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
 export const knownPat = k => Object.entries(N.dk).filter(([id, v]) => id[0] === k[0] && v[0] >= 3).length;
@@ -53,7 +54,7 @@ act.dexit = () => { clearTimeout(tm); awake(false); const d = D.onDone; D = null
 function end() {
   awake(false); const d = D; D = null; if (d.key && N.plan) { N.plan.done[d.key] = 1; save(); }
   const p = d.ok / d.n, all = planDone(d.key);
-  paint(`<main class="end"><header class="hd">${all || p >= .9 ? burst() : ''}<p class="kick">Kalıp kartları</p>${ring(p, '%' + Math.round(p * 100), `data-up="${Math.round(p * 100)}" data-pre="%"`)}<h1>${d.ok} / ${d.n} doğru</h1><p class="lead">${all ? 'Bugünün planı da bitti. ' : ''}${d.bad.length ? 'Kaçanlar yarın yeniden gelecek, bildiklerin giderek seyrekleşecek.' : 'Bu kartlar aralıkları uzayarak geri gelecek.'}</p></header><div class="page">${d.bad.length ? `<h2>Kaçanlar</h2><ul class="wl st">${d.bad.map(x => `<li><b class="en" lang="en">${x.k === 'syn' ? esc(x.g.slice(0, 5).join(', ')) : gap(x, `<u>${esc(x.a)}</u>`)}</b><span>${esc(x.k === 'syn' ? x.t : x.m)}</span></li>`).join('')}</ul>` : ''}<div class="box" ${d.bad.length ? 'style="margin-top:12px"' : ''}><button class="rw" data-a="dmore"><span class="ti">${ic('again')}</span><span><b>10 kart daha</b><small>${d.deck === 'mix' ? 'Karışık' : NAME[d.deck]}</small></span>${ic('next')}</button></div></div>${fin('ddone', d.key)}</main>`, 'plain');
+  paint(`<main class="end"><header class="hd ar">${secArt('com')}${all || p >= .9 ? burst() : ''}<p class="kick">Kalıp kartları</p>${ring(p, '%' + Math.round(p * 100), `data-up="${Math.round(p * 100)}" data-pre="%"`)}<h1>${d.ok} / ${d.n} doğru</h1><p class="lead">${all ? 'Bugünün planı da bitti. ' : ''}${d.bad.length ? 'Kaçanlar yarın yeniden gelecek, bildiklerin giderek seyrekleşecek.' : 'Bu kartlar aralıkları uzayarak geri gelecek.'}</p></header><div class="page">${d.bad.length ? `<h2>Kaçanlar</h2><ul class="wl st">${d.bad.map(x => `<li><b class="en" lang="en">${x.k === 'syn' ? esc(x.g.slice(0, 5).join(', ')) : gap(x, `<u>${esc(x.a)}</u>`)}</b><span>${esc(x.k === 'syn' ? x.t : x.m)}</span></li>`).join('')}</ul>` : ''}<div class="box" ${d.bad.length ? 'style="margin-top:12px"' : ''}><button class="rw" data-a="dmore"><span class="ti">${ic('again')}</span><span><b>10 kart daha</b><small>${d.deck === 'mix' ? 'Karışık' : NAME[d.deck]}</small></span>${ic('next')}</button></div></div>${fin('ddone', d.key)}</main>`, 'plain');
   act.dmore = () => drill(d.deck, d.onDone); act.ddone = () => d.onDone();
 }
 addEventListener('keydown', e => { if (!D) return; const i = '12345'.indexOf(e.key); if (i >= 0 && e.key.length === 1) { const b = $(`#dopts [data-a="dpick|${i}"]`); if (b && !b.disabled) b.click(); } });

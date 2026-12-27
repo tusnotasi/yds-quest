@@ -3,11 +3,12 @@ import { N, save, dayKey, dayNo } from './store.js';
 import { WORDS, GUIDE, wordsDue, wordsNew, wordDay, grade, learnt, loadExs, EXS, lookup, STEP } from './data.js';
 import { $, esc, ic, act, paint as plain, toast, speak, buzz, pref, ring, burst, combo, liftCard, fin, planDone } from './ui.js';
 const paint = (...a) => { plain(...a); document.body.dataset.sec = 'voc'; }; // the colour of these pages
+import { secArt } from './art.js';
 let W = null;
 const exOf = w => w.own ? null : EXS && EXS[w.i];
 export async function review(kind, onDone, key) {
   await loadExs().catch(() => {}); const due = wordsDue(), nw = wordsNew(), wd = wordDay();
-  const q = kind === 'new' ? nw.slice(0, wd.fresh || Math.min(5, N.newPerDay)).map(w => ({ w, intro: 1 })) : kind === 'due' ? due.slice(0, 25).map(w => ({ w })) : [...due.slice(0, wd.rev).map(w => ({ w })), ...nw.slice(0, wd.fresh).map(w => ({ w, intro: 1 }))];
+  const q = kind === 'new' ? nw.slice(0, wd.fresh || Math.min(5, N.newPerDay)).map(w => ({ w, intro: 1 })) : kind === 'due' ? due.slice(0, wd.rev).map(w => ({ w })) : [...due.slice(0, wd.rev).map(w => ({ w })), ...nw.slice(0, wd.fresh).map(w => ({ w, intro: 1 }))];
   if (!q.length) return toast('Bugün için kelime kalmadı'); W = { q, i: 0, ok: 0, rev: 0, seen: 0, bad: [], onDone, key, n: q.length }; draw();
 }
 const hl = (s, w) => { let h = esc(s); const b = w.toLowerCase().replace(/[^a-z ]/g, '').slice(0, Math.max(4, w.length - 2)); return h.replace(new RegExp('\\b(' + b + '[a-z]*)', 'i'), '<b>$1</b>'); };
@@ -80,7 +81,7 @@ act.wknow = () => { N.kn[W.q[W.i].w.id] = 1; count(); step(); };
 act.wexit = () => { clearTimeout(W.tm); const d = W.onDone; W = null; d(); };
 function end() {
   const w = W; W = null; if (w.key && N.plan) { N.plan.done[w.key] = 1; save(); } const all = planDone(w.key), p = w.rev ? w.ok / w.rev : 1;
-  paint(`<main class="end"><header class="hd">${all || p >= .9 ? burst() : ''}<p class="kick">Kelime</p>${w.rev ? ring(p, '%' + Math.round(p * 100), `data-up="${Math.round(p * 100)}" data-pre="%"`) : ring(1, ic('check'))}<h1>${w.seen} kelime tamam</h1><p class="lead">${all ? 'Bugünün planı da bitti. ' : ''}${w.bad.length ? `${w.bad.length} tanesi yarın yeniden gelecek.` : 'Bildiklerin aralıkları uzayarak geri gelecek.'}</p></header><div class="page">${w.bad.length ? `<h2>Yarın tekrar</h2><ul class="wl">${w.bad.map(b => `<li><b lang="en">${esc(b.w)}</b><span>${esc(b.m)}</span></li>`).join('')}</ul>` : '<p class="dim" style="text-align:center;padding:24px">Kaçan kelime yok.</p>'}</div>${fin('wdone', w.key)}</main>`, 'plain'); act.wdone = () => w.onDone();
+  paint(`<main class="end"><header class="hd ar">${secArt('voc')}${all || p >= .9 ? burst() : ''}<p class="kick">Kelime</p>${w.rev ? ring(p, '%' + Math.round(p * 100), `data-up="${Math.round(p * 100)}" data-pre="%"`) : ring(1, ic('check'))}<h1>${w.seen} kelime tamam</h1><p class="lead">${all ? 'Bugünün planı da bitti. ' : ''}${w.bad.length ? `${w.bad.length} tanesi yarın yeniden gelecek.` : 'Bildiklerin aralıkları uzayarak geri gelecek.'}</p></header><div class="page">${w.bad.length ? `<h2>Yarın tekrar</h2><ul class="wl">${w.bad.map(b => `<li><b lang="en">${esc(b.w)}</b><span>${esc(b.m)}</span></li>`).join('')}</ul>` : '<p class="dim" style="text-align:center;padding:24px">Kaçan kelime yok.</p>'}</div>${fin('wdone', w.key)}</main>`, 'plain'); act.wdone = () => w.onDone();
 }
 
 // ---- quick sort of a long backlog: what is really known goes away for weeks, the rest stays for study

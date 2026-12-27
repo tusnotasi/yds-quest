@@ -1,7 +1,7 @@
 // Pattern cards: which preposition, which connector. Five choices, one tap, spaced like the words.
 import { N, save, dayKey, dayNo } from './store.js';
 import { STEP, loadPat, PAT, GUIDE, stems } from './data.js';
-import { $, esc, ic, act, paint as plain, toast, buzz, bar, barMark, goBtn, awake, ring, burst, combo, fin, planDone, tone } from './ui.js';
+import { $, esc, ic, act, paint as plain, toast, buzz, bar, barMark, goBtn, linger, cardTap, awake, ring, burst, combo, fin, planDone, tone } from './ui.js';
 const paint = (...a) => { plain(...a); document.body.dataset.sec = 'com'; }; // the colour of these pages
 const PREP = ['on', 'in', 'at', 'for', 'to', 'of', 'from', 'with', 'about', 'by', 'into', 'against'];
 const NAME = { edat: 'Edat', bag: 'Bağlaç', phr: 'Phrasal verb', kol: 'Kolokasyon', syn: 'Eş anlam' };
@@ -44,11 +44,11 @@ const gap = (x, h) => esc(x.s).replace('~', h);
 act.dpick = i => {
   if (!D) return; if (D.lock) return; D.lock = true; const c = D.q[D.i], x = c.x, ok = c.o[+i] === c.a; buzz(ok ? 1 : 2); combo(ok); c.r = ok ? 1 : 0; barMark(D.i, ok);
   document.querySelectorAll('#dopts button').forEach((b, j) => { b.disabled = true; b.className = c.o[j] === c.a ? 'ok' : j === +i ? 'no' : ''; const m = ok ? '' : x.k === 'syn' ? c.h[c.o[j]] : x.k === 'phr' ? phMean(c.o[j]) : ''; if (m) b.insertAdjacentHTML('beforeend', ` <small lang="tr">${esc(m)}</small>`); });
-  $('.dq').innerHTML = x.k === 'syn' ? `${esc(c.p)} = <b class="fill">${esc(c.a)}</b>` : gap(x, `<b class="fill">${esc(x.a)}</b>`); $('#dm').textContent = x.m; if (x.e) $('#px').innerHTML = `<p class="en" lang="en">${esc(x.e[0]).replace(/\*([^*]+)\*/g, '<b>$1</b>')}</p><p class="dim">${esc(x.e[1])}</p>`; // the pattern at work
+  $('.dq').innerHTML = x.k === 'syn' ? `${esc(c.p)} = <b class="fill">${esc(c.a)}</b>` : gap(x, `<b class="fill">${esc(x.a)}</b>`); $('#dm').textContent = x.m; if (x.e) $('#px').innerHTML = `<p class="en" lang="en">${esc(x.e[0]).replace(/\*([^*]+)\*/g, '<b>$1</b>')}</p><p class="dim">${esc(x.e[1])}</p>`; else if (x.t) $('#px').innerHTML = `<p class="dim">${esc(x.t)}</p>`; // the pattern at work
   const was = (N.dk[x.id] || [0])[0]; if (!c.again) { const o = N.dk[x.id], b = ok ? Math.min(6, (o ? o[0] : 0) + 1) : 0; N.dk[x.id] = [b, dayNo() + STEP[b], Date.now()]; const k = dayKey(), d = N.days[k] = N.days[k] || [0, 0, 0, 0]; d[3]++; if (ok) D.ok++; else D.bad.push(x); save(); }
-  { const v = N.dk[x.id], n = v[1] - dayNo(), got = was < 3 && v[0] >= 3; if (got) { D.got++; tone(3); } $('#wl4').innerHTML = `${stepsD(x, was)}<span class="${got ? 'got' : ''}">${got ? 'Oturdu! ' : ''}${n <= 1 ? 'yarın yeniden' : n + ' gün sonra yeniden'}</span>`; $('.dtop').onclick = e => { if (!e.target.closest('button')) act.dnext(); }; }
+  { const v = N.dk[x.id], n = v[1] - dayNo(), got = was < 3 && v[0] >= 3; if (got) { D.got++; tone(3); } $('#wl4').innerHTML = `${stepsD(x, was)}<span class="${got ? 'got' : ''}">${got ? 'Oturdu! ' : ''}${n <= 1 ? 'yarın yeniden' : n + ' gün sonra yeniden'}</span>`; cardTap(act.dnext, () => clearTimeout(tm)); }
   if (!ok && !(c.again > 1)) D.q.splice(Math.min(D.q.length, D.i + 4), 0, { ...card(x), again: (c.again || 0) + 1 });
-  const ms = x.e ? 2600 : 1500; if (ok) tm = setTimeout(next, ms); $('#dgo').innerHTML = goBtn('dnext', ok, ms);
+  const ms = linger(x.e || x.t ? 2600 : 1500); if (ok && ms) tm = setTimeout(next, ms); $('#dgo').innerHTML = goBtn('dnext', ok, ms);
 };
 const next = () => { clearTimeout(tm); if (!D) return; D.i++; if (D.i < D.q.length) draw(); else end(); };
 act.dnext = () => { if (D && D.lock) next(); };

@@ -1,7 +1,7 @@
 // Vocabulary: spaced repetition with recall first, meaning second.
 import { N, save, dayKey, dayNo } from './store.js';
 import { WORDS, GUIDE, wordsDue, wordsNew, wordDay, grade, learnt, loadExs, EXS, lookup, STEP, LEVEL } from './data.js';
-import { $, esc, ic, act, paint as plain, toast, speak, buzz, bar, barMark, goBtn, pref, ring, burst, combo, liftCard, fin, planDone , tone} from './ui.js';
+import { $, esc, ic, act, paint as plain, toast, speak, buzz, bar, barMark, goBtn, linger, cardTap, pref, ring, burst, combo, liftCard, fin, planDone , tone} from './ui.js';
 const paint = (...a) => { plain(...a); document.body.dataset.sec = 'voc'; }; // the colour of these pages
 import { secArt } from './art.js';
 let W = null;
@@ -58,7 +58,7 @@ act.wpick = i => {
   $('#wm').innerHTML = `<p class="wm">${en ? `<b lang="en">${esc(w.w)}</b> ` : ''}${esc(w.m)}</p>${x && x[1] ? `<p class="dim">${esc(x[1])}</p>` : ''}`;
   const was = boxOf(w); mark(ok ? 2 : 0); const b = boxOf(w), got = was < 4 && b >= 4; if (got) W.got.push(w);
   $('#wl4').innerHTML = `${steps(b, was)}<span class="${got ? 'got' : ''}">${got ? 'Öğrenildi! ' : ''}${inDays(dueOf(w))}</span>`; if (en) hear(w.w); if (got) tone(3);
-  const ms = got ? 1900 : 1300; if (ok) W.tm = setTimeout(act.wnext, ms); $('.dtop').onclick = e => { if (!e.target.closest('button')) act.wnext(); }; $('#dgo').innerHTML = goBtn('wnext', ok, ms);
+  const ms = linger(got ? 1900 : 1300); if (ok && ms) W.tm = setTimeout(act.wnext, ms); cardTap(act.wnext, () => clearTimeout(W.tm)); $('#dgo').innerHTML = goBtn('wnext', ok, ms);
 };
 act.wnext = () => { if (!W || !W.lock) return; clearTimeout(W.tm); W.lock = false; step(); };
 function draw() {

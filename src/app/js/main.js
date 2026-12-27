@@ -1,7 +1,7 @@
 // Pages, navigation, daily plan.
 import { N, save, boot, rescue, connect, onRemote, sync, dayNo, dayKey, errorsDue, errorsOpen, errorsDay, streak } from './store.js';
 import { SEC, S, PLAN, RESERVED, examDone, hasPast, hasFull, EXAMS, GUIDE, WORDS, setReader, loadCore, loadBank, draw, drawMini, drawTopic, topicStats, weakTopics, BANK, TRAP, QT, readStats, estimate, priorities, getQ, secAt, isExamId, wordsDue, wordsNew, trend, wordDay, drawOrder, planOrder } from './data.js';
-import { $, esc, md, ic, act, app, paint, sheet, closeSheet, toast, pct, num, mmss, dur, dateTR, SITE, standalone, pref, applyPrefs, buzz, miniRing, flow } from './ui.js';
+import { $, esc, md, ic, act, app, paint, sheet, closeSheet, toast, pct, num, mmss, dur, dateTR, SITE, standalone, pref, applyPrefs, buzz, miniRing, flow, calm, left } from './ui.js';
 import { pack, unpack, take } from './carry.js';
 import { start, resume, pending, dropPending, REASON } from './quiz.js';
 import { openExam, result, resultText, setHome } from './exam.js';
@@ -9,6 +9,7 @@ import { drill, knownPat, patDue, patTotal } from './drill.js';
 import { review, triage, backlog, wordStats, list, stateOf } from './words.js';
 import { match } from './game.js';
 import { secArt, formArt } from './art.js';
+import { medalHTML, medalCheck } from './medal.js';
 import { books, bookQs, today as bookToday, card, wide, KIND } from './books.js';
 import { openWord } from './ask.js';
 
@@ -21,13 +22,27 @@ const hd = (t, sub = '', o = {}) => { NB = { t, ...o }; return `<header class="h
 const shell = (html, cls = '') => {
   const from = last, anim = from === page ? '' : page.includes('-') ? 'next' : from.startsWith(page + '-') ? 'prev' : 'in'; last = page;
   paint(`<nav class="tabs" aria-label="Bölümler"><b class="logo">YDS Quest</b>${TABS.map(([k, n, i]) => `<button data-a="nav|${k}" ${page.split('-')[0] === k ? 'aria-current="page"' : ''}>${ic(i)}<span>${n}</span></button>`).join('')}<button class="set" data-a="nav|ayarlar" ${page === 'ayarlar' ? 'aria-current="page"' : ''}>${ic('gear')}<span>Ayarlar</span></button></nav><div class="nb">${NB.back ? `<button class="rb" data-a="nav|${NB.back}" aria-label="Geri">${ic('back')}</button>` : ''}<b>${NB.t || 'YDS Quest'}</b></div>${html}`, 'home ' + (from.split('-')[0] !== page.split('-')[0] ? 'go-in ' : '') + cls, anim);
-  NB = {}; if (eye) eye.disconnect(); const h = $('#app h1'); if (h && window.IntersectionObserver) { const top = parseFloat(getComputedStyle($('.nb')).paddingTop) + 6; eye = new IntersectionObserver(l => { const e = l[l.length - 1]; document.body.classList.toggle('sc', !e.isIntersecting && e.boundingClientRect.bottom <= top + 1); }, { rootMargin: `-${top}px 0px 0px` }); eye.observe(h); }
+  backTo = NB.back || ''; NB = {}; if (eye) eye.disconnect(); const h = $('#app h1'); if (h && window.IntersectionObserver) { const top = parseFloat(getComputedStyle($('.nb')).paddingTop) + 6; eye = new IntersectionObserver(l => { const e = l[l.length - 1]; document.body.classList.toggle('sc', !e.isIntersecting && e.boundingClientRect.bottom <= top + 1); }, { rootMargin: `-${top}px 0px 0px` }); eye.observe(h); }
 };
 // Swipe in from the left edge to go back, as elsewhere on the phone.
 { let x0 = null, y0; addEventListener('touchstart', e => { const t = e.touches[0]; x0 = t.clientX < 28 && document.body.classList.contains('home') && $('#sheet').hidden ? t.clientX : null; y0 = t.clientY; }, { passive: true }); addEventListener('touchend', e => { if (x0 == null) return; const t = e.changedTouches[0], b = $('.nb .rb'); if (t.clientX - x0 > 70 && Math.abs(t.clientY - y0) < 60 && b) b.click(); x0 = null; }, { passive: true }); }
 let last = '';
-export function go(p) { page = p; if (location.hash.slice(1) !== p) history.replaceState(null, '', '#' + p); route(); }
-act.nav = p => { if (p !== page) buzz(); go(p); }; setHome(go);
+// Going back, or coming out of a round, lands where one left; the first page always starts at the top.
+const SY = {}; let backTo = '';
+export function go(p) {
+  const home = document.body.classList.contains('home'), up = home ? p === backTo && p !== page : true, y = home ? up ? SY[p] : 0 : p === page ? left.y : 0; if (home) SY[page] = scrollY;
+  page = p; if (location.hash.slice(1) !== p) history.replaceState(null, '', '#' + p); route(); if (y && p !== 'bugun') { scrollTo(0, y); } if (!home) medalCheck();
+}
+// A tile grows into the header of its page, and the header shrinks back into its tile.
+const seen = e => { const r = e && e.getBoundingClientRect(); return r && r.bottom > 60 && r.top < innerHeight - 60; };
+function morph(p, b) {
+  const from = b && b.querySelector('.sa') && !b.closest('.hd') ? b.querySelector('.sa') : p === backTo ? $('.hd.ar') : null; if (!from || !document.startViewTransition || calm() || document.hidden || !document.body.classList.contains('home')) return go(p);
+  const old = page, name = (e, n) => { if (e) e.style.viewTransitionName = n; }; name(from, 'art'); let to = null;
+  const vt = document.startViewTransition(() => { name(from, ''); go(p); $('#app').dataset.anim = ''; const h = $('.hd.ar'), t = document.querySelector(`[data-a="nav|${old}"] .sa`); to = from.closest && from.classList.contains('hd') ? seen(t) ? t : null : h; name(to, 'art'); name($('.page'), 'sheet'); name($('.tabs'), 'tabs'); });
+  const stop = () => vt.skipTransition(); addEventListener('pointerdown', stop, { once: true, capture: true }); // whoever is faster than the motion wins
+  const end = () => { removeEventListener('pointerdown', stop, true); name(to, ''); name($('.page'), ''); name($('.tabs'), ''); }; vt.ready.catch(() => {}); vt.finished.then(end, end);
+}
+act.nav = (p, b) => { if (p !== page) buzz(); morph(p, b); }; setHome(go);
 addEventListener('hashchange', () => { const h = location.hash.slice(1); if (h && h !== page && document.body.classList.contains('home')) { page = h; route(); } });
 const hue = () => { const h = page.startsWith('calis-') && HUE[page.slice(6)]; if (h && document.body.classList.contains('home')) document.body.dataset.sec = h; };
 const HUE = { konu: 'gra', okuma: 'rea', kitaplik: 'rea', yontem: 'clo', defter: 'com' };
@@ -240,12 +255,12 @@ function progress() {
   const e = estimate(), done = Object.entries(N.ex).filter(x => x[1].done).sort((a, b) => a[1].day < b[1].day ? -1 : 1), D = Array.from({ length: 28 }, (_, i) => { const k = dayKey(Date.now() - (27 - i) * 864e5); return [k, N.days[k] || [0, 0, 0, 0]]; }), mx = Math.max(20, ...D.map(d => d[1][0] + d[1][3])), sum = D.reduce((a, d) => a.map((v, i) => v + (d[1][i] || 0)), [0, 0, 0, 0]), rs = {}; Object.values(N.er).forEach(r => { if (r.r) rs[r.r] = (rs[r.r] || 0) + 1; }); const rm = Math.max(1, ...Object.values(rs));
   const at = v => Math.max(0, Math.min(100, (v - 50) * 2)), lo = at(e.score - e.sd), hi = at(e.score + e.sd), med = k => { const t = N.ev.filter(v => v[1] === k && v[4] > 0).slice(-40).map(v => v[4]).sort((a, b) => a - b); return t[t.length >> 1]; }, tot = d => d[1][0] + d[1][3], top = D.reduce((a, d) => tot(d) > tot(a) ? d : a), say = ([k, d]) => `${dateTR(k).replace(/ \d{4}$/, '')}: ${d[0]} soru, ${d[3]} kelime`;
   shell(hd('Gelişim', '', { x: `<div class="scr"><b data-up="${Math.round(e.score)}">${Math.round(e.score)}</b><span>tahmini puan<br>hata payı ±${Math.round(e.sd)}</span></div><div class="sl" role="img" aria-label="Tahmini puan ${Math.round(e.score)}, hedef ${N.target}"><s style="left:${lo}%;width:${hi - lo}%"></s><i style="width:${at(e.score)}%"></i><u style="left:${at(N.target)}%"><span>${N.target} hedef</span></u>${N.last ? `<u class="b" style="left:${at(N.last)}%"><span>${num(N.last)} son sınavın</span></u>` : ''}</div>` }) + `<main class="page">${weekCmp()}<div class="cont"><p>Durumunu Claude’a gönder<small>Kopyala, sohbete yapıştır. Eksiklerine göre soru ve plan iste.</small></p><button class="b1 sm" data-a="status">Kopyala</button></div>${trendHTML()}
-<h2>Son 28 gün <small>${sum[0]} soru${sum[0] ? ', ' + pct(sum[1] / sum[0]) + ' doğru' : ''}</small></h2><section class="chart"><p class="rd" id="dr" aria-live="polite">${tot(top) ? 'En yoğun gün ' + say(top) : 'Henüz kayıt yok'}</p><p class="key"><span><i></i>Soru</span><span><i class="w"></i>Kelime</span></p><div class="dc" data-m="${mx}" role="img" aria-label="Günlük soru ve kelime sayısı">${D.map(d => `<div data-t="${say(d)}">${d[1][3] ? `<i class="w" style="height:${d[1][3] / mx * 100}%"></i>` : ''}${d[1][0] ? `<i style="height:${d[1][0] / mx * 100}%"></i>` : ''}</div>`).join('')}</div><p class="dcx"><span>${dateTR(D[0][0]).replace(/ \d{4}$/, '')}</span><span>bugün</span></p></section>
+${medalHTML()}<h2>Son 28 gün <small>${sum[0]} soru${sum[0] ? ', ' + pct(sum[1] / sum[0]) + ' doğru' : ''}</small></h2><section class="chart"><p class="rd" id="dr" aria-live="polite">${tot(top) ? 'En yoğun gün ' + say(top) : 'Henüz kayıt yok'}</p><p class="key"><span><i></i>Soru</span><span><i class="w"></i>Kelime</span></p><div class="dc" data-m="${mx}" role="img" aria-label="Günlük soru ve kelime sayısı">${D.map(d => `<div data-t="${say(d)}">${d[1][3] ? `<i class="w" style="height:${d[1][3] / mx * 100}%"></i>` : ''}${d[1][0] ? `<i style="height:${d[1][0] / mx * 100}%"></i>` : ''}</div>`).join('')}</div><p class="dcx"><span>${dateTR(D[0][0]).replace(/ \d{4}$/, '')}</span><span>bugün</span></p></section>
 <h2>Bölüm bölüm</h2><p class="dim">Dolu daire beklenen doğru. Yalnız ilk kez gördüğün sorular sayılır, tekrarlar puanı şişirmez. Altındaki süre soru başına ortalaman, hedefi aşan turuncu.</p>${formHTML(e, med)}
 <h2>Denemeler</h2>${done.length ? `<ul class="mk">${done.map(([id, a]) => `<li><span>${esc((EXAMS.find(x => x.id === id) || {}).name || 'Eski deneme')}<small>${dateTR(a.day)}</small></span><span class="mb ln"><i style="width:${a.score}%"></i></span><b>${num(a.score)}</b></li>`).join('')}</ul>` : `<div class="box">${rw('nav|denemeler', 'sheet', 'Bir deneme seç', 'Tahmini en çok tam deneme netleştirir')}</div>`}
 ${N.minis.length ? `<h2>Mini denemeler</h2><ul class="mk">${N.minis.slice(-6).map(m => `<li><span>${dateTR(m.d)}</span><span class="mb ln"><i style="width:${m.ok / m.n * 100}%"></i></span><b>${m.ok} / ${m.n}</b></li>`).join('')}</ul>` : ''}
 <h2>Neden kaçıyor</h2>${Object.keys(rs).length ? `<ul class="mk">${Object.entries(rs).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<li><span>${REASON[k]}</span><span class="mb"><i style="width:${v / rm * 100}%"></i></span><b>${v}</b></li>`).join('')}</ul>` : '<p class="dim">Yanlış yaptığında nedenini işaretlersen dağılım burada görünür.</p>'}</main>`);
-  trendTap(); const dc = $('.dc'), pick = ev => { const r = dc.getBoundingClientRect(), n = dc.children[Math.max(0, Math.min(27, Math.floor((ev.clientX - r.left) / r.width * 28)))]; if (n.classList.contains('on')) return; [...dc.children].forEach(c => c.classList.toggle('on', c === n)); $('#dr').textContent = n.dataset.t; buzz(); }; dc.onpointerdown = pick; dc.onpointermove = pick;
+  if (needBank(() => { if (page === 'gelisim') { const y = scrollY; progress(); scrollTo(0, y); } })) { /* the count of texts read follows with the bank */ } trendTap(); const dc = $('.dc'), pick = ev => { const r = dc.getBoundingClientRect(), n = dc.children[Math.max(0, Math.min(27, Math.floor((ev.clientX - r.left) / r.width * 28)))]; if (n.classList.contains('on')) return; [...dc.children].forEach(c => c.classList.toggle('on', c === n)); $('#dr').textContent = n.dataset.t; buzz(); }; dc.onpointerdown = pick; dc.onpointermove = pick;
 }
 
 // ---- settings
@@ -293,7 +308,7 @@ export async function begin() {
   const ready = loadCore(), cloud = SITE ? Promise.resolve() : connect();
   try { await ready; } catch (e) { console.error(e); return failed(); }
   if (!had) await Promise.race([cloud, new Promise(r => setTimeout(r, 6000))]);
-  own(); const h = location.hash.slice(1); if (/^(bugun|calis|kelime|denemeler|gelisim|ayarlar)/.test(h)) page = h; route();
+  own(); if (pref('med') == null) setTimeout(() => loadBank().then(medalCheck).catch(() => {}), 2500); const h = location.hash.slice(1); if (/^(bugun|calis|kelime|denemeler|gelisim|ayarlar)/.test(h)) page = h; route();
 }
 // Words saved in the first version join the review list.
 function own() { if (!N.oldWords || !WORDS.length) return; let c = 0; for (const [w, m] of N.oldWords) { const x = WORDS.find(y => y.w.toLowerCase() === String(w).toLowerCase()); if (x) { N.star[x.id] = 1; if (N.box[x.id] == null) { N.box[x.id] = 0; N.due[x.id] = dayNo(); } } else if (w && m && !N.own[w]) N.own[String(w).toLowerCase()] = { m, box: 0, due: dayNo() + (c++ / 10 | 0), at: 1 }; } delete N.oldWords; save(); }

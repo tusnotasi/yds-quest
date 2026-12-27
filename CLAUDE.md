@@ -56,15 +56,18 @@ Amaç yalnızca verilen komutları yerine getirmek değil, uygulamayı proaktif 
 | | Çalışma deposu (`yds/`) | Herkese açık depo (`yds-quest/`) |
 |---|---|---|
 | İçinde | bütün kaynak: soru metinleri, testler, araçlar | derlenmiş uygulama + `src/` altında uygulama kodu |
-| Uzak kopya | **yok** (bkz. ROADMAP, “Riskler”) | GitHub, GitHub Pages |
+| Uzak kopya | özel GitHub deposu (`yds-quest-kaynak`), `sakla.sh` gönderir | GitHub, GitHub Pages |
+| Görünürlük | **hep özel kalır** | herkese açık |
 | Elle değiştirilir mi | evet | **hayır**, `deploy.sh` yazar (README.md hariç) |
 
-**Yalnız herkese açık depo varsa** (yeni bir oturum): kod `src/app` içinde değiştirilebilir ve anahtarsız derlenir. İçerik değiştirilemez, testler yoktur.
+**Yeni bir oturumda** iki depoyu yan yana indir (`yds/` ve `yds-quest/`), sonra `cd work && npm ci`. Gizli anahtar hiçbir depoda durmaz: kullanıcıdan proje yedeğindeki `saved-data/` klasörünü ya da uygulamadaki aktarım kodunu iste (`node tools/kur.mjs <dosya>`). Testlerin beklediği örnek ilerleme kaydı yalnız yedektedir.
+
+**Yalnız herkese açık depo varsa:** kod `src/app` içinde değiştirilebilir ve anahtarsız derlenir. İçerik değiştirilemez, testler yoktur.
 ```
 cd src && npm i --no-save esbuild@0.28.2 @fontsource-variable/hanken-grotesk@6.0.0 @fontsource-variable/source-serif-4@6.0.0
 node tools/build-site.js --kod        # çıktı src/site/, içerik (c/) yayındakiyle aynı kalır
 ```
-Çıktıyı köke kopyala; `src/site` ve `src/node_modules` commit edilmez. Yeni soru eklemek için kullanıcıdan proje yedeğini iste.
+Çıktıyı köke kopyala; `src/site` ve `src/node_modules` commit edilmez.
 
 ## Komutlar (çalışma deposu)
 
@@ -75,6 +78,7 @@ tools/test.sh 1 ; tools/test.sh 2 ; tools/test.sh 3   # üç parça, yan yana ç
 tools/test.sh ad p46,p53                 # yalnız adı verilenler
 node tools/scan.js | head -1             # yayındaki bütün metinlerin taraması
 tools/deploy.sh "What changed"           # derle, gizlilik denetimi, yayınla, bittiğini bekle
+tools/sakla.sh                           # özel depoya gönder (deploy.sh sonunda kendisi çağırır)
 tools/yedek.sh                           # tam proje yedeği (özel); büyük turlardan sonra kullanıcıya gönder
 ```
 Testler `site/` çıktısını dener: **önce derle.** Tek test 58 saniyede biter, bitmiyorsa böl. Süreyi aşan test tek başına bir kez yinelenir; gerçek hata yinelenmez. Geri dönüş: herkese açık depoda `git revert <commit>` ve push; telefon sonraki açılışta eski sürümü alır.

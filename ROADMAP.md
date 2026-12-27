@@ -20,11 +20,11 @@ Sınavda en az 72 doğru. Her iş şu soruyla tartılır: **bu, kaç doğru kaza
 
 **Güçlü yanlar:** içerik geniş ve açıklamalı, günlük plan kendini kuruyor, internetsiz çalışıyor, hızlı, görünüm tutarlı.
 
-**Zayıf yanlar:** zorluk elle seçiliyor, uygulama kişiye göre ayarlanmıyor; yanlışların nedeni toplanıyor ama tek yerde kullanılmıyor; bütün içeriği yazan ve denetleyen aynı; projenin tam kaynağının uzak kopyası yok.
+**Zayıf yanlar:** zorluk elle seçiliyor, uygulama kişiye göre ayarlanmıyor; yanlışların nedeni toplanıyor ama tek yerde kullanılmıyor; bütün içeriği yazan ve denetleyen aynı.
 
 ## Riskler
 
-1. **Çalışma deposunun uzak kopyası yok.** Soru kaynakları ve testler yalnız çalışma ortamında. Çözüm: kullanıcının onayıyla **özel** bir depo. O zamana kadar her büyük turda kullanıcıya proje yedeği verilir. Herkese açık depodan uygulama kodu tek başına derlenebiliyor (27.12'de bayt bayt aynı çıktığı doğrulandı), içerik kaynakları derlenemiyor.
+1. **Gizli anahtar iki yerde:** kullanıcının telefonunda ve proje yedeğinde. İkisi birden kaybolursa yeni anahtarla yeniden kurulum gerekir. (Kaynakların uzak kopyası olmaması 27.12'de özel depoyla çözüldü.)
 2. **İlerleme yalnız telefonda.** Haftalık yedek hatırlatması var, alınıp alınmadığı kullanıcıya bağlı.
 3. **İçerik denetimi bağımsız değil.** Anahtarsız çözme yöntemi hataları azaltıyor ama yazanla çözen aynı.
 4. **Gerçek iPhone'da deneme yok.** Ses, titreşim, ana ekran davranışı yalnız kullanıcının sözüyle doğrulanıyor.
@@ -65,7 +65,7 @@ Her yeni sürüm telefona 1,7 MB'ı baştan indiriyor. Değişmeyen dosyalar ön
 
 - `main.js`: sayfaları ayrı modüllere böl (Bugün, Çalış, Gelişim, Ayarlar). Yalnız o sayfada iş yapılırken, davranışı değiştirmeden.
 - İçerik güvenlik kuralı (CSP) ekle; dışarıya istek gitmediğini testle kanıtla.
-- Özel depo açılırsa testleri her gönderimde orada çalıştır.
+- Testleri özel depoda her gönderimde çalıştır. Önce örnek ilerleme kaydını kişisel olmayan yapay bir kayıtla değiştirmek gerekir.
 
 ## Fikir havuzu
 

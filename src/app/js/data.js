@@ -121,9 +121,9 @@ export async function drawTopic(i, n) {
   return BANK.items.filter(b => b.g && b.g.includes(i)).map(b => [b, (seen[b.id] || 0) + Math.random() - (b.lv === 3 ? 1.3 : b.lv === 2 ? 1 : 0)]).sort((a, b) => a[1] - b[1]).slice(0, n).map(x => bankQ(x[0]));
 }
 export function topicStats() {
-  if (!BANK) return []; const st = GUIDE.topics.map(() => [0, 0, 0]); BANK.items.forEach(b => (b.g || []).forEach(g => st[g][2]++));
+  if (!BANK) return []; const st = GUIDE.topics.map(() => [0, 0, 0, 0]); /* right, met, questions there are, old mistakes whose right answers were never recorded */ BANK.items.forEach(b => (b.g || []).forEach(g => st[g][2]++));
   const met = new Set(); for (const e of firsts()) { const b = BANK.by.get(e[3]); if (b && b.g) { met.add(b.id); b.g.forEach(g => { st[g][1]++; st[g][0] += e[2]; }); } }
-  for (const id in N.er) { const b = BANK.by.get(id); if (b && b.g && !met.has(id)) b.g.forEach(g => { st[g][1]++; }); } return st;
+  for (const id in N.er) { const b = BANK.by.get(id); if (b && b.g && !met.has(id)) b.g.forEach(g => { st[g][1]++; st[g][3]++; }); } return st;
 }
 // The grammar topics that cost most, once there is enough to go on.
 export function weakTopics(n) { return topicStats().map((s, i) => [i, (s[0] + 2) / (s[1] + 3), s[1]]).filter(x => x[2] >= 3 && x[1] < .8).sort((a, b) => a[1] - b[1]).slice(0, n).map(x => x[0]); }

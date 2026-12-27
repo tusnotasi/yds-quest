@@ -1,7 +1,7 @@
 // Pattern cards: which preposition, which connector. Five choices, one tap, spaced like the words.
 import { N, save, dayKey, dayNo } from './store.js';
 import { STEP, loadPat, PAT, GUIDE, stems } from './data.js';
-import { $, esc, ic, act, paint as plain, toast, buzz, awake, ring, burst, combo, fin, planDone } from './ui.js';
+import { $, esc, ic, act, paint as plain, toast, buzz, awake, ring, burst, combo, fin, planDone, tone } from './ui.js';
 const paint = (...a) => { plain(...a); document.body.dataset.sec = 'com'; }; // the colour of these pages
 const PREP = ['on', 'in', 'at', 'for', 'to', 'of', 'from', 'with', 'about', 'by', 'into', 'against'];
 const NAME = { edat: 'Edat', bag: 'Bağlaç', phr: 'Phrasal verb', kol: 'Kolokasyon', syn: 'Eş anlam' };
@@ -32,19 +32,21 @@ let PH = null; const phMean = o => { const keys = s => { const [v, ...r] = s.toL
 const card = x => { if (x.k === 'syn') return synCard(x); const wrong = x.d || mix(PREP.filter(p => p !== x.a && !(x.x || []).includes(p))).slice(0, 4); return { x, a: x.a, o: mix([x.a, ...wrong.slice(0, 4)]) }; };
 export async function drill(deck, onDone, key) {
   await loadPat(); synDeck(); const l = deck === 'mix' ? mix([...pick('edat', 3), ...pick('bag', 2), ...pick('phr', 2), ...pick('syn', 2), ...pick('kol', 1)]) : pick(deck, 10);
-  D = { deck, q: l.map(card), i: 0, ok: 0, n: l.length, bad: [], onDone, key }; awake(true); draw();
+  D = { deck, q: l.map(card), i: 0, ok: 0, got: 0, n: l.length, bad: [], onDone, key }; awake(true); draw();
 }
+const stepsD = (x, was) => { const b = (N.dk[x.id] || [0])[0]; return `<span class="lv wl4" role="img" aria-label="3 basamağın ${Math.min(3, b)} tanesi">${[1, 2, 3].map(i => `<i class="${i <= b ? 'f' : ''} ${was != null && i === b && b > was ? 'up' : ''}"></i>`).join('')}</span>`; };
 function draw() {
   const c = D.q[D.i], x = c.x; clearTimeout(tm); D.lock = false;
   paint(`<header class="bar"><button class="rb" data-a="dexit" aria-label="Çık">${ic('x')}</button><div class="prog one"><i style="width:${D.i / D.q.length * 100}%"></i></div><span class="cnt">${D.i + 1} / ${D.q.length}</span></header>
-<main class="drill"><div class="dtop"><p class="src"><b>${NAME[x.k]}</b>${c.again ? '<span>yeniden</span>' : ''}</p><p class="dq en ${x.s && x.s.length > 74 ? 'lg' : ''}" lang="en">${x.k === 'syn' ? esc(c.p) : gap(x, '<mark class="gap now">&nbsp;</mark>')}</p><p class="dm" id="dm">${x.k === 'edat' || x.k === 'kol' ? esc(x.m) : x.k === 'syn' ? 'Eş anlamlısı hangisi?' : '&nbsp;'}</p></div><div class="dopts ${c.o.some(o => o.length > 9) || x.k !== 'edat' && x.k !== 'kol' ? 'bag' : ''}" id="dopts">${c.o.map((o, i) => `<button data-a="dpick|${i}" lang="en">${esc(o)}</button>`).join('')}</div><div id="dgo"></div></main>`, 'run', 'next');
+<main class="drill"><div class="dtop"><p class="src"><b>${NAME[x.k]}</b>${c.again ? '<span>yeniden</span>' : ''}</p><p class="dq en ${x.s && x.s.length > 74 ? 'lg' : ''}" lang="en">${x.k === 'syn' ? esc(c.p) : gap(x, '<mark class="gap now">&nbsp;</mark>')}</p><p class="dm" id="dm">${x.k === 'edat' || x.k === 'kol' ? esc(x.m) : x.k === 'syn' ? 'Eş anlamlısı hangisi?' : '&nbsp;'}</p><div id="wl4">${stepsD(x)}<span></span></div></div><div class="dopts ${c.o.some(o => o.length > 9) || x.k !== 'edat' && x.k !== 'kol' ? 'bag' : ''}" id="dopts">${c.o.map((o, i) => `<button data-a="dpick|${i}" lang="en">${esc(o)}</button>`).join('')}</div><div id="dgo"></div></main>`, 'run', 'next');
 }
 const gap = (x, h) => esc(x.s).replace('~', h);
 act.dpick = i => {
   if (!D) return; if (D.lock) return; D.lock = true; const c = D.q[D.i], x = c.x, ok = c.o[+i] === c.a; buzz(ok ? 1 : 2); combo(ok);
   document.querySelectorAll('#dopts button').forEach((b, j) => { b.disabled = true; b.className = c.o[j] === c.a ? 'ok' : j === +i ? 'no' : ''; const m = ok ? '' : x.k === 'syn' ? c.h[c.o[j]] : x.k === 'phr' ? phMean(c.o[j]) : ''; if (m) b.insertAdjacentHTML('beforeend', ` <small lang="tr">${esc(m)}</small>`); });
   $('.dq').innerHTML = x.k === 'syn' ? `${esc(c.p)} = <b class="fill">${esc(c.a)}</b>` : gap(x, `<b class="fill">${esc(x.a)}</b>`); $('#dm').textContent = x.m;
-  if (!c.again) { const o = N.dk[x.id], b = ok ? Math.min(6, (o ? o[0] : 0) + 1) : 0; N.dk[x.id] = [b, dayNo() + STEP[b], Date.now()]; const k = dayKey(), d = N.days[k] = N.days[k] || [0, 0, 0, 0]; d[3]++; if (ok) D.ok++; else D.bad.push(x); save(); }
+  const was = (N.dk[x.id] || [0])[0]; if (!c.again) { const o = N.dk[x.id], b = ok ? Math.min(6, (o ? o[0] : 0) + 1) : 0; N.dk[x.id] = [b, dayNo() + STEP[b], Date.now()]; const k = dayKey(), d = N.days[k] = N.days[k] || [0, 0, 0, 0]; d[3]++; if (ok) D.ok++; else D.bad.push(x); save(); }
+  { const v = N.dk[x.id], n = v[1] - dayNo(), got = was < 3 && v[0] >= 3; if (got) { D.got++; tone(3); } $('#wl4').innerHTML = `${stepsD(x, was)}<span class="${got ? 'got' : ''}">${got ? 'Oturdu! ' : ''}${n <= 1 ? 'yarın yeniden' : n + ' gün sonra yeniden'}</span>`; $('.dtop').onclick = e => { if (!e.target.closest('button')) act.dnext(); }; }
   if (!ok && !(c.again > 1)) D.q.splice(Math.min(D.q.length, D.i + 4), 0, { ...card(x), again: (c.again || 0) + 1 });
   if (ok) tm = setTimeout(next, x.k === 'edat' || x.k === 'kol' ? 900 : 1500); $('#dgo').innerHTML = `<button class="b1 go" data-a="dnext">${ok ? 'Sonraki' : 'Anladım'}</button>`;
 };
@@ -54,7 +56,7 @@ act.dexit = () => { clearTimeout(tm); awake(false); const d = D.onDone; D = null
 function end() {
   awake(false); const d = D; D = null; if (d.key && N.plan) { N.plan.done[d.key] = 1; save(); }
   const p = d.ok / d.n, all = planDone(d.key);
-  paint(`<main class="end"><header class="hd ar">${secArt('com')}${all || p >= .9 ? burst() : ''}<p class="kick">Kalıp kartları</p>${ring(p, '%' + Math.round(p * 100), `data-up="${Math.round(p * 100)}" data-pre="%"`)}<h1>${d.ok} / ${d.n} doğru</h1><p class="lead">${all ? 'Bugünün planı da bitti. ' : ''}${d.bad.length ? 'Kaçanlar yarın yeniden gelecek, bildiklerin giderek seyrekleşecek.' : 'Bu kartlar aralıkları uzayarak geri gelecek.'}</p></header><div class="page">${d.bad.length ? `<h2>Kaçanlar</h2><ul class="wl st">${d.bad.map(x => `<li><b class="en" lang="en">${x.k === 'syn' ? esc(x.g.slice(0, 5).join(', ')) : gap(x, `<u>${esc(x.a)}</u>`)}</b><span>${esc(x.k === 'syn' ? x.t : x.m)}</span></li>`).join('')}</ul>` : ''}<div class="box" ${d.bad.length ? 'style="margin-top:12px"' : ''}><button class="rw" data-a="dmore"><span class="ti">${ic('again')}</span><span><b>10 kart daha</b><small>${d.deck === 'mix' ? 'Karışık' : NAME[d.deck]}</small></span>${ic('next')}</button></div></div>${fin('ddone', d.key)}</main>`, 'plain');
+  paint(`<main class="end"><header class="hd ar">${secArt('com')}${all || p >= .9 ? burst() : ''}<p class="kick">Kalıp kartları</p>${ring(p, '%' + Math.round(p * 100), `data-up="${Math.round(p * 100)}" data-pre="%"`)}<h1>${d.ok} / ${d.n} doğru</h1><p class="lead">${all ? 'Bugünün planı da bitti. ' : ''}${d.got ? `${d.got} kart oturdu. ` : ''}${d.bad.length ? 'Kaçanlar yarın yeniden gelecek, bildiklerin giderek seyrekleşecek.' : 'Bu kartlar aralıkları uzayarak geri gelecek.'}</p></header><div class="page">${d.bad.length ? `<h2>Kaçanlar</h2><ul class="wl st">${d.bad.map(x => `<li><b class="en" lang="en">${x.k === 'syn' ? esc(x.g.slice(0, 5).join(', ')) : gap(x, `<u>${esc(x.a)}</u>`)}</b><span>${esc(x.k === 'syn' ? x.t : x.m)}</span></li>`).join('')}</ul>` : ''}<div class="box" ${d.bad.length ? 'style="margin-top:12px"' : ''}><button class="rw" data-a="dmore"><span class="ti">${ic('again')}</span><span><b>10 kart daha</b><small>${d.deck === 'mix' ? 'Karışık' : NAME[d.deck]}</small></span>${ic('next')}</button></div></div>${fin('ddone', d.key)}</main>`, 'plain');
   act.dmore = () => drill(d.deck, d.onDone); act.ddone = () => d.onDone();
 }
 addEventListener('keydown', e => { if (!D) return; const i = '12345'.indexOf(e.key); if (i >= 0 && e.key.length === 1) { const b = $(`#dopts [data-a="dpick|${i}"]`); if (b && !b.disabled) b.click(); } });

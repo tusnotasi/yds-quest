@@ -137,4 +137,10 @@ export function fromText(text, n = 6) {
   }
   return [...got.values()].sort((a, b) => (N.box[a.x.id] != null) - (N.box[b.x.id] != null) || b.x.rank - a.x.rank).slice(0, n);
 }
+// The words that decide a question: for a vocabulary question its five options, otherwise the exam words in it that are not learnt yet.
+export function ofQuestion(q) {
+  const en = t => !/[ğışİçöü]/.test(t);
+  if (q.sec === 'voc') return q.o.map((o, i) => { const h = lookup(o.trim()); return { w: o, x: h && h.x, m: h ? h.m : '', a: i === q.a }; }).filter(v => v.m);
+  return fromText([q.s, ...q.o].filter(en).map(t => t.replace(/_{3,}/g, ' ').replace(/\s*\/\s*/g, ' ')).join('. '), 5).map(h => ({ w: h.x.w, x: h.x, m: h.x.m }));
+}
 export const stateOf = id => N.kn[id] ? 'biliniyor' : N.box[id] == null ? '' : N.box[id] === 0 ? 'takıldığın' : N.box[id] >= 4 ? 'öğrenildi' : 'öğreniliyor';

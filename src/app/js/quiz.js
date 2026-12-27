@@ -1,11 +1,11 @@
 // Practice runner: one question at a time, feedback straight away.
 import { N, save, logAnswer, dayKey, dayNo } from './store.js';
-import { S, getQ, isExamId, TRAP, BANK } from './data.js';
+import { S, getQ, isExamId, TRAP, BANK, GUIDE, PLAN } from './data.js';
 import { art } from './books.js';
 import { secArt } from './art.js';
 import { $, esc, md, ic, act, paint, sheet, closeSheet, mmss, pct, toast, buzz, swipe, awake, ring, burst, combo, fin, planDone, paceText, pref, applyPrefs, calm } from './ui.js';
 import { explain, aiBtn } from './ask.js';
-import { fromText, brief } from './words.js';
+import { fromText, brief, ofQuestion } from './words.js';
 
 const SHORT = { kel: 'Kelime', gra: 'Kural', oku: 'Anlama', cel: 'Çeldirici', hiz: 'Acele' };
 export const REASON = { kel: 'Kelimeyi bilmiyordum', gra: 'Kuralı bilmiyordum', oku: 'Metni yanlış anladım', cel: 'Çeldiriciye kandım', hiz: 'Acele ettim' };
@@ -99,20 +99,31 @@ function answer(i) {
   if (!$('#opts').classList.contains('ro') && q.o.length > 3) { $('#opts').classList.add('fold'); if ([...$('#opts').querySelectorAll('.opt:not(.ok,.no)')].some(b => b.querySelector('em') || b.querySelector('span').scrollWidth > b.querySelector('span').clientWidth)) $('#opts').insertAdjacentHTML('afterend', '<button class="opm" data-a="opall">Diğer şıkları aç</button>'); }
   document.querySelectorAll('.prog i')[R.i].className = ok ? 'ok' : 'no';
   fillGap(q); const slow = secs > S[q.sec].t * 1.4, ev = evidence(q, $('#app'));
-  $('#fb').innerHTML = `<div class="fb ${ok ? 'ok' : 'no'}"><h3>${ic(ok ? 'check' : 'x')}${ok ? 'Doğru' : 'Doğru cevap ' + 'ABCDE'[q.a]}<small>${mmss(secs)}${slow ? ' (hedef ' + mmss(S[q.sec].t) + ')' : ''}</small></h3>${q.why ? `<p>${md(q.why)}</p>` : ''}${q.official === false ? '<p class="dim">Bu sınavın anahtarı resmî değil, Claude çözümü. Şüphelenirsen açıklama iste.</p>' : ''}${ok ? '' : `<div class="why"><p>Neden kaçtı?</p><div class="chips">${Object.entries(REASON).map(([k, t]) => `<button class="chip" data-a="qwhy|${k}" aria-label="${t}">${SHORT[k]}</button>`).join('')}</div></div>`}<div class="row">${ev ? evBtn : ''}${aiBtn(q, 'qai')}${q.tr ? '<button class="b2" data-a="qtr">Metnin Türkçesi</button>' : ''}<button class="b2" data-a="qnote">Deftere ekle</button><button class="b2" data-a="qflag">Soru hatalı</button></div><div id="aibox" hidden></div></div><button class="b1 go" data-a="qnext">${R.i + 1 < R.qs.length ? 'Sonraki soru' : 'Sonucu gör'}</button>`;
+  $('#fb').innerHTML = `<div class="fb ${ok ? 'ok' : 'no'}"><h3>${ic(ok ? 'check' : 'x')}${ok ? 'Doğru' : 'Doğru cevap ' + 'ABCDE'[q.a]}<small>${mmss(secs)}${slow ? ' (hedef ' + mmss(S[q.sec].t) + ')' : ''}</small></h3>${q.why ? `<p>${md(q.why)}</p>` : ''}${q.official === false ? '<p class="dim">Bu sınavın anahtarı resmî değil, Claude çözümü. Şüphelenirsen açıklama iste.</p>' : ''}${ok ? '' : `<div class="why"><p>Neden kaçtı?</p><div class="chips">${Object.entries(REASON).map(([k, t]) => `<button class="chip" data-a="qwhy|${k}" aria-label="${t}">${SHORT[k]}</button>`).join('')}</div><div id="fix" class="fix" aria-live="polite" hidden></div></div>`}<div class="row">${ev ? evBtn : ''}${aiBtn(q, 'qai')}${q.tr ? '<button class="b2" data-a="qtr">Metnin Türkçesi</button>' : ''}<button class="b2" data-a="qnote">Deftere ekle</button><button class="b2" data-a="qflag">Soru hatalı</button></div><div id="aibox" hidden></div></div><button class="b1 go" data-a="qnext">${R.i + 1 < R.qs.length ? 'Sonraki soru' : 'Sonucu gör'}</button>`;
   settle();
   $('.go').focus({ preventScroll: true });
 }
 // Once answered, the options that play no part fold to one line, and the page moves no further than needed: the chosen
 // option, the right one, the explanation and the reasons stand together on one screen.
 function settle() {
-  const go = $('.go'), last = $('.why') || $('.fb p') || $('.fb'), first = $('#opts .opt.ok, #opts .opt.no'), bar = $('.bar').getBoundingClientRect().bottom; if (!last || !first) return;
+  const go = $('.go'), fx = $('#fix'), last = fx && !fx.hidden ? fx : $('.why') || $('.fb p') || $('.fb'), first = $('#opts .opt.ok, #opts .opt.no'), bar = $('.bar').getBoundingClientRect().bottom; if (!last || !first) return;
   const h = document.documentElement.clientHeight - go.offsetHeight - 26 - (parseFloat(getComputedStyle(go).bottom) || 10), need = last.getBoundingClientRect().bottom - h, most = first.getBoundingClientRect().top - bar - 10, d = Math.min(Math.max(0, need), Math.max(0, most));
   if (d > 4) scrollBy({ top: d, behavior: calm() ? 'auto' : 'smooth' });
 }
 act.opall = () => { $('#opts').classList.remove('fold'); const b = $('.opm'); if (b) b.remove(); };
 act.pick = i => R && R.timed ? pickTimed(+i) : (window.__exPick && document.body.classList.contains('exam')) ? window.__exPick(+i) : answer(+i);
-act.qwhy = (k, b) => { const id = R.qs[R.i].id; if (N.er[id]) { N.er[id].r = k; save(); } b.parentNode.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === b)); };
+act.qwhy = (k, b) => { const id = R.qs[R.i].id; if (N.er[id]) { N.er[id].r = k; save(); } remedy(k); b.parentNode.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === b)); };
+// The reason is answered on the spot: words with their meanings, the rule, the place in the text, the trap, the time.
+function remedy(k) {
+  const q = R.qs[R.i], last = R.res[R.res.length - 1], box = $('#fix'); if (!box || !last) return; let h = '';
+  if (k === 'kel') { const l = ofQuestion(q); HV = l; h = l.length ? `<ul class="fxw">${l.map((v, i) => { const on = v.x && (N.box[v.x.id] != null || N.kn[v.x.id]); return `<li class="${v.a ? 'ok' : ''}"><p><b lang="en">${esc(v.w)}</b> ${esc(brief(v.m))}</p>${v.x ? `<button class="rb ${on ? 'on' : ''}" data-a="hv|${i}" ${on ? 'disabled aria-label="Zaten listende"' : `aria-label="${esc(v.w)} kelimesini tekrarına ekle"`}>${ic(on ? 'check' : 'plus')}</button>` : ''}</li>`; }).join('')}</ul>` : '<p>Bu sorudaki sınav kelimelerini zaten öğrenmişsin. Belki anlamı değil, cümledeki kullanımı şaşırttı.</p>'; }
+  if (k === 'gra') { const g = (q.g || []).filter(i => GUIDE.topics[i]); h = g.length ? `<p>Kuralı hemen gör:</p><div class="chips">${g.map(i => `<button class="chip" data-a="rule|${i}">${esc(GUIDE.topics[i].t)}</button>`).join('')}</div>` : `<p>${md(PLAN[q.sec][0])}</p>`; }
+  if (k === 'oku') h = $('.fb [data-a=evid]') ? '<p>Cevabın dayandığı cümle metinde işaretli.</p><button class="b2 sm" data-a="evid">Metinde göster</button>' : `<p>${md(PLAN[q.sec][Math.min(1, PLAN[q.sec].length - 1)])}</p>`;
+  if (k === 'cel') { const z = q.trap && last[2] >= 0 && TRAP[q.trap[last[2]]]; h = `<p>${z ? `Bu şıkkın tuzağı: <b>${z}</b>. ` : ''}Bir dahakine iki şık arasında kalınca “hangisi daha doğru” diye değil, “hangisinde yanlış bir kelime var” diye bak.</p>`; }
+  if (k === 'hiz') { const s = last[3], t = S[q.sec].t; h = `<p>${s < t * .6 ? `Bu soruya ${mmss(s)} ayırdın, hedefin ${mmss(t)}. Daha ${mmss(t - s)} vaktin vardı.` : `Bu soruya ${mmss(s)} ayırdın, hedefin ${mmss(t)}. Süren kötü değil, son şıkkı işaretlemeden bir kez daha oku.`}</p>`; }
+  box.innerHTML = h; box.hidden = false; settle();
+}
+act.rule = i => { const T = GUIDE.topics[+i]; sheet(`<h2>${esc(T.t)}</h2><p class="dim">${esc(T.q)}</p><div class="cues rl">${T.c.map(([a, b]) => `<div class="cu op"><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join('')}</div><div class="pats">${T.f.map(([a, b, c]) => `<div><b lang="en">${esc(a)}</b>${b ? `<span>${esc(b)}</span>` : ''}<p lang="en">${esc(c)}</p></div>`).join('')}</div><div class="row"><button class="b1" data-a="close">Soruya dön</button></div>`, 'big'); };
 act.qai = () => explain(R.qs[R.i], $('#aibox'));
 act.qtr = () => { const b = $('#aibox'); b.hidden = false; b.innerHTML = ''; const d = document.createElement('div'); d.className = 'ai'; d.textContent = R.qs[R.i].tr; b.append(d); };
 export function noteOf(q) { N.notes.unshift({ d: Date.now(), t: q.s.replace(/\[\[____\]\]|____/g, '…').slice(0, 90), x: `${q.s}\nCevap: ${q.o[q.a]}${q.why ? '\n\n' + q.why.replace(/\*\*/g, '') : ''}` }); save(); toast('Deftere eklendi'); }

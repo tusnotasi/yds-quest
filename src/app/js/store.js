@@ -14,6 +14,7 @@ const blank = () => ({
   notes: [], gone: {}, flags: {}, rec: {}, minis: [], dk: {}, tz: {},
   days: {},      // "YYYY-MM-DD" -> [answers, correct, seconds, words]
   look: '',      // colour and pattern
+  rs: [],        // reading speed: [time, words a minute, words]
   lrn: {},       // word id -> the day it was learnt, for sixty days
   plan: null, prior: {}, lx: {}, ai0: {}, old: null
 });
@@ -60,7 +61,7 @@ export function merge(a, b) {
   for (const e of [...(old.ev || []), ...(neu.ev || [])].sort((x, y) => x[0] - y[0])) { const k = e[0] + e[3]; if (!seen.has(k)) { seen.add(k); o.ev.push(e); } }
   o.due = { ...old.due, ...neu.due }; o.box = { ...old.box, ...neu.box };
   for (const k in old.due) if ((old.due[k] || 0) > (neu.due[k] || 0)) { o.due[k] = old.due[k]; o.box[k] = old.box[k]; }
-  o.kn = { ...old.kn, ...neu.kn }; o.star = { ...old.star, ...neu.star }; o.lx = { ...old.lx, ...neu.lx }; o.lrn = { ...old.lrn, ...neu.lrn }; o.gone = { ...old.gone, ...neu.gone }; o.flags = { ...old.flags, ...neu.flags };
+  o.kn = { ...old.kn, ...neu.kn }; o.star = { ...old.star, ...neu.star }; o.lx = { ...old.lx, ...neu.lx }; o.lrn = { ...old.lrn, ...neu.lrn }; { const m = {}; for (const x of [...(old.rs || []), ...(neu.rs || [])]) m[x[0]] = x; o.rs = Object.values(m).sort((x, y) => x[0] - y[0]).slice(-60); } o.gone = { ...old.gone, ...neu.gone }; o.flags = { ...old.flags, ...neu.flags };
   o.tz = { ...old.tz, ...neu.tz }; o.dk = { ...old.dk }; for (const k in neu.dk || {}) if (!o.dk[k] || o.dk[k][2] <= neu.dk[k][2]) o.dk[k] = neu.dk[k];
   { const m = {}; for (const x of [...(old.minis || []), ...(neu.minis || [])]) m[x.at] = x; o.minis = Object.values(m).sort((x, y) => x.at - y.at).slice(-60); }
   { const x = (old.rec || {}).m, y = (neu.rec || {}).m; if (x || y) o.rec = { m: !x ? y : !y ? x : [Math.max(x[0], y[0]), Math.max(x[1], y[1]), x[0] > y[0] ? x[2] : y[2]] }; }

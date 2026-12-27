@@ -1,5 +1,5 @@
 // Pages, navigation, daily plan.
-import { N, save, boot, rescue, connect, onRemote, sync, dayNo, dayKey, errorsDue, errorsOpen, streak } from './store.js';
+import { N, save, boot, rescue, connect, onRemote, sync, dayNo, dayKey, errorsDue, errorsOpen, errorsDay, streak } from './store.js';
 import { SEC, S, PLAN, RESERVED, examDone, hasPast, hasFull, EXAMS, GUIDE, WORDS, setReader, loadCore, loadBank, draw, drawMini, drawTopic, topicStats, weakTopics, BANK, TRAP, QT, readStats, estimate, priorities, getQ, secAt, isExamId, wordsDue, wordsNew, trend, wordDay, drawOrder, planOrder } from './data.js';
 import { $, esc, md, ic, act, app, paint, sheet, closeSheet, toast, pct, num, mmss, dur, dateTR, SITE, standalone, pref, applyPrefs, buzz, miniRing, flow } from './ui.js';
 import { pack, unpack, take } from './carry.js';
@@ -57,7 +57,7 @@ function plan() {
   const keepDone = N.plan && N.plan.d === d ? N.plan.done : {}; let left = N.min * 60; const items = [], le = lastExam(), days = le ? dayNo(new Date(le.day + 'T12:00')) : 0;
   const wd = wordDay(), w = wd.rev + wd.fresh; items.push({ k: 'word', t: 'Kelime', s: `${wd.rev} tekrar, ${wd.fresh} yeni`, sec: w * 14 }); left -= w * 14;
   if (backlog().length >= 40) items.push({ k: 'tri', t: 'Birikmiş kelimeleri ayıkla', s: '40 kelime, 2 dakika', sec: 90, opt: 1 });
-  const er = errorsDue().length; if (er) { const n = Math.min(8, er); items.push({ k: 'err', t: 'Eski yanlışların', s: `${n} soru`, sec: n * 80, n }); left -= n * 80; }
+  const n = errorsDay(); if (n) { items.push({ k: 'err', t: 'Eski yanlışların', s: `${n} soru, en yeni kaçanlar önce`, sec: n * 80, n }); left -= n * 80; }
   if (patDue() || Object.keys(N.dk).length < patTotal()) { items.push({ k: 'pat', t: 'Kalıp kartları', s: 'edat, bağlaç, phrasal, eş anlam: 10 kart', sec: 150 }); left -= 150; }
   const pr = planOrder(); let i = 0; while ((left > 300 || i < 1 || (i === 1 && pr[1].turn)) && i < 4) { const k = pr[i].k, unit = k === 'rea' && hasPast() ? 4 : 5; let n = unit; while (n < unit * 2 && (n + unit) * S[k].t < left * .8) n += unit; items.push({ k: 'sec-' + k, sec1: k, t: S[k].n, s: `${n} soru${hasPast() ? ', çoğu çıkmış sınavlardan' : ''}${pr[i].turn ? ', sırası geldi' : ''}`, sec: n * S[k].t, n }); left -= n * S[k].t; i++; }
   if (isWeekend() && !examWeek()) { const c = calendar(), r = c && c[0]; if (r && !r.fin && !r.e && !r.mini) items.push({ k: 'mini', t: 'Mini deneme', s: '20 soru, 45 dakika', sec: 2700, opt: 1 }); else if (r ? r.e : !le || dayNo() - days >= 6) items.push({ k: 'exam', t: r ? 'Haftalık deneme: ' + r.e.name : 'Haftalık deneme', s: '80 soru, 180 dakika', sec: 10800, opt: 1 }); }

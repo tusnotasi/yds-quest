@@ -138,10 +138,15 @@ export function logAnswer(sec, ok, id, secs, opts) {
   const now = Date.now(); let t0 = now; while (N.ev.length && N.ev[N.ev.length - 1][0] >= t0) t0 = N.ev[N.ev.length - 1][0] + 1;
   N.ev.push(opts === 5 && !id.includes(':') ? [t0, sec, ok ? 1 : 0, id, Math.round(secs), 5] : [t0, sec, ok ? 1 : 0, id, Math.round(secs)]);
   const k = dayKey(), d = N.days[k] = N.days[k] || [0, 0, 0, 0]; d[0]++; if (ok) d[1]++; d[2] += Math.min(400, Math.round(secs));
-  const t = dayNo(), e = N.er[id];
+  const t = dayNo(), e = N.er[id], last = crowded() ? 2 : 3;
   if (!ok) N.er[id] = { b: 0, due: t + 1, r: e && e.r, at: now };
-  else if (e && e.b < 4) { e.b++; e.due = t + [1, 3, 7, 21, 999][e.b]; e.at = now; if (e.b >= 3) e.b = 4; }
+  else if (e && e.b < 4) { e.b++; e.due = t + [1, 3, 7, 21, 999][e.b]; e.at = now; if (e.b >= last) e.b = 4; }
 }
-export const errorsDue = () => { const t = dayNo(); return Object.keys(N.er).filter(k => N.er[k].b < 4 && N.er[k].due <= t); };
-export const errorsOpen = () => Object.keys(N.er).filter(k => N.er[k].b < 4);
+// Fresh misses first, then the second round, then the third: an old pile must not keep yesterday's mistake waiting.
+const turn = (a, b) => N.er[a].b - N.er[b].b || N.er[b].due - N.er[a].due;
+export const errorsOpen = () => Object.keys(N.er).filter(k => N.er[k].b < 4).sort(turn);
+export const errorsDue = () => { const t = dayNo(); return errorsOpen().filter(k => N.er[k].due <= t); };
+// With many waiting, two right answers settle a question instead of three, and a day takes more of them.
+export const crowded = () => errorsDue().length > 16;
+export const errorsDay = () => Math.min(errorsDue().length, crowded() && N.min >= 45 ? 12 : 8);
 export function streak() { let n = 0, t = Date.now(); const has = x => { const d = N.days[dayKey(x)]; return d && d[0] + d[3] > 0; }; if (!has(t)) t -= 864e5; while (has(t)) { n++; t -= 864e5; } return n; }

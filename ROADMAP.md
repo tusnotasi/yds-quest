@@ -15,7 +15,7 @@ Sınavda en az 72 doğru. Her iş şu soruyla tartılır: **bu, kaç doğru kaza
 | Kelime / kart | 3.421 kelime; 7 türde 605 kart |
 | Okuma metni | 60 uzun metin |
 | Açılış | 0,56 sn (işlemci 4 kat yavaşlatılmış bilgisayarda), cevap 25-50 ms |
-| Test | 80 otomatik koşu, hepsi geçiyor |
+| Test | 82 otomatik koşu, hepsi geçiyor |
 | Kod | 18 modül, 280 KB; en büyüğü `main.js` 86 KB |
 
 **Güçlü yanlar:** içerik geniş ve açıklamalı, günlük plan kendini kuruyor, internetsiz çalışıyor, hızlı, görünüm tutarlı.
@@ -38,11 +38,7 @@ Deneme başlarken tahmin saklanıyor (`g`), sonuçta “Tahmin tuttu mu” yazı
 ### 2. Son iki hafta programı
 Şu an yalnız son hafta için ayrı davranış var. 14 gün kala yeni kelimeyi azaltan, denemeleri sınav saatine alan, son üç günü hafifleten bir takvim.
 
-### 3. Paragrafta “Kanıt avı”
-Soruyu cevapla, sonra cevabı veren cümleye dokun; doğru ama kanıtsız cevabı “şans” diye göster. 418 paragraf sorusunun 253’ünde açıklamadaki alıntı metinde tek ya da iki cümleye denk geliyor; yeni içerik gerekmez.
-*Bitti sayılır:* bir metin turu, sonuçta “kanıtı bulma” oranı, av sırasında sözlük açılmaz.
-
-### 4. Daha hafif güncelleme
+### 3. Daha hafif güncelleme
 Her yeni sürüm telefona 1,7 MB'ı baştan indiriyor. Değişmeyen dosyalar önceki önbellekten alınsın.
 *Bitti sayılır:* yalnız kod değişince indirilen en çok 0,4 MB; yarıda kesilen güncelleme eskiyi bozmaz.
 
@@ -76,6 +72,7 @@ Neye soru yazılacağını sınavdaki ağırlık belirler (`node tools/units.mjs
 - **Temel:** ayrı dosyalara bölünmüş yeni uygulama, şifreli ve internetsiz telefon sürümü, aktarım kodu, yedek, iki cihazı birleştirme.
 - **İçerik:** 10 tam deneme, 60 uzun metin, on bölümde sınav uzunluğunda sorular, zor sorular, 41 bağlaçlı cümle tamamlama, 34 zor akışı bozan, diyalog ve paragraf tamamlama, az sorulu gramer konuları, sözlük boşlukları.
 - **Zayıflık haritası (27.12):** sınav 42 noktaya bölündü, her noktanın ağırlığı gerçek sınavlardan ölçüldü. Kutulu harita, dört ana beceri, nokta ayrıntısı, “Tam bana göre 10 soru”, tur sonunda önce/sonra, günlük plana bağlantı. Zayıf yeri önceden bilinen yapay öğrencide 30 gün, 24 ayrı şansla benzetildi: üç ölçütün her biri yalnız bir kez saptı; hiçbir bölüm unutulmadı.
+- **Kanıt avı (27.12):** paragraf sorusunu cevapla, cevabı veren cümleye dokun; dört sonuç (sağlam, kanıtsız doğru, yanlış okuma, ikisi de değil). Açıklamadaki alıntıdan kanıt bulunan 60 kadar metin; denemeye ayrılanlar girmez. Kayıtta `kv`; cevaplar tahmine sayılır. Sonraki adım: kanıtı olmayan 165 soruya (çoğu ana fikir dışı) alıntı eklemek.
 - **Logo “Zirve” (27.12):** kullanıcı dört seçenekten seçti (zirvede bayrak). Simge adları `zirve-*`; logo yine değişirse ad da değişmeli, yoksa telefon eskisini gösterebilir. Geçiş adımları `logo` ayarıyla (`'3'`) yeniden önerilir.
 - **Bağlaç tablosu (27.12):** 61 bağlaç, ilişkiye ve yapıya göre tablo, her birine 3 cümle. İki adımlı tur (ilişki, sonra bağlaç); yanlışın ilişkide mi yapıda mı olduğu sayılır. Kaçan bağlaç sorusundan karta geçiş, haritadan bağlantı, başlayan için planda tekrar. Kayıtta `cn`.
 - **Kendini ayarlayan zorluk (27.12):** “Karışık” yerine “Bana göre”. Son cevaplara bakıp kolay, orta ve zoru yaklaşık 10'da 7 doğru gelecek gibi karıştırır, kolaydan zora sıralar; uzun soruları sınava kadar paylaştırır; bir ay önce görülmüş uzun zor sorular geri gelir. Tur sonunda düzey değiştiyse söyler. 13 haftalık benzetim (`zorluk.mjs`): güçlü öğrencide zor soru payı %50'den %68'e, son üç haftada yeni uzun soru %20'den %37'ye çıktı.
@@ -84,7 +81,7 @@ Neye soru yazılacağını sınavdaki ağırlık belirler (`node tools/units.mjs
 - **Öğrenme:** aralıklı tekrar (kelime, kart, yanlış, defter), günlük plan ve süreye göre ayarı, zorluk ve sayı seçimi, yanlışın nedenine anında çözüm, okuma hızı, Cümlenin iskeleti, Başka sözle, defterden test, sınav günü dakika planı, haftalık özet.
 - **Ölçme:** hata paylı puan tahmini (yalnız ilk karşılaşmalar), puan çizgisi, soru tipi ve tuzak istatistiği.
 - **Görünüm:** bölüm renkleri ve çizimleri, altı renk ve altı desen, kart rafı, büyüyen kutular, rozetler, logo, açık ve koyu tema.
-- **Sağlamlık:** 80 test koşusu, her ekranı ölçen karşıtlık taraması, anahtar koruması, gizlilik denetimli yayın betiği, yalnız herkese açık depodan derleme.
+- **Sağlamlık:** 82 test koşusu, her ekranı ölçen karşıtlık taraması, anahtar koruması, gizlilik denetimli yayın betiği, yalnız herkese açık depodan derleme.
 
 ## Vazgeçildi ya da denendi
 

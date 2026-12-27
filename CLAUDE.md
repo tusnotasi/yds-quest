@@ -94,6 +94,7 @@ Testler `site/` çıktısını dener: **önce derle.** Tek test 58 saniyede bite
 | `spots.js` / `map.js` | sınavın 42 noktası, ağırlıkları, kişiye göre soru seçimi, günün bölümleri (`daySections`) / harita sayfası |
 | `main.js` | sayfalar ve yönlendirme (`route`, `shell`, `hd`), günlük plan (`plan`), ayarlar |
 | `quiz.js` / `exam.js` | alıştırma turu, okuma sayfası, açıklamalar / 80 soruluk deneme |
+| `kanit.js` | Kanıt avı: paragrafta cevabı veren cümleyi bulma (kanıt, açıklamadaki tırnaklı alıntıdan) |
 | `baglac.js` | bağlaç tablosu, iki adımlı tur, kart penceresi (içerik `tools/baglac.txt`) |
 | `words.js` / `drill.js` / `game.js` | kelime tekrarı / yedi kart türü ve defter testi / eşleştirme |
 | `notes.js`, `weekly.js`, `medal.js`, `books.js`, `ask.js` | defter, haftalık özet, rozetler, kitaplık, sözlük penceresi |
@@ -111,6 +112,7 @@ Düğmeler `data-a="ad|değer"` ile çalışır, karşılığı `act.ad`. Bölü
 - Bankadan kurulan denemeler `tools/papers.json` içindedir ve **değişmez**; oradaki soruyu silme ya da emekli etme. Ayrılan soruda `m` (deneme numarası) vardır; soru seçen her yeni kod `held()` süzgecini kullanmalı, yoksa deneme sorusu çalışmada görünür.
 - “Zor”, gerçek sınavın düzeyidir. Tahmine ya da zorluk seçimine dokunursan `zorluk.mjs`, `estsim.mjs` ve `plan.mjs` benzetimlerini önce ve sonra karşılaştır.
 - `tools/baglac.txt` içine cümle eklerken her cümleyi sunulabilecek **bütün** yanlışlarla oku; uyabileceği bağlacı `!` satırına, güvenli tuzağı `+` satırına yaz.
+- Paragraf açıklamasında metinden tırnak içinde birebir alıntı ver (bir ya da iki cümleyi gösterecek kadar): Kanıt avı ve “Metinde göster” bunu kullanır.
 - Açıklamada “ikinci şık, son şık” yazma: şıklar karışır. Şıkkı sözüyle an (`build-bank.js` durdurur).
 - Zorluk sınırları `tools/cuts.json` içinde sabittir; yeni soru eskilerin düzeyini kaydırmaz.
 

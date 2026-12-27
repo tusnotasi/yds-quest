@@ -12,6 +12,7 @@ const blank = () => ({
   er: {},        // wrong answers: question id -> {b: step, due, r: reason, at}
   ex: {},        // mock exams: exam id -> attempt
   notes: [], gone: {}, flags: {}, rec: {}, minis: [], dk: {}, tz: {},
+  kv: {},        // evidence hunt: question id -> [answered right, found the sentence, at]
   cn: {},        // connectors: id -> [step, due day, at, missed the relation, missed the structure, times seen]
   days: {},      // "YYYY-MM-DD" -> [answers, correct, seconds, words]
   look: '',      // colour and pattern
@@ -63,7 +64,7 @@ export function merge(a, b) {
   o.due = { ...old.due, ...neu.due }; o.box = { ...old.box, ...neu.box };
   for (const k in old.due) if ((old.due[k] || 0) > (neu.due[k] || 0)) { o.due[k] = old.due[k]; o.box[k] = old.box[k]; }
   o.kn = { ...old.kn, ...neu.kn }; o.star = { ...old.star, ...neu.star }; o.lx = { ...old.lx, ...neu.lx }; o.lrn = { ...old.lrn, ...neu.lrn }; { const m = {}; for (const x of [...(old.rs || []), ...(neu.rs || [])]) m[x[0]] = x; o.rs = Object.values(m).sort((x, y) => x[0] - y[0]).slice(-60); } o.gone = { ...old.gone, ...neu.gone }; o.flags = { ...old.flags, ...neu.flags };
-  o.tz = { ...old.tz, ...neu.tz }; o.cn = { ...old.cn }; for (const k in neu.cn || {}) if (!o.cn[k] || o.cn[k][2] <= neu.cn[k][2]) o.cn[k] = neu.cn[k]; o.dk = { ...old.dk }; for (const k in neu.dk || {}) if (!o.dk[k] || o.dk[k][2] <= neu.dk[k][2]) o.dk[k] = neu.dk[k];
+  o.tz = { ...old.tz, ...neu.tz }; o.kv = { ...old.kv }; for (const k in neu.kv || {}) if (!o.kv[k] || o.kv[k][2] <= neu.kv[k][2]) o.kv[k] = neu.kv[k]; o.cn = { ...old.cn }; for (const k in neu.cn || {}) if (!o.cn[k] || o.cn[k][2] <= neu.cn[k][2]) o.cn[k] = neu.cn[k]; o.dk = { ...old.dk }; for (const k in neu.dk || {}) if (!o.dk[k] || o.dk[k][2] <= neu.dk[k][2]) o.dk[k] = neu.dk[k];
   { const m = {}; for (const x of [...(old.minis || []), ...(neu.minis || [])]) m[x.at] = x; o.minis = Object.values(m).sort((x, y) => x.at - y.at).slice(-60); }
   { const x = (old.rec || {}).m, y = (neu.rec || {}).m; if (x || y) o.rec = { m: !x ? y : !y ? x : [Math.max(x[0], y[0]), Math.max(x[1], y[1]), x[0] > y[0] ? x[2] : y[2]] }; }
   for (const f of ['er', 'ex', 'own']) { o[f] = { ...old[f], ...neu[f] }; for (const k in old[f]) if (neu[f] && neu[f][k] && (old[f][k].at || 0) > (neu[f][k].at || 0)) o[f][k] = old[f][k]; }

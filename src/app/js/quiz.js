@@ -22,7 +22,7 @@ export const running = () => !!R;
 
 const markBlank = (t, n) => { let h = esc(t); h = h.replace(/\[\[____\]\]/g, '<mark class="gap now">&nbsp;</mark>'); h = h.replace(/\((\d\d)\)\s*____/g, (m, k) => `<mark class="gap${+k === n ? ' now' : ''}">${k}</mark>`); return h.replace(/____/g, '<mark class="gap">&nbsp;</mark>'); };
 // "The underlined word ‘x’": the scan lost the underline, so find the word again.
-const under = (h, q) => { const m = q.sec === 'rea' && q.s.match(/(?:underlined|word|phrase|expression)[^‘'“"]{0,24}[‘'“"]([A-Za-z -]{3,40})[’'”"]/i); return m ? h.replace(new RegExp('\\b' + m[1].trim() + '\\b', 'i'), '<u>$&</u>') : h; };
+export const under = (h, q) => { const m = q.sec === 'rea' && q.s.match(/(?:underlined|word|phrase|expression)[^‘'“"]{0,24}[‘'“"]([A-Za-z -]{3,40})[’'”"]/i); return m ? h.replace(new RegExp('\\b' + m[1].trim() + '\\b', 'i'), '<u>$&</u>') : h; };
 // Under a wrong option: the written reason if there is one, otherwise the trap it sets.
 export const noteFor = (q, j) => { const t = j === q.a ? '' : (q.whyNot && q.whyNot[j]) || (q.trap && TRAP[q.trap[j]]) || ''; return t ? `<em lang="tr">${esc(t)}</em>` : ''; };
 export const markTrap = (q, i) => { if (i >= 0 && i !== q.a && q.trap && TRAP[q.trap[i]]) N.tz[q.id] = q.trap[i]; };

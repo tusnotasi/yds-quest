@@ -336,3 +336,6 @@ body.wkly{background:var(--deep)}.stry{position:relative;isolation:isolate;overf
 .fw{width:100%;margin:12px 0 0}.fw+.row{margin-top:10px}.fw+.row>*{flex:1}
 /* the estimate against the result */
 .vs{padding:22px 16px 14px}.vsl{position:relative;height:10px;border-radius:5px;background:var(--trk);margin:4px 8px 0}.vsl i{position:absolute;top:0;bottom:0;border-radius:5px;background:color-mix(in oklab,var(--rose) 32%,var(--card))}.vsl u,.vsl b{position:absolute;top:50%;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;background:var(--card);box-shadow:inset 0 0 0 3px var(--rose)}.vsl b{background:var(--rose);box-shadow:0 0 0 3px var(--card)}.vs .lg{margin:18px 0 0}.vs .lg .z{border-color:var(--rose);border-width:2.5px}.vs .lg .f{background:var(--rose);border-color:var(--rose)}.vs .dim{margin:8px 0 0}
+/* fitted difficulty */
+.set .lvn{font-weight:400;font-size:.93rem;line-height:1.45;margin:-6px 2px 0}.lvn b,.sbn b{font-weight:700;color:var(--ink)}.lvu{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:18px;box-shadow:var(--sh);padding:14px 16px;margin:0 0 14px;line-height:1.4}.lvu .ic{width:22px;height:22px;flex:none;color:var(--dim)}.lvu.up .ic{color:var(--ok)}
+.tmt.n>span{padding:7px 6px}

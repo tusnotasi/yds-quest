@@ -108,7 +108,27 @@ export async function getQ(id) {
 
 export const lastSeen = () => { const m = {}; for (const e of N.ev) m[e[3]] = e[0]; return m; };
 export const LEVEL = ['Karışık', 'Kolay', 'Orta', 'Zor'];
-export async function draw(sec, n, src = 'mix', lvl = 0) {
+// ---- how hard the next round should be for this person. Rated on the same scale, the questions of real papers are almost all hard (reading: two in three), so hard is where everybody has to arrive; easier ones are the way there.
+// How often each level goes right: first meetings only, the latest count most. Every answer says something about all levels (nine easy ones right promise something for the hard ones too), and the answers at a level say a little more about that level.
+const GAP = [.8, .4, 0], odds = p => Math.log(p / (1 - p)); export const chance = x => 1 / (1 + Math.exp(-x));
+export function levels(sec, until) {
+  const e = firsts(until ? N.ev.filter(x => x[0] <= until) : N.ev).filter(x => x[1] === sec), obs = [[estimate(until).secs[sec].p, 3, 0]], r = [0, 0, 0], w = [0, 0, 0], raw = [0, 0]; let i = 0;
+  for (let j = e.length - 1; j >= 0 && i < 40; j--) { const x = e[j], d = isExamId(x[3]) ? 3 : x[6] || (BANK && BANK.by.get(x[3]) || {}).d; if (!d) continue; const k = .5 ** (i++ / 10); obs.push([x[2], k, GAP[d - 1]]); r[d - 1] += x[2] * k; w[d - 1] += k; if (d === 3 && raw[1] < 20) { raw[0] += x[2]; raw[1]++; } }
+  const t = fitOdds(obs, .78), p = GAP.map((g, d) => (r[d] + 10 * chance(t + g)) / (w[d] + 10)); p[1] = Math.max(p[1], p[2]); p[0] = Math.max(p[0], p[1]); return { p, raw };
+}
+// The one number that explains the answers best; each comes as [right or share right, weight, how much easier than a question of the exam].
+export function fitOdds(obs, start) { let x = odds(start); for (let i = 0; i < 6; i++) { let g = 0, q = 0; for (const [y, k, z] of obs) { const m = chance(x + z); g += k * (y - m); q += k * m * (1 - m); } x += Math.max(-1, Math.min(1, g / q)); } return x; }
+// The hardest mixture that still goes about seven in ten right: [easy, medium, hard] out of n.
+const MIX = [[0, 0, 1], [0, .2, .8], [0, .4, .6], [.1, .4, .5], [.2, .4, .4], [.3, .4, .3], [.5, .3, .2]];
+export function mixOf(sec, n, until) {
+  const { p } = levels(sec, until), m = MIX.find(x => x[0] * p[0] + x[1] * p[1] + x[2] * p[2] >= .69) || MIX[MIX.length - 1], h = Math.max(1, Math.round(n * m[2])), e = Math.min(n - h, Math.round(n * m[0])); return [e, n - h - e, h];
+}
+// Questions as long as those of the exam are few: they are shared out so that unseen ones are left until the day of the exam. At least one in five is long.
+function longShare(sec, left) {
+  const days = N.exam ? Math.max(7, (new Date(N.exam + 'T12:00') - Date.now()) / 864e5) : 60, two = Date.now() - 14 * 864e5, per = Math.min(6, Math.max(1.2, N.ev.filter(e => e[1] === sec && e[0] > two).length / 14)); return Math.min(1, Math.max(.2, left / (days * per)));
+}
+// plain: as near to the real paper as possible, for measuring; otherwise a round without a chosen level is fitted to the person
+export async function draw(sec, n, src = 'mix', lvl = 0, plain) {
   if (lvl) src = 'bank'; // only the practice questions are rated
   const seen = lastSeen(), score = id => (seen[id] || 0) / 1e13 + Math.random() * 1e-6 + (seen[id] ? 1 : 0), s = S[sec], out = [];
   let real = [];
@@ -134,15 +154,29 @@ export async function draw(sec, n, src = 'mix', lvl = 0) {
   const taken = id => id[0] === 'd' && N.ex['m' + id[1]], /* questions of an early mock that was really taken */ wait = held();
   const all = BANK.items.filter(b => b.c === sec && !b.ret && !N.flags[b.id] && !taken(b.id) && !wait(b) && (!lvl || b.d === lvl)), ord = new Map(all.map((b, i) => [b.id, i])); all.forEach(b => vals.set(b.id, val0(b)));
   const bs = all.slice().sort((a, b) => val(a) - val(b));
-  const rest = n - out.length; if (grouped) { const by = {}; bs.forEach(b => (by[b.p] = by[b.p] || []).push(b)); const avg = g => g.reduce((t, b) => t + val(b), 0) / g.length;
-    const l = Object.values(by).map(g => [g, avg(g) + (rest % 5 === 0 && g.length !== 5 ? .12 : 0)]).sort((a, b) => a[1] - b[1]).map(x => x[0]); let c = 0;
+  const rest = n - out.length, fit = !lvl && !plain, done = l => { l.fit = fit; return l; };
+  if (fit && !grouped) {
+    const [e, m, h] = mixOf(sec, rest), l = [], used = new Set(), fresh = b => !seen[b.id], full = b => b.lv === 3, rested = b => seen[b.id] && Date.now() - seen[b.id] > 28 * 864e5; let long = Math.max(1, Math.round(rest * longShare(sec, bs.filter(b => full(b) && fresh(b)).length)));
+    const take = (k, f) => { for (const b of bs) { if (k < 1) break; if (!used.has(b.id) && f(b) && (!full(b) || !fresh(b) || long-- > 0)) { used.add(b.id); l.push(b); k--; } } return k; };
+    // hard: a new long one, a new short one, one from a month ago that was as long as the exam's (two in five at most), a new one of medium level
+    let k = take(h, b => b.d === 3 && fresh(b) && full(b)); k = take(k, b => b.d === 3 && fresh(b)); const again = Math.min(k, Math.floor(rest * .4)); k += take(again, b => b.d === 3 && full(b) && rested(b)) - again;
+    k = take(k + m, b => b.d === 2 && fresh(b)); k = take(k + e, b => b.d === 1 && fresh(b)); long = 99; k = take(k, b => fresh(b)); take(k, () => true);
+    return done([...out, ...l.sort((a, b) => a.d - b.d).map(b => bankQ(b))]); // it climbs
+  }
+  if (grouped) { const by = {}; bs.forEach(b => (by[b.p] = by[b.p] || []).push(b)); const avg = g => g.reduce((t, b) => t + val(b), 0) / g.length;
+    const cost = fit ? textCost(sec, rest, Object.values(by), seen) : () => 0, l = Object.values(by).map(g => [g, avg(g) + cost(g) + (rest % 5 === 0 && g.length !== 5 ? .12 : 0)]).sort((a, b) => a[1] - b[1]).map(x => x[0]); let c = 0;
     while (l.length && c < rest) {
       const r = rest - c; let at = 0; // for the last one or two questions a text that has just so many, or a short one; never a long text for a single question
       if (c && r < 3) { at = l.findIndex(g => g.length === r); if (at < 0) at = l.findIndex(g => BANK.passages[g[0].p].length < 800); if (at < 0) break; }
       const g = l.splice(at, 1)[0]; g.sort((a, b) => ord.get(a.id) - ord.get(b.id)); const take = !lvl && g.length - r <= 2 || g.length <= r || BANK.passages[g[0].p].length >= 800 && g.length - r <= 1 ? g : g.slice(0, r); out.push(...take.map(bankQ)); c += take.length;
-    } return out; }
+    } return done(out); }
   out.push(...bs.slice(0, rest).map(bankQ));
   return shuffle(out);
+}
+// Texts come whole, so the level of a round is the level of its texts; one text asked for: hard if hard ones are most of what this person should get. Long and short ones take turns when the long ones would run out before the exam.
+function textCost(sec, n, groups, seen) {
+  const m = mixOf(sec, 10), want = m[2] >= 6 ? 3 : 2, free = groups.filter(g => g[0].lv === 3 && !g.some(b => seen[b.id])).length, long = Math.random() < longShare(sec, free * 5);
+  return g => .3 * Math.abs(g[0].d - want) + (long || g[0].lv !== 3 ? 0 : .95) + (!long || g[0].lv === 3 ? 0 : .1);
 }
 // A set in the order of the real paper: vocabulary 1-6 and grammar 7-16, long questions first.
 export const ORDER = { voc: ['n', 'n', 'a', 'd', 'v', 'p'], gra: ['t', 'm', 'f', 'e', 'e', 'b', 'b', 'b', 'i', 'o'] };
@@ -163,7 +197,7 @@ export function topicStats() {
 // The grammar topics that cost most, once there is enough to go on.
 export function weakTopics(n) { return topicStats().map((s, i) => [i, (s[0] + 2) / (s[1] + 3), s[1]]).filter(x => x[2] >= 3 && x[1] < .8).sort((a, b) => a[1] - b[1]).slice(0, n).map(x => x[0]); }
 // A short paper with the same balance as the real one: 20 questions.
-export async function drawMini() { const l = []; for (const [k, n] of [['voc', 2], ['gra', 3], ['clo', 2], ['com', 3], ['tra', 2], ['rea', 4], ['dia', 1], ['res', 1], ['par', 1], ['irr', 1]]) { const q = await draw(k, n); if (k === 'rea' && q.length > n) q.splice(Math.random() * n | 0, 1); l.push(...q.slice(0, n)); } return l; }
+export async function drawMini() { const l = []; for (const [k, n] of [['voc', 2], ['gra', 3], ['clo', 2], ['com', 3], ['tra', 2], ['rea', 4], ['dia', 1], ['res', 1], ['par', 1], ['irr', 1]]) { const q = await draw(k, n, 'mix', 0, true); if (k === 'rea' && q.length > n) q.splice(Math.random() * n | 0, 1); l.push(...q.slice(0, n)); } return l; }
 
 // Only the first meeting with a question says something about the exam: later ones may be remembered.
 // A question that was already on the list of mistakes when it came up first (from the old app) counts as seen.
@@ -174,15 +208,17 @@ export function firsts(ev = N.ev) {
 // ---- estimate: expected correct answers out of 80
 // Practice items have 4 options, the exam has 5, so a lucky guess is worth less there.
 const full = e => isExamId(e[3]) && !/^m\d:/.test(e[3]) || (e[1] === 'rea' ? /^n/ : /^n[jklnopqrstuvwx]/).test(e[3]); // as long as the real thing; shorter practice counts half
+// How much easier than a question of the exam (on the scale of log odds): what is short is easier than what is long, and a question rated easy or medium is easier than a hard one. A right answer there says less, a wrong one more, so choosing easy rounds cannot raise the score. The sizes were chosen with tools/zorluk.mjs and tools/estsim.mjs.
+export const ease = e => { const l = full(e), d = e[6] || (isExamId(e[3]) ? 3 : 2); return isExamId(e[3]) ? l ? 0 : .2 : l ? [.45, .25, 0][d - 1] : [.55, .4, .2][d - 1]; };
 const four = p => { const k = Math.max(0, (p - .25) / .75); return k + (1 - k) * .2; };
 export function estimate(until) {
   const base = (N.last || 65) / 100, secs = {}, all = firsts(until ? N.ev.filter(e => e[0] <= until) : N.ev); let tot = 0, v = 0;
   for (const s of SEC) {
-    const ev = all.filter(e => e[1] === s.k).slice(-50); let a = 0, w = 0, n = ev.length;
-    const ez = e => e[2] - (e[6] === 1 ? .1 : 0); /* an easy question right says less about the exam: choosing easy rounds must not raise the score */ const r = ev.filter(e => full(e)), h = ev.filter(e => !full(e) && (e[5] === 5 || isExamId(e[3]))), b = ev.filter(e => !full(e) && !isExamId(e[3]) && e[5] !== 5); a += r.reduce((t, e) => t + ez(e), 0) + h.reduce((t, e) => t + ez(e), 0) * .5; w += r.length + h.length * .5;
-    if (b.length) { const bw = b.length * .5; a += four(b.reduce((t, e) => t + e[2], 0) / b.length) * bw; w += bw; }
-    const o = N.prior[s.k]; if (o && o[1]) { const ow = Math.min(o[1], 40) * .25; a += four(o[0] / o[1]) * ow; w += ow; n += o[1]; }
-    const p = (a + base * 8) / (w + 8); secs[s.k] = { p, n, real: r.length, exp: p * s.c }; tot += p * s.c; v += s.c * p * (1 - p) + s.c * s.c * p * (1 - p) / (w + 9);
+    const ev = all.filter(e => e[1] === s.k).slice(-50); let w = 0, n = ev.length;
+    const obs = [[base, 5, 0]], add = (l, k) => l.forEach(e => { obs.push([e[2], k, ease(e)]); w += k; }), r = ev.filter(e => full(e)), h = ev.filter(e => !full(e) && (e[5] === 5 || isExamId(e[3]))), b = ev.filter(e => !full(e) && !isExamId(e[3]) && e[5] !== 5); add(r, 1); add(h, .5);
+    if (b.length) { const bw = b.length * .5; obs.push([four(b.reduce((t, e) => t + e[2], 0) / b.length), bw, .3]); w += bw; }
+    const o = N.prior[s.k]; if (o && o[1]) { const ow = Math.min(o[1], 40) * .25; obs.push([four(o[0] / o[1]), ow, .3]); w += ow; n += o[1]; }
+    const p = chance(fitOdds(obs, base)); secs[s.k] = { p, n, real: r.length, exp: p * s.c }; tot += p * s.c; v += s.c * p * (1 - p) + s.c * s.c * p * (1 - p) / (w + 6);
   }
   const need = Math.ceil(N.target * .8); return { secs, net: tot, score: tot * 1.25, sd: Math.sqrt(v) * 1.25, need, known: N.last != null || Object.keys(N.prior).length > 0 || N.ev.length > 19 };
 }

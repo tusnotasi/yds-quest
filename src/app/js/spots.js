@@ -1,7 +1,7 @@
 // The map of weak spots. The paper is cut into 42 spots (a grammar topic, a kind of gap, a kind of reading question ...).
 // Each has the number of questions it brings in a real paper, so what matters is not how weak a spot feels but how many points leak there.
 import { N, dayNo } from './store.js';
-import { S, SEC, BANK, EXAMS, loadBank, firsts, estimate, isExamId, secAt, bankQ, held, lastSeen, planOrder, hasPast } from './data.js';
+import { S, SEC, BANK, EXAMS, loadBank, firsts, estimate, isExamId, secAt, bankQ, held, ease, fitOdds, chance, lastSeen, planOrder, hasPast } from './data.js';
 // id: [name, short name, questions in a paper: the average of the papers since 2019, counted by tools/units.mjs weights]
 export const SPOT = {
   'voc:n': ['Kelime: isim', 'İsim', 2], 'voc:a': ['Kelime: sıfat', 'Sıfat', 1], 'voc:d': ['Kelime: zarf', 'Zarf', 1], 'voc:v': ['Kelime: fiil', 'Fiil', 1], 'voc:p': ['Phrasal verb', 'Phrasal verb', 1],
@@ -22,9 +22,9 @@ export function spots(until) {
   for (const v of firsts(until ? N.ev.filter(x => x[0] <= until) : N.ev)) for (const c of marksOf(v[3])) { const id = v[1] + ':' + c; if (l[id]) l[id].push(v); }
   const why = {}, open = {}; for (const id in N.er) { const s = secOf(id), x = N.er[id]; if (s) for (const c of marksOf(id)) { const k = s + ':' + c; if (x.b < 4) open[k] = (open[k] || 0) + 1; if (x.r) { why[k] = why[k] || {}; why[k][x.r] = (why[k][x.r] || 0) + 1; } } }
   const out = IDS.map(id => {
-    const sec = id.slice(0, 3), v = l[id], n = v.length, ps = e.secs[sec].p; let a = HOLD * ps, w = HOLD; v.forEach((x, i) => { const g = .5 ** ((n - 1 - i) / HALF); a += g * (x[2] - (x[6] === 1 ? .1 : 0)); w += g; });
+    const sec = id.slice(0, 3), v = l[id], n = v.length, ps = e.secs[sec].p, p = chance(fitOdds([[ps, HOLD, 0], ...v.map((x, i) => [x[2], .5 ** ((n - 1 - i) / HALF), ease(x)])], ps)); // as in the estimate: easier questions count for what they are
     const r = Object.entries(why[id] || {}).sort((x, y) => y[1] - x[1])[0];
-    return { id, sec, w: SPOT[id][2], p: Math.max(0, Math.min(1, a / w)), n, ok: v.reduce((t, x) => t + x[2], 0), last: v.slice(-10).map(x => x[2]), days: [...new Set(v.slice(-30).map(x => dayNo(x[0])))].slice(-4), open: open[id] || 0, why: r || null };
+    return { id, sec, w: SPOT[id][2], p, n, ok: v.reduce((t, x) => t + x[2], 0), last: v.slice(-10).map(x => x[2]), days: [...new Set(v.slice(-30).map(x => dayNo(x[0])))].slice(-4), open: open[id] || 0, why: r || null };
   });
   // the spots of a section together leak exactly what the estimate says the section leaks
   for (const s of SEC) { const g = out.filter(x => x.sec === s.k), t = g.reduce((a, x) => a + x.w * (1 - x.p), 0), f = t > 0 ? s.c * (1 - e.secs[s.k].p) / t : 0; g.forEach(x => { x.lose = x.w * (1 - x.p) * f; }); }

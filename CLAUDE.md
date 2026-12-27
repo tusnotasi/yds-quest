@@ -90,7 +90,7 @@ Testler `site/` çıktısını dener: **önce derle.** Tek test 58 saniyede bite
 | Modül | Görevi |
 |---|---|
 | `store.js` | durum, kayıt, IndexedDB yedeği, iki cihazı birleştirme (`merge`), cevap kaydı |
-| `data.js` | bölümler (`SEC`, hedef süreler), soru seçimi (`draw`, `drawTopic`), tahmin (`estimate`), kelime aralıkları (`grade`, `STEP`) |
+| `data.js` | bölümler (`SEC`, hedef süreler), soru seçimi (`draw`, `drawTopic`), kişiye göre zorluk (`levels`, `mixOf`), tahmin (`estimate`, `ease`), kelime aralıkları (`grade`, `STEP`) |
 | `spots.js` / `map.js` | sınavın 42 noktası, ağırlıkları, kişiye göre soru seçimi, günün bölümleri (`daySections`) / harita sayfası |
 | `main.js` | sayfalar ve yönlendirme (`route`, `shell`, `hd`), günlük plan (`plan`), ayarlar |
 | `quiz.js` / `exam.js` | alıştırma turu, okuma sayfası, açıklamalar / 80 soruluk deneme |
@@ -108,6 +108,8 @@ Düğmeler `data-a="ad|değer"` ile çalışır, karşılığı `act.ad`. Bölü
 - `tools/cover2.mjs`: dokunulan her kelimenin sözlükte karşılığı olmalı (`tools/dict-extra.txt`).
 - Her sorunun ne sorduğu `u` alanındadır; `tools/units.mjs` derlemede kendiliğinden yazar. Yeni konu seçerken önce `node tools/units.mjs weights` ile sınavdaki ağırlığa bak.
 - Bankadan kurulan denemeler `tools/papers.json` içindedir ve **değişmez**; oradaki soruyu silme ya da emekli etme. Ayrılan soruda `m` (deneme numarası) vardır; soru seçen her yeni kod `held()` süzgecini kullanmalı, yoksa deneme sorusu çalışmada görünür.
+- “Zor”, gerçek sınavın düzeyidir. Tahmine ya da zorluk seçimine dokunursan `zorluk.mjs`, `estsim.mjs` ve `plan.mjs` benzetimlerini önce ve sonra karşılaştır.
+- Açıklamada “ikinci şık, son şık” yazma: şıklar karışır. Şıkkı sözüyle an (`build-bank.js` durdurur).
 - Zorluk sınırları `tools/cuts.json` içinde sabittir; yeni soru eskilerin düzeyini kaydırmaz.
 
 ## Tasarım ölçütleri

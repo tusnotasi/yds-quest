@@ -16,7 +16,8 @@ export const dateTR = k => new Date(k + 'T12:00:00').toLocaleDateString('tr-TR',
 let tT; export function toast(t) { let d = $('#toast'); d.textContent = t; d.classList.add('on'); clearTimeout(tT); tT = setTimeout(() => d.classList.remove('on'), 2600); }
 let lastFocus = null;
 const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
-export function sheet(html, cls = '') { lastFocus = document.activeElement; const d = $('#sheet'); d.dataset.re = d.hidden ? '' : '1'; d.className = cls; d.innerHTML = `<div class="in" role="dialog" aria-modal="true" tabindex="-1">${html}</div>`; d.hidden = false; const n = $('.in', d); n.focus({ preventScroll: true }); pullDown(n); }
+let upAt = 0; // the second tap of a double tap must not close what the first one opened
+export function sheet(html, cls = '') { lastFocus = document.activeElement; const d = $('#sheet'); d.dataset.re = d.hidden ? '' : '1'; d.className = cls; d.innerHTML = `<div class="in" role="dialog" aria-modal="true" tabindex="-1">${html}</div>`; if (d.hidden) upAt = performance.now(); d.hidden = false; const n = $('.in', d); n.focus({ preventScroll: true }); pullDown(n); }
 // A copy slides away while the sheet itself is already gone, so nothing waits for the motion.
 function ghostSheet(d) { if (calm()) return; const g = d.cloneNode(true); g.id = 'sheetx'; g.inert = true; g.querySelectorAll('[id],[data-a]').forEach(x => { x.removeAttribute('id'); x.removeAttribute('data-a'); }); const o = $('#sheetx'); if (o) o.remove(); document.body.append(g); $('.in', g).scrollTop = $('.in', d).scrollTop; setTimeout(() => g.remove(), 210); }
 // Drag a sheet down by its top to close it.
@@ -28,7 +29,7 @@ function pullDown(n) {
 }
 export function closeSheet() { const d = $('#sheet'); if (d.hidden) return false; ghostSheet(d); d.hidden = true; d.innerHTML = ''; try { lastFocus && lastFocus.focus({ preventScroll: true }); } catch (e) {} return true; }
 export const act = {}; // name -> handler(arg, element)
-document.addEventListener('click', e => { if (e.target.id === 'sheet') return closeSheet(); const low = $('#sheet'); if (!low.hidden && low.className === 'low' && !e.target.closest('#sheet') && !e.target.closest('.en')) closeSheet(); const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; const [n, ...r] = b.dataset.a.split('|'); if (act[n]) { e.preventDefault(); act[n](r.join('|'), b, e); } });
+document.addEventListener('click', e => { if (e.target.id === 'sheet') return performance.now() - upAt > 400 ? closeSheet() : undefined; const low = $('#sheet'); if (!low.hidden && low.className === 'low' && !e.target.closest('#sheet') && !e.target.closest('.en')) closeSheet(); const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; const [n, ...r] = b.dataset.a.split('|'); if (act[n]) { e.preventDefault(); act[n](r.join('|'), b, e); } });
 act.close = closeSheet;
 // On the phone app there is no Claude runtime: content is unlocked with a code and progress stays on the device.
 export const SITE = !!window.YDS_SITE;

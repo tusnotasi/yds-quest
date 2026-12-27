@@ -70,7 +70,7 @@ export const QT = { d: 'Ayrıntı', i: 'Çıkarım ve yazarın görüşü', e: '
 export const qType = s => /closest in meaning|can replace|underlined (word|phrase|verb)|(word|phrase|pronoun) .{0,30}refers? to/i.test(s) ? 'v' : /\bNOT\b|\bEXCEPT\b|\bnot (mentioned|among|one of|true|stated|correct|given|a |an )|\bfalse\b|\bincorrect\b/.test(s) ? 'n' : /main (idea|point|argument|conclusion|aim|purpose|theme|subject|topic)|mainly (about|discuss|concerned)|(primary|main) purpose|passage (is|mainly) (mainly|primarily|about)|best title|title (for|of)/i.test(s) ? 'm' : /why .*mention|mentioned (because|to|as|in order|since)|given (to|in order to) show|used to show|in order to (show|explain|illustrate)|example of|illustrat|why does the (author|writer) use/i.test(s) ? 'e' : /infer|impl(y|ies|ied)|suggest|underst(oo|an)d|conclu|attitude|tone|agree|last (sentence|part|two)|opinion|view of|author.{0,14}(think|believe|regard|find|mean|consider|recommend)|means? that|by saying/i.test(s) ? 'i' : 'd';
 export function readStats() {
   const ty = {}, tz = {}; let n = 0;
-  for (const e of N.ev) { if (e[1] !== 'rea') continue; let k; if (isExamId(e[3])) { const [x, q] = e[3].split(':'), m = EXAMS.find(z => z.id === x); k = m && m.rt && m.rt[q - 43]; } else { const b = BANK && BANK.by.get(e[3]); k = b && qType(b.s); } if (!k || k === '-') continue; n++; const t = ty[k] = ty[k] || [0, 0]; t[0] += e[2]; t[1]++; }
+  for (const e of firsts()) { if (e[1] !== 'rea') continue; let k; if (isExamId(e[3])) { const [x, q] = e[3].split(':'), m = EXAMS.find(z => z.id === x); k = m && m.rt && m.rt[q - 43]; } else { const b = BANK && BANK.by.get(e[3]); k = b && qType(b.s); } if (!k || k === '-') continue; n++; const t = ty[k] = ty[k] || [0, 0]; t[0] += e[2]; t[1]++; }
   let m = 0; for (const id in N.tz) { tz[N.tz[id]] = (tz[N.tz[id]] || 0) + 1; m++; } return { ty, tz, n, m };
 }
 export async function getQ(id) {
@@ -122,7 +122,7 @@ export async function drawTopic(i, n) {
 }
 export function topicStats() {
   if (!BANK) return []; const st = GUIDE.topics.map(() => [0, 0, 0]); BANK.items.forEach(b => (b.g || []).forEach(g => st[g][2]++));
-  const met = new Set(); for (const e of N.ev) { const b = BANK.by.get(e[3]); if (b && b.g) { met.add(b.id); b.g.forEach(g => { st[g][1]++; st[g][0] += e[2]; }); } }
+  const met = new Set(); for (const e of firsts()) { const b = BANK.by.get(e[3]); if (b && b.g) { met.add(b.id); b.g.forEach(g => { st[g][1]++; st[g][0] += e[2]; }); } }
   for (const id in N.er) { const b = BANK.by.get(id); if (b && b.g && !met.has(id)) b.g.forEach(g => { st[g][1]++; }); } return st;
 }
 // The grammar topics that cost most, once there is enough to go on.
@@ -130,12 +130,18 @@ export function weakTopics(n) { return topicStats().map((s, i) => [i, (s[0] + 2)
 // A short paper with the same balance as the real one: 20 questions.
 export async function drawMini() { const l = []; for (const [k, n] of [['voc', 2], ['gra', 3], ['clo', 2], ['com', 3], ['tra', 2], ['rea', 4], ['dia', 1], ['res', 1], ['par', 1], ['irr', 1]]) { const q = await draw(k, n); if (k === 'rea' && q.length > n) q.splice(Math.random() * n | 0, 1); l.push(...q.slice(0, n)); } return l; }
 
+// Only the first meeting with a question says something about the exam: later ones may be remembered.
+// A question that was already on the list of mistakes when it came up first (from the old app) counts as seen.
+export function firsts(ev = N.ev) {
+  const seen = new Set(), wrong = new Set(); for (const e of N.ev) if (!e[2]) wrong.add(e[3]);
+  return ev.filter(e => { if (seen.has(e[3])) return false; seen.add(e[3]); return !(N.er[e[3]] && !wrong.has(e[3])); });
+}
 // ---- estimate: expected correct answers out of 80
 // Practice items have 4 options, the exam has 5, so a lucky guess is worth less there.
 const full = e => isExamId(e[3]) && !/^m\d:/.test(e[3]) || (e[1] === 'rea' ? /^n/ : /^n[jklnopqrs]/).test(e[3]); // as long as the real thing; shorter practice counts half
 const four = p => { const k = Math.max(0, (p - .25) / .75); return k + (1 - k) * .2; };
 export function estimate(until) {
-  const base = (N.last || 65) / 100, secs = {}, all = until ? N.ev.filter(e => e[0] <= until) : N.ev; let tot = 0, v = 0;
+  const base = (N.last || 65) / 100, secs = {}, all = firsts(until ? N.ev.filter(e => e[0] <= until) : N.ev); let tot = 0, v = 0;
   for (const s of SEC) {
     const ev = all.filter(e => e[1] === s.k).slice(-50); let a = 0, w = 0, n = ev.length;
     const r = ev.filter(e => full(e)), h = ev.filter(e => !full(e) && (e[5] === 5 || isExamId(e[3]))), b = ev.filter(e => !full(e) && !isExamId(e[3]) && e[5] !== 5); a += r.reduce((t, e) => t + e[2], 0) + h.reduce((t, e) => t + e[2], 0) * .5; w += r.length + h.length * .5;

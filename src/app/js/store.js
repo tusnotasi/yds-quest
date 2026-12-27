@@ -134,9 +134,9 @@ export async function aiPut(id, t) {
   if (db) try { await db.doc('data/users/' + uid + '/ai-' + id.replace(':', '-')).set({ t }); } catch (e) {}
 }
 
-export function logAnswer(sec, ok, id, secs, opts) {
+export function logAnswer(sec, ok, id, secs, opts, hard) {
   const now = Date.now(); let t0 = now; while (N.ev.length && N.ev[N.ev.length - 1][0] >= t0) t0 = N.ev[N.ev.length - 1][0] + 1;
-  N.ev.push(opts === 5 && !id.includes(':') ? [t0, sec, ok ? 1 : 0, id, Math.round(secs), 5] : [t0, sec, ok ? 1 : 0, id, Math.round(secs)]);
+  N.ev.push(opts === 5 && !id.includes(':') ? [t0, sec, ok ? 1 : 0, id, Math.round(secs), 5] : [t0, sec, ok ? 1 : 0, id, Math.round(secs)]); if (hard && !id.includes(':')) { const e = N.ev[N.ev.length - 1]; if (e.length < 6) e.push(0); e.push(hard); }
   const k = dayKey(), d = N.days[k] = N.days[k] || [0, 0, 0, 0]; d[0]++; if (ok) d[1]++; d[2] += Math.min(400, Math.round(secs));
   const t = dayNo(), e = N.er[id], last = crowded() ? 2 : 3;
   if (!ok) N.er[id] = { b: 0, due: t + 1, r: e && e.r, at: now };

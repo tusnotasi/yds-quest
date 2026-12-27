@@ -1,14 +1,20 @@
 // Vocabulary: spaced repetition with recall first, meaning second.
 import { N, save, dayKey, dayNo } from './store.js';
-import { WORDS, GUIDE, wordsDue, wordsNew, wordDay, grade, learnt, loadExs, EXS, lookup, STEP } from './data.js';
+import { WORDS, GUIDE, wordsDue, wordsNew, wordDay, grade, learnt, loadExs, EXS, lookup, STEP, LEVEL } from './data.js';
 import { $, esc, ic, act, paint as plain, toast, speak, buzz, pref, ring, burst, combo, liftCard, fin, planDone , tone} from './ui.js';
 const paint = (...a) => { plain(...a); document.body.dataset.sec = 'voc'; }; // the colour of these pages
 import { secArt } from './art.js';
 let W = null;
 const exOf = w => w.own ? null : EXS && EXS[w.i];
-export async function review(kind, onDone, key) {
+// A round of one's own: words of the chosen difficulty; those that are due first, then those being learnt, then new ones.
+function pick(n, lvl) {
+  const ok = w => !lvl || w.d === lvl, due = wordsDue().filter(w => !w.own ? ok(w) : !lvl), has = new Set(due.map(w => w.id)), mix = l => l.map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+  const on = mix(WORDS.filter(w => ok(w) && N.box[w.id] != null && N.box[w.id] < 4 && !N.kn[w.id] && !has.has(w.id))), fresh = wordsNew().filter(w => ok(w) && w.p), rest = wordsNew().filter(w => ok(w) && !w.p);
+  return [...due.map(w => ({ w })), ...on.map(w => ({ w, free: 1 })), ...fresh.map(w => ({ w, intro: 1 })), ...rest.map(w => ({ w, intro: 1 }))].slice(0, n);
+}
+export async function review(kind, onDone, key, n, lvl) {
   await loadExs().catch(() => {}); const due = wordsDue(), nw = wordsNew(), wd = wordDay();
-  const q = kind === 'new' ? nw.slice(0, wd.fresh || Math.min(5, N.newPerDay)).map(w => ({ w, intro: 1 })) : kind === 'due' ? due.slice(0, wd.rev).map(w => ({ w })) : [...due.slice(0, wd.rev).map(w => ({ w })), ...nw.slice(0, wd.fresh).map(w => ({ w, intro: 1 }))];
+  const q = kind === 'pick' ? pick(n, lvl) : kind === 'new' ? nw.slice(0, wd.fresh || Math.min(5, N.newPerDay)).map(w => ({ w, intro: 1 })) : kind === 'due' ? due.slice(0, wd.rev).map(w => ({ w })) : [...due.slice(0, wd.rev).map(w => ({ w })), ...nw.slice(0, wd.fresh).map(w => ({ w, intro: 1 }))];
   if (!q.length) return toast('Bugün için kelime kalmadı'); W = { q, i: 0, ok: 0, rev: 0, seen: 0, bad: [], got: [], onDone, key, n: q.length }; draw();
 }
 const hl = (s, w) => { let h = esc(s); const b = w.toLowerCase().replace(/[^a-z ]/g, '').slice(0, Math.max(4, w.length - 2)); return h.replace(new RegExp('\\b(' + b + '[a-z]*)', 'i'), '<b>$1</b>'); };
@@ -43,7 +49,7 @@ const hear = w => { if (pref('oto') === '1') speak(w); };
 function drawTest(c) {
   const w = c.w, x = exOf(w), en = c.t === 'en', gap = '<mark class="gap now">&nbsp;</mark>'; W.lock = false; clearTimeout(W.tm);
   paint(`<header class="bar"><button class="rb" data-a="wexit" aria-label="Çık">${ic('x')}</button><div class="prog one"><i style="width:${W.i / W.q.length * 100}%"></i></div><span class="cnt">${W.i + 1} / ${W.q.length}</span></header>
-<main class="drill wt"><div class="dtop"><p class="src"><b>${c.again ? 'Yeniden' : en ? 'Cümleyi tamamla' : 'Anlamı hangisi?'}</b>${w.p ? `<span>${w.p} sınavda geçti</span>` : ''}</p>${en ? `<p class="dq en${x[0].length > 90 ? ' lg' : ''}" id="wq" lang="en">${esc(x[0]).replace(formRe(w.w), gap)}</p><p class="dm">${esc(brief(w.m))}</p>` : `<h1 lang="en">${esc(w.w)}</h1><button class="say" data-a="say|${esc(w.w)}" aria-label="Dinle">${ic('sound')}</button>${x && x[0] ? `<p class="exs en" lang="en">${hl(x[0], w.w)}</p>` : ''}`}<div id="wm"></div><div id="wl4">${steps(boxOf(w))}<span></span></div></div><div class="dopts bag" id="dopts">${c.o.map((o, i) => `<button data-a="wpick|${i}" lang="${en ? 'en' : 'tr'}">${esc(en ? o.w : brief(o.m))}</button>`).join('')}</div><div id="dgo"><button class="b2 go" data-a="wpick|-1">Bilmiyorum</button></div></main>`, 'run', 'next'); if (!en) hear(w.w);
+<main class="drill wt"><div class="dtop"><p class="src"><b>${c.again ? 'Yeniden' : en ? 'Cümleyi tamamla' : 'Anlamı hangisi?'}</b>${w.p ? `<span>${w.p} sınavda geçti${w.d ? ', ' + LEVEL[w.d].toLocaleLowerCase('tr') : ''}</span>` : ''}</p>${en ? `<p class="dq en${x[0].length > 90 ? ' lg' : ''}" id="wq" lang="en">${esc(x[0]).replace(formRe(w.w), gap)}</p><p class="dm">${esc(brief(w.m))}</p>` : `<h1 lang="en">${esc(w.w)}</h1><button class="say" data-a="say|${esc(w.w)}" aria-label="Dinle">${ic('sound')}</button>${x && x[0] ? `<p class="exs en" lang="en">${hl(x[0], w.w)}</p>` : ''}`}<div id="wm"></div><div id="wl4">${steps(boxOf(w))}<span></span></div></div><div class="dopts bag" id="dopts">${c.o.map((o, i) => `<button data-a="wpick|${i}" lang="${en ? 'en' : 'tr'}">${esc(en ? o.w : brief(o.m))}</button>`).join('')}</div><div id="dgo"><button class="b2 go" data-a="wpick|-1">Bilmiyorum</button></div></main>`, 'run', 'next'); if (!en) hear(w.w);
 }
 act.wpick = i => {
   if (!W || W.lock) return; W.lock = true; const c = W.q[W.i], w = c.w, x = exOf(w), en = c.t === 'en', ok = +i >= 0 && c.o[+i] === w; buzz(ok ? 1 : 2); combo(ok);
@@ -81,7 +87,7 @@ function drag(c, show) {
 const step = () => { W.i++; if (W.i < W.q.length) draw(); else end(); };
 const count = () => { const k = dayKey(), d = N.days[k] = N.days[k] || [0, 0, 0, 0]; d[3]++; W.seen++; save(); };
 act.wopen = () => { buzz(); W.q[W.i].open = 1; draw(); };
-const mark = g => { const c = W.q[W.i]; if (!c.again || g === 0) grade(c.w.id, g); if (!c.again) { count(); W.rev++; if (g) W.ok++; else W.bad.push(c.w); } if (g === 0 && !(c.again > 2)) W.q.splice(Math.min(W.q.length, W.i + 5), 0, { w: c.w, again: (c.again || 0) + 1 }); save(); };
+const mark = g => { const c = W.q[W.i]; if ((!c.again && !(c.free && g)) || g === 0) grade(c.w.id, g); /* before its day, a right answer changes nothing */ if (!c.again) { count(); W.rev++; if (g) W.ok++; else W.bad.push(c.w); } if (g === 0 && !(c.again > 2)) W.q.splice(Math.min(W.q.length, W.i + 5), 0, { w: c.w, again: (c.again || 0) + 1 }); save(); };
 act.wg = g => { g = +g; buzz(g ? 1 : 2); const w = W.q[W.i].w, was = boxOf(w); mark(g); if (was < 4 && boxOf(w) >= 4) { W.got.push(w); tone(3); } const go = liftCard($('.card')); step(); go(g ? 1 : -1); };
 act.wlearn = () => { const c = W.q[W.i]; grade(c.w.id, 0); W.q.splice(Math.min(W.q.length, W.i + 4), 0, { w: c.w, again: 1 }); count(); step(); };
 act.wknow = () => { N.kn[W.q[W.i].w.id] = 1; count(); step(); };

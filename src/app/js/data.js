@@ -62,7 +62,7 @@ export const examQ = (e, n) => {
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0;[a[i], a[j]] = [a[j], a[i]]; } return a; };
 export const bankQ = b => {
   const fixed = b.o.every(x => /^\(?[\dIV]+\)?$/.test(x)), ix = b.o.map((_, i) => i), ord = fixed ? ix.sort((x, y) => b.o[x].localeCompare(b.o[y])) : shuffle(ix);
-  return { id: b.id, sec: b.c, s: b.s, o: ord.map(i => b.o[i]), a: ord.indexOf(0), passage: b.p != null ? BANK.passages[b.p] : '', pk: b.p != null ? 'B' + b.p : '', tr: b.tr != null ? BANK.tr[b.tr] : '', n: b.no, lv: b.lv || 1, why: b.y || '', whyNot: b.n ? ord.map(i => i ? b.n[i - 1] : '') : null, src: 'Alıştırma', g: b.g, trap: b.z ? ord.map(i => i ? b.z[i - 1] : '-').join('') : '' };
+  return { id: b.id, sec: b.c, s: b.s, o: ord.map(i => b.o[i]), a: ord.indexOf(0), passage: b.p != null ? BANK.passages[b.p] : '', pk: b.p != null ? 'B' + b.p : '', tr: b.tr != null ? BANK.tr[b.tr] : '', n: b.no, lv: b.lv || 1, why: b.y || '', whyNot: b.n ? ord.map(i => i ? b.n[i - 1] : '') : null, src: b.d ? LEVEL[b.d] : 'Alıştırma', d: b.d, g: b.g, trap: b.z ? ord.map(i => i ? b.z[i - 1] : '-').join('') : '' };
 };
 // ---- reading: what kind of question it is, and which trap a wrong option sets
 export const TRAP = { Y: 'Metinde yok', T: 'Tersini söylüyor', K: 'Fazla kesin', S: 'Metinde var, cevap değil', A: 'Tanıdık kelime, başka anlam', M: 'Metinde geçiyor, aranan geçmeyen' };
@@ -79,7 +79,9 @@ export async function getQ(id) {
 }
 
 const lastSeen = () => { const m = {}; for (const e of N.ev) m[e[3]] = e[0]; return m; };
-export async function draw(sec, n, src = 'mix') {
+export const LEVEL = ['Karışık', 'Kolay', 'Orta', 'Zor'];
+export async function draw(sec, n, src = 'mix', lvl = 0) {
+  if (lvl) src = 'bank'; // only the practice questions are rated
   const seen = lastSeen(), score = id => (seen[id] || 0) / 1e13 + Math.random() * 1e-6 + (seen[id] ? 1 : 0), s = S[sec], out = [];
   let real = [];
   if (!hasFull()) src = 'bank';
@@ -102,11 +104,15 @@ export async function draw(sec, n, src = 'mix') {
   const weak = sec === 'gra' ? weakTopics(2) : [];
   const val0 = b => score(b.id) - (seen[b.id] ? 0 : (b.lv === 3 ? .9 : b.lv === 2 ? .5 : b.o.length < 5 ? -.2 : 0) + ((b.g || []).some(g => weak.includes(g)) ? .3 : 0)), vals = new Map(), val = b => vals.get(b.id);
   const taken = id => id[0] === 'd' && N.ex['m' + id[1]]; // questions of an early mock that was really taken
-  const all = BANK.items.filter(b => b.c === sec && !b.ret && !N.flags[b.id] && !taken(b.id)), ord = new Map(all.map((b, i) => [b.id, i])); all.forEach(b => vals.set(b.id, val0(b)));
+  const all = BANK.items.filter(b => b.c === sec && !b.ret && !N.flags[b.id] && !taken(b.id) && (!lvl || b.d === lvl)), ord = new Map(all.map((b, i) => [b.id, i])); all.forEach(b => vals.set(b.id, val0(b)));
   const bs = all.slice().sort((a, b) => val(a) - val(b));
   const rest = n - out.length; if (grouped) { const by = {}; bs.forEach(b => (by[b.p] = by[b.p] || []).push(b)); const avg = g => g.reduce((t, b) => t + val(b), 0) / g.length;
-    const l = Object.values(by).map(g => [g, avg(g)]).sort((a, b) => a[1] - b[1]).map(x => x[0]); let c = 0;
-    for (const g of l) { if (c >= rest) break; g.sort((a, b) => ord.get(a.id) - ord.get(b.id)); const take = g.length - (rest - c) <= 2 ? g : g.slice(0, rest - c); out.push(...take.map(bankQ)); c += take.length; } return out; }
+    const l = Object.values(by).map(g => [g, avg(g) + (rest % 5 === 0 && g.length !== 5 ? .12 : 0)]).sort((a, b) => a[1] - b[1]).map(x => x[0]); let c = 0;
+    while (l.length && c < rest) {
+      const r = rest - c; let at = 0; // for the last one or two questions a text that has just so many, or a short one; never a long text for a single question
+      if (c && r < 3) { at = l.findIndex(g => g.length === r); if (at < 0) at = l.findIndex(g => BANK.passages[g[0].p].length < 800); if (at < 0) break; }
+      const g = l.splice(at, 1)[0]; g.sort((a, b) => ord.get(a.id) - ord.get(b.id)); const take = !lvl && g.length - r <= 2 || g.length <= r || BANK.passages[g[0].p].length >= 800 && g.length - r <= 1 ? g : g.slice(0, r); out.push(...take.map(bankQ)); c += take.length;
+    } return out; }
   out.push(...bs.slice(0, rest).map(bankQ));
   return shuffle(out);
 }
@@ -144,7 +150,7 @@ export function estimate(until) {
   const base = (N.last || 65) / 100, secs = {}, all = firsts(until ? N.ev.filter(e => e[0] <= until) : N.ev); let tot = 0, v = 0;
   for (const s of SEC) {
     const ev = all.filter(e => e[1] === s.k).slice(-50); let a = 0, w = 0, n = ev.length;
-    const r = ev.filter(e => full(e)), h = ev.filter(e => !full(e) && (e[5] === 5 || isExamId(e[3]))), b = ev.filter(e => !full(e) && !isExamId(e[3]) && e[5] !== 5); a += r.reduce((t, e) => t + e[2], 0) + h.reduce((t, e) => t + e[2], 0) * .5; w += r.length + h.length * .5;
+    const ez = e => e[2] - (e[6] === 1 ? .1 : 0); /* an easy question right says less about the exam: choosing easy rounds must not raise the score */ const r = ev.filter(e => full(e)), h = ev.filter(e => !full(e) && (e[5] === 5 || isExamId(e[3]))), b = ev.filter(e => !full(e) && !isExamId(e[3]) && e[5] !== 5); a += r.reduce((t, e) => t + ez(e), 0) + h.reduce((t, e) => t + ez(e), 0) * .5; w += r.length + h.length * .5;
     if (b.length) { const bw = b.length * .5; a += four(b.reduce((t, e) => t + e[2], 0) / b.length) * bw; w += bw; }
     const o = N.prior[s.k]; if (o && o[1]) { const ow = Math.min(o[1], 40) * .25; a += four(o[0] / o[1]) * ow; w += ow; n += o[1]; }
     const p = (a + base * 8) / (w + 8); secs[s.k] = { p, n, real: r.length, exp: p * s.c }; tot += p * s.c; v += s.c * p * (1 - p) + s.c * s.c * p * (1 - p) / (w + 9);

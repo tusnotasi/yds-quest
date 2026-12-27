@@ -52,8 +52,12 @@ function draw() {
   const q = R.qs[R.i], wide = q.passage ? ' two' : ''; R.t0 = Date.now(); R.lock = false;
   paint(`<header class="bar"><button class="rb" data-a="qexit" aria-label="Çık">${ic('x')}</button><div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="${R.qs.length}" aria-valuenow="${R.i}">${R.qs.map((_, i) => `<i class="${R.res[i] ? (R.res[i][1] ? 'ok' : 'no') : i === R.i ? 'now' : ''}"></i>`).join('')}</div><span class="cnt">${R.i + 1} / ${R.qs.length}</span></header>
 <main class="quiz${wide}">${q.passage ? `<section class="left">${passageHTML(q)}</section>` : ''}<section class="right"><p class="src"><b>${S[q.sec].n}</b> ${esc(q.src)}${isExamId(q.id) ? ', soru ' + q.n : ''}</p>${stemHTML(q)}<div class="opts${dense(q)}" id="opts">${q.o.map((o, i) => optHTML(q, o, i, '')).join('')}</div><div id="fb" aria-live="polite"></div></section></main>`, 'run', R.i ? 'next' : 'in');
+  if (q.sec === 'clo') R.res.forEach((x, i) => { const b = R.qs[i]; if (b.pk === q.pk && b.n !== q.n) document.querySelectorAll('#app .pass .gap').forEach(g => { if (g.textContent.trim() === String(b.n)) into(g, b.o[b.a], 'old'); }); });
   keepPlace(q); awake(true);
 }
+// The answer goes into the sentence, so that it is read once as a whole. Clauses and whole sentences stay out: they would push the options away.
+const into = (g, t, c = '') => { g.className = 'gap fil ' + c; g.textContent = t; };
+function fillGap(q) { const g = q.sec === 'clo' ? $('#app .pass .gap.now') : null; if (g) return into(g, q.o[q.a]); if (q.sec !== 'voc' && q.sec !== 'gra') return; const l = [...document.querySelectorAll('#app .stem .gap')], p = l.length > 1 ? q.o[q.a].split(/\s*\/\s*/) : [q.o[q.a]]; if (l.length && l.length === p.length) l.forEach((x, i) => into(x, p[i])); }
 export function keepPlace(q) { const p = $('#app .pass'); /* not a closing sheet's copy */ if (!p) { same = ''; tight(); return; } if (same && same.k === q.pk) { p.scrollTop = same.y < 40 ? 0 : same.y; if (same.h) p.style.maxHeight = same.h; } else same = { k: q.pk, y: 0 }; fit(p, q); seeGap(p); p.addEventListener('scroll', () => { same.y = p.scrollTop; }, { passive: true }); grip(p); }
 // In a cloze text the blank being asked about is brought into view.
 // On a phone, give the passage just as much room as leaves all five options on the screen. A height chosen with the grip wins.
@@ -75,7 +79,7 @@ function answer(i) {
   $('#opts').innerHTML = q.o.map((o, j) => optHTML(q, o, j, 'done ' + (j === q.a ? 'ok' : j === i ? 'no' : ''), noteFor(q, j))).join('');
   $('#opts').querySelectorAll('button').forEach(b => { b.disabled = true; });
   document.querySelectorAll('.prog i')[R.i].className = ok ? 'ok' : 'no';
-  const slow = secs > S[q.sec].t * 1.4, ev = evidence(q, $('#app'));
+  fillGap(q); const slow = secs > S[q.sec].t * 1.4, ev = evidence(q, $('#app'));
   $('#fb').innerHTML = `<div class="fb ${ok ? 'ok' : 'no'}"><h3>${ic(ok ? 'check' : 'x')}${ok ? 'Doğru' : 'Doğru cevap ' + 'ABCDE'[q.a]}<small>${mmss(secs)}${slow ? ' (hedef ' + mmss(S[q.sec].t) + ')' : ''}</small></h3>${q.why ? `<p>${md(q.why)}</p>` : ''}${q.official === false ? '<p class="dim">Bu sınavın anahtarı resmî değil, Claude çözümü. Şüphelenirsen açıklama iste.</p>' : ''}${ok ? '' : `<div class="why"><p>Neden kaçtı?</p><div class="chips">${Object.entries(REASON).map(([k, t]) => `<button class="chip" data-a="qwhy|${k}">${t}</button>`).join('')}</div></div>`}<div class="row">${ev ? evBtn : ''}${aiBtn(q, 'qai')}${q.tr ? '<button class="b2" data-a="qtr">Metnin Türkçesi</button>' : ''}<button class="b2" data-a="qnote">Deftere ekle</button><button class="b2" data-a="qflag">Soru hatalı</button></div><div id="aibox" hidden></div></div><button class="b1 go" data-a="qnext">${R.i + 1 < R.qs.length ? 'Sonraki soru' : 'Sonucu gör'}</button>`;
   const f = $('.fb'); if (f.getBoundingClientRect().top > innerHeight - 160) f.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
   $('.go').focus({ preventScroll: true });

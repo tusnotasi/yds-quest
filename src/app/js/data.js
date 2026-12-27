@@ -128,10 +128,10 @@ export async function drawMini() { const l = []; for (const [k, n] of [['voc', 2
 // Practice items have 4 options, the exam has 5, so a lucky guess is worth less there.
 const full = e => isExamId(e[3]) && !/^m\d:/.test(e[3]) || (e[1] === 'rea' ? /^n/ : /^n[jkln]/).test(e[3]); // as long as the real thing; shorter practice counts half
 const four = p => { const k = Math.max(0, (p - .25) / .75); return k + (1 - k) * .2; };
-export function estimate() {
-  const base = (N.last || 65) / 100, secs = {}; let tot = 0, v = 0;
+export function estimate(until) {
+  const base = (N.last || 65) / 100, secs = {}, all = until ? N.ev.filter(e => e[0] <= until) : N.ev; let tot = 0, v = 0;
   for (const s of SEC) {
-    const ev = N.ev.filter(e => e[1] === s.k).slice(-50); let a = 0, w = 0, n = ev.length;
+    const ev = all.filter(e => e[1] === s.k).slice(-50); let a = 0, w = 0, n = ev.length;
     const r = ev.filter(e => full(e)), h = ev.filter(e => !full(e) && (e[5] === 5 || isExamId(e[3]))), b = ev.filter(e => !full(e) && !isExamId(e[3]) && e[5] !== 5); a += r.reduce((t, e) => t + e[2], 0) + h.reduce((t, e) => t + e[2], 0) * .5; w += r.length + h.length * .5;
     if (b.length) { const bw = b.length * .5; a += four(b.reduce((t, e) => t + e[2], 0) / b.length) * bw; w += bw; }
     const o = N.prior[s.k]; if (o && o[1]) { const ow = Math.min(o[1], 40) * .25; a += four(o[0] / o[1]) * ow; w += ow; n += o[1]; }
@@ -139,6 +139,13 @@ export function estimate() {
   }
   const need = Math.ceil(N.target * .8); return { secs, net: tot, score: tot * 1.25, sd: Math.sqrt(v) * 1.25, need, known: N.last != null || Object.keys(N.prior).length > 0 || N.ev.length > 19 };
 }
+// The same estimate at earlier moments, oldest first, at most twelve points. Nothing before the third day of answers.
+export function trend() {
+  if (!N.ev.length) return []; const now = Date.now(), a = N.ev[0][0], days = (now - a) / 864e5, step = Math.max(1, Math.ceil(days / 11)) * 864e5, o = []; if (days < 3) return o;
+  for (let x = now; x > a + 432e5; x -= step) o.unshift([x, estimate(x)]); return o;
+}
+// What a daily number of new words means for the exam date; the last two weeks are kept for review.
+export function wordPace(fresh, left, per) { if (!(left > 0) || !fresh) return null; const room = Math.max(1, left - 14), need = Math.ceil(fresh / room), days = per ? Math.ceil(fresh / per) : 0; return { need, days, ok: per >= need, spare: left - days }; }
 // Where practice pays most: questions still being lost, a little more for sections with thin data.
 export function priorities() { const e = estimate(); return SEC.map(s => { const x = e.secs[s.k]; return { k: s.k, lose: s.c - x.exp, v: (s.c - x.exp) * (x.real < 10 ? 1.25 : 1) }; }).sort((a, b) => b.v - a.v); }
 

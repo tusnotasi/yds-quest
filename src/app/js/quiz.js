@@ -6,6 +6,7 @@ import { secArt } from './art.js';
 import { $, esc, md, ic, act, paint, sheet, closeSheet, mmss, pct, toast, buzz, swipe, awake, ring, burst, combo, fin, planDone, paceText, pref, applyPrefs, calm } from './ui.js';
 import { explain, aiBtn } from './ask.js';
 import { fromText, brief, ofQuestion } from './words.js';
+import { sentenceOf } from './notes.js';
 
 const SHORT = { kel: 'Kelime', gra: 'Kural', oku: 'Anlama', cel: 'Çeldirici', hiz: 'Acele' };
 export const REASON = { kel: 'Kelimeyi bilmiyordum', gra: 'Kuralı bilmiyordum', oku: 'Metni yanlış anladım', cel: 'Çeldiriciye kandım', hiz: 'Acele ettim' };
@@ -133,7 +134,7 @@ function remedy(k) {
 act.rule = i => { const T = GUIDE.topics[+i]; sheet(`<h2>${esc(T.t)}</h2><p class="dim">${esc(T.q)}</p><div class="cues rl">${T.c.map(([a, b]) => `<div class="cu op"><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join('')}</div><div class="pats">${T.f.map(([a, b, c]) => `<div><b lang="en">${esc(a)}</b>${b ? `<span>${esc(b)}</span>` : ''}<p lang="en">${esc(c)}</p></div>`).join('')}</div><div class="row"><button class="b1" data-a="close">Soruya dön</button></div>`, 'big'); };
 act.qai = () => explain(R.qs[R.i], $('#aibox'));
 act.qtr = () => { const b = $('#aibox'); b.hidden = false; b.innerHTML = ''; const d = document.createElement('div'); d.className = 'ai'; d.textContent = R.qs[R.i].tr; b.append(d); };
-export function noteOf(q) { N.notes.unshift({ d: Date.now(), t: q.s.replace(/\[\[____\]\]|____/g, '…').slice(0, 90), x: `${q.s}\nCevap: ${q.o[q.a]}${q.why ? '\n\n' + q.why.replace(/\*\*/g, '') : ''}` }); save(); toast('Deftere eklendi'); }
+export function noteOf(q) { const s = sentenceOf(q); N.notes.unshift({ d: Date.now(), ...(q.o[0] === 'I' ? {} : { o: q.o }), ...(s ? { s } : {}), t: q.s.replace(/\[\[____\]\]|____/g, '…').slice(0, 90), x: `${q.s}\nCevap: ${q.o[q.a]}${q.why ? '\n\n' + q.why.replace(/\*\*/g, '') : ''}` }); save(); toast('Deftere eklendi'); }
 // A question the person thinks is wrong is set aside at once and listed under the notebook.
 export function flagIt(q) { N.flags[q.id] = { s: q.s.replace(/\[\[____\]\]/g, '____').slice(0, 400), o: q.o, a: q.a, d: dayKey() }; delete N.er[q.id]; save(); toast('Ayrıldı, bir daha sorulmayacak'); }
 act.qflag = (x, b) => { flagIt(R.qs[R.i]); b.disabled = true; };

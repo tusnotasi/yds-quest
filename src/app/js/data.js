@@ -122,9 +122,10 @@ export async function drawOrder(sec) {
   await loadBank(); const seen = lastSeen(), used = new Set(), val = b => (seen[b.id] ? 1 + seen[b.id] / 1e13 : 0) - (seen[b.id] ? 0 : b.lv === 3 ? .9 : b.lv === 2 ? .5 : 0) + Math.random() * .3, all = BANK.items.filter(b => b.c === sec && b.k && !b.ret && !N.flags[b.id] && b.o.length === 5 && !(b.id[0] === 'd' && N.ex['m' + b.id[1]])).map(b => [b, val(b)]).sort((x, y) => x[1] - y[1]);
   return ORDER[sec].map(k => { const x = all.find(([b]) => b.k === k && !used.has(b.id)); if (!x) return null; used.add(x[0].id); return bankQ(x[0]); }).filter(Boolean);
 }
+// One grammar topic: what has not been seen comes first, the questions of exam length before the short ones; the round then climbs from easy to hard.
 export async function drawTopic(i, n) {
   await loadBank(); const seen = lastSeen();
-  return BANK.items.filter(b => b.g && b.g.includes(i)).map(b => [b, (seen[b.id] || 0) + Math.random() - (b.lv === 3 ? 1.3 : b.lv === 2 ? 1 : 0)]).sort((a, b) => a[1] - b[1]).slice(0, n).map(x => bankQ(x[0]));
+  return BANK.items.filter(b => b.g && b.g.includes(i)).map(b => [b, (seen[b.id] || 0) + Math.random() - (b.lv === 3 ? 4 : b.lv === 2 ? 1 : 0)]).sort((a, b) => a[1] - b[1]).slice(0, n).map(x => x[0]).sort((a, b) => (a.d || 2) - (b.d || 2)).map(bankQ);
 }
 export function topicStats() {
   if (!BANK) return []; const st = GUIDE.topics.map(() => [0, 0, 0, 0]); /* right, met, questions there are, old mistakes whose right answers were never recorded */ BANK.items.forEach(b => (b.g || []).forEach(g => st[g][2]++));
@@ -144,7 +145,7 @@ export function firsts(ev = N.ev) {
 }
 // ---- estimate: expected correct answers out of 80
 // Practice items have 4 options, the exam has 5, so a lucky guess is worth less there.
-const full = e => isExamId(e[3]) && !/^m\d:/.test(e[3]) || (e[1] === 'rea' ? /^n/ : /^n[jklnopqrstuv]/).test(e[3]); // as long as the real thing; shorter practice counts half
+const full = e => isExamId(e[3]) && !/^m\d:/.test(e[3]) || (e[1] === 'rea' ? /^n/ : /^n[jklnopqrstuvw]/).test(e[3]); // as long as the real thing; shorter practice counts half
 const four = p => { const k = Math.max(0, (p - .25) / .75); return k + (1 - k) * .2; };
 export function estimate(until) {
   const base = (N.last || 65) / 100, secs = {}, all = firsts(until ? N.ev.filter(e => e[0] <= until) : N.ev); let tot = 0, v = 0;

@@ -8,6 +8,7 @@ import { openExam, result, resultText, setHome } from './exam.js';
 import { drill, knownPat, patDue, patTotal } from './drill.js';
 import { review, triage, backlog, wordStats, list, stateOf } from './words.js';
 import { match } from './game.js';
+import { weekly, weekCard, weekOf, weekName } from './weekly.js';
 import { secArt, formArt, homeArt } from './art.js';
 import { medalHTML, medalCheck } from './medal.js';
 import { books, bookQs, today as bookToday, card, wide, KIND } from './books.js';
@@ -124,7 +125,7 @@ function today() {
   const h = N.days[dayKey()] || [0, 0, 0, 0];
   const cta = pend ? ['res', 'Kaldığın yerden devam et', `${pend.title}, ${pend.n} / ${pend.ids.length}`] : nx ? ['plan|' + nx.k, `${done ? 'Sıradaki' : 'Başla'}: ${nx.t}`, `${nx.s}, ${dur(nx.sec)}`] : ['quick', 'Hızlı 5 soru daha', 'Zayıf bölümlerinden, 6 dk'];
   shell(`<header class="hero${all ? ' fin1' : ''}">${homeArt(look()[1])}${all && pref('cel') !== dayKey() ? (pref('cel', dayKey()), burst()) : ''}<div class="ht"><div class="when">${dl == null ? '<button class="lnk" data-a="nav|ayarlar">Sınav tarihini seç</button>' : dl > 0 ? `<span>Sınava ${dl} gün</span>` : dl === 0 ? '<span>Sınav bugün. Başarılar.</span>' : '<button class="lnk" data-a="nav|ayarlar">Yeni sınav tarihi seç</button>'}<button class="rb gear" data-a="nav|ayarlar" aria-label="Ayarlar">${ic('gear')}</button></div><h1>${all ? 'Bugün tamam' : gap > 0 ? `${N.target} için ${gap} doğru daha` : `${N.target} hedefinin üzerindesin`}</h1><button class="cta" data-a="${cta[0]}"><i>${ic('play')}</i><span><b>${esc(cta[1])}</b><small>${esc(cta[2])}</small></span></button></div>${all ? doneHTML(h) : dots(net, e.need)}</header>
-<main class="page">${bkNudge() || logoNudge()}${week()}${all ? tomorrowHTML() : ''}
+<main class="page">${bkNudge() || logoNudge()}${week()}${weekCard(all)}${all ? tomorrowHTML() : ''}
 <section class="cols"><div><div class="ph"><h2>Bugünün planı <small>${done} / ${must.length}</small></h2><button data-a="tms" aria-label="Bugünün süresini değiştir">${ic('clock')}${dur(must.reduce((a, i) => a + i.sec, 0))}</button></div><div class="pp" aria-hidden="true"><i style="width:${done / Math.max(1, must.length) * 100}%"></i></div><ol class="plan">${p.items.map(i => `<li class="${p.done[i.k] ? 'done' : i === nx ? 'nx' : ''}"><button data-a="plan|${i.k}">${p.done[i.k] ? `<i class="pb ok">${ic('check')}</i>` : planBadge(i.k)}<span><b>${i.t}</b><small>${i.s}${i.opt ? ', isteğe bağlı' : ''}</small></span>${p.done[i.k] ? '' : `<em>${dur(i.sec)}</em>`}</button></li>`).join('')}</ol>${pend ? '<p class="dim" style="margin:12px 4px">Yarım kalan seans var. <button class="lnk in" data-a="resx">Sil</button></p>' : ''}<div id="bkt">${bookHTML()}</div></div>
 <div><h2>En çok puan buradan gelir</h2><ul class="gain">${priorities().slice(0, 3).map(x => `<li><button data-a="nav|calis-${x.k}">${badge(x.k)}<span><b>${S[x.k].n}</b><small>${num(x.lose)} soru kaçıyor</small></span><span class="pill" style="flex:none">+${num(x.lose * 1.25)} puan</span></button></li>`).join('')}</ul><div class="box" style="margin-top:12px"><button class="rw" data-a="quick"><span class="ti">${ic('bolt')}</span><span><b>Hızlı 5 soru</b><small>${h[0] || h[3] ? `Bugün ${h[0]} soru${h[0] ? ' (' + pct(h[1] / h[0]) + ' doğru)' : ''}, ${h[3]} kelime` : 'Vaktin azsa zayıf bölümlerinden, 6 dk'}</small></span>${ic('next')}</button>${rw('setb', 'tune', 'Kendi setini kur', 'Bölümü, sayıyı ve zorluğu seç')}${rw('game|bugun', 'swap', 'Eşleştirme oyunu', recText())}</div></div></section></main>`);
 }
@@ -132,6 +133,7 @@ act.how = () => { const e = estimate(); sheet(`<h2>Tahmin nasıl hesaplanıyor?<
 act.mini = () => sheet(`<h2>Mini deneme</h2><p>20 soru, 45 dakika. Bölüm dağılımı gerçek sınavla aynı oranda. Cevaplar sonda açıklanır.</p><div class="row"><button class="b1" data-a="minigo">Süreyi başlat</button><button class="b2" data-a="close">Vazgeç</button></div>`);
 act.minigo = () => { closeSheet(); busy(async () => start('Mini deneme', await drawMini(), () => go('denemeler'), 'mini', 2700)); };
 act.quick = () => busy(async () => { const top = priorities().map(x => x.k).filter(k => k !== 'rea' && k !== 'clo'), l = await Promise.all([[top[0], 2], [top[1], 2], [top[2], 1]].map(([k, n]) => draw(k, n))); start('Hızlı 5 soru', l.flat(), () => go('bugun')); });
+act.wkgo = p => weekly(() => go(p));
 act.res = () => busy(() => resume(() => go('bugun'))); act.resx = () => { dropPending(); go('bugun'); };
 
 // ---- practice
@@ -273,7 +275,7 @@ act.xbegin = id => { closeSheet(); busy(() => openExam(id)); };
 function weekCmp() {
   const sum = (a, b) => { const o = [0, 0, 0, 0]; for (let i = a; i < b; i++) { const d = N.days[dayKey(Date.now() - i * 864e5)]; if (d) d.forEach((v, j) => { o[j] += v; }); } return o; }, t = sum(0, 7), p = sum(7, 14); if (!t[0] && !p[0]) return '';
   const ac = x => x[0] ? pct(x[1] / x[0]) : '-', tile = (n, a, b) => `<div><span>${n}</span><b>${a}</b>${p[0] || p[3] ? `<small>önceki hafta ${b}</small>` : ''}</div>`;
-  return `<section class="kp">${tile('Soru, son 7 gün', t[0], p[0])}${tile('Doğruluk', ac(t), ac(p))}${tile('Kelime', t[3], p[3])}${tile('Çalışma', dur(t[2]), dur(p[2]))}</section>`;
+  const w = weekOf(); return `<section class="kp">${tile('Soru, son 7 gün', t[0], p[0])}${tile('Doğruluk', ac(t), ac(p))}${tile('Kelime', t[3], p[3])}${tile('Çalışma', dur(t[2]), dur(p[2]))}</section>${w.ok ? `<div class="box wkr">${rw('wkgo|gelisim', 'chart', 'Haftanın özeti', weekName(w))}</div>` : ''}`;
 }
 // How the estimate has moved: one line, the target as a dashed line, tap for the value of a day.
 function trendHTML() {

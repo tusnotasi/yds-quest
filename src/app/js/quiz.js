@@ -3,10 +3,11 @@ import { N, save, logAnswer, dayKey, dayNo } from './store.js';
 import { S, getQ, isExamId, TRAP, BANK } from './data.js';
 import { art } from './books.js';
 import { secArt } from './art.js';
-import { $, esc, md, ic, act, paint, sheet, closeSheet, mmss, pct, toast, buzz, swipe, awake, ring, burst, combo, fin, planDone, paceText, pref, applyPrefs } from './ui.js';
+import { $, esc, md, ic, act, paint, sheet, closeSheet, mmss, pct, toast, buzz, swipe, awake, ring, burst, combo, fin, planDone, paceText, pref, applyPrefs, calm } from './ui.js';
 import { explain, aiBtn } from './ask.js';
 import { fromText, brief } from './words.js';
 
+const SHORT = { kel: 'Kelime', gra: 'Kural', oku: 'Anlama', cel: 'Çeldirici', hiz: 'Acele' };
 export const REASON = { kel: 'Kelimeyi bilmiyordum', gra: 'Kuralı bilmiyordum', oku: 'Metni yanlış anladım', cel: 'Çeldiriciye kandım', hiz: 'Acele ettim' };
 const RK = 'yds2:run'; let R = null;
 const keep = () => { try { R ? localStorage.setItem(RK, JSON.stringify({ title: R.title, ids: R.qs.map(q => q.id), i: R.i, res: R.res, done: R.doneKey, at: Date.now(), t: R.timed && { left: R.timed.left, all: R.timed.all, tm: R.timed.tm, a: R.timed.a.map((x, i) => x < 0 ? null : R.qs[i].o[x]) } })) : localStorage.removeItem(RK); } catch (e) {} };
@@ -95,12 +96,21 @@ function answer(i) {
   R.res.push([q.id, ok ? 1 : 0, i, Math.round(secs)]); logAnswer(q.sec, ok, q.id, secs, q.o.length); markTrap(q, i); save(); keep(); buzz(ok ? 1 : 2); combo(ok);
   $('#opts').innerHTML = q.o.map((o, j) => optHTML(q, o, j, 'done ' + (j === q.a ? ok ? 'ok hit' : 'ok' : j === i ? 'no' : ''), noteFor(q, j))).join('');
   $('#opts').querySelectorAll('button').forEach(b => { b.disabled = true; });
+  if (!$('#opts').classList.contains('ro') && q.o.length > 3) { $('#opts').classList.add('fold'); if ([...$('#opts').querySelectorAll('.opt:not(.ok,.no)')].some(b => b.querySelector('em') || b.querySelector('span').scrollWidth > b.querySelector('span').clientWidth)) $('#opts').insertAdjacentHTML('afterend', '<button class="opm" data-a="opall">Diğer şıkları aç</button>'); }
   document.querySelectorAll('.prog i')[R.i].className = ok ? 'ok' : 'no';
   fillGap(q); const slow = secs > S[q.sec].t * 1.4, ev = evidence(q, $('#app'));
-  $('#fb').innerHTML = `<div class="fb ${ok ? 'ok' : 'no'}"><h3>${ic(ok ? 'check' : 'x')}${ok ? 'Doğru' : 'Doğru cevap ' + 'ABCDE'[q.a]}<small>${mmss(secs)}${slow ? ' (hedef ' + mmss(S[q.sec].t) + ')' : ''}</small></h3>${q.why ? `<p>${md(q.why)}</p>` : ''}${q.official === false ? '<p class="dim">Bu sınavın anahtarı resmî değil, Claude çözümü. Şüphelenirsen açıklama iste.</p>' : ''}${ok ? '' : `<div class="why"><p>Neden kaçtı?</p><div class="chips">${Object.entries(REASON).map(([k, t]) => `<button class="chip" data-a="qwhy|${k}">${t}</button>`).join('')}</div></div>`}<div class="row">${ev ? evBtn : ''}${aiBtn(q, 'qai')}${q.tr ? '<button class="b2" data-a="qtr">Metnin Türkçesi</button>' : ''}<button class="b2" data-a="qnote">Deftere ekle</button><button class="b2" data-a="qflag">Soru hatalı</button></div><div id="aibox" hidden></div></div><button class="b1 go" data-a="qnext">${R.i + 1 < R.qs.length ? 'Sonraki soru' : 'Sonucu gör'}</button>`;
-  const f = $('.fb'); if (f.getBoundingClientRect().top > innerHeight - 160) f.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+  $('#fb').innerHTML = `<div class="fb ${ok ? 'ok' : 'no'}"><h3>${ic(ok ? 'check' : 'x')}${ok ? 'Doğru' : 'Doğru cevap ' + 'ABCDE'[q.a]}<small>${mmss(secs)}${slow ? ' (hedef ' + mmss(S[q.sec].t) + ')' : ''}</small></h3>${q.why ? `<p>${md(q.why)}</p>` : ''}${q.official === false ? '<p class="dim">Bu sınavın anahtarı resmî değil, Claude çözümü. Şüphelenirsen açıklama iste.</p>' : ''}${ok ? '' : `<div class="why"><p>Neden kaçtı?</p><div class="chips">${Object.entries(REASON).map(([k, t]) => `<button class="chip" data-a="qwhy|${k}" aria-label="${t}">${SHORT[k]}</button>`).join('')}</div></div>`}<div class="row">${ev ? evBtn : ''}${aiBtn(q, 'qai')}${q.tr ? '<button class="b2" data-a="qtr">Metnin Türkçesi</button>' : ''}<button class="b2" data-a="qnote">Deftere ekle</button><button class="b2" data-a="qflag">Soru hatalı</button></div><div id="aibox" hidden></div></div><button class="b1 go" data-a="qnext">${R.i + 1 < R.qs.length ? 'Sonraki soru' : 'Sonucu gör'}</button>`;
+  settle();
   $('.go').focus({ preventScroll: true });
 }
+// Once answered, the options that play no part fold to one line, and the page moves no further than needed: the chosen
+// option, the right one, the explanation and the reasons stand together on one screen.
+function settle() {
+  const go = $('.go'), last = $('.why') || $('.fb p') || $('.fb'), first = $('#opts .opt.ok, #opts .opt.no'), bar = $('.bar').getBoundingClientRect().bottom; if (!last || !first) return;
+  const h = document.documentElement.clientHeight - go.offsetHeight - 26 - (parseFloat(getComputedStyle(go).bottom) || 10), need = last.getBoundingClientRect().bottom - h, most = first.getBoundingClientRect().top - bar - 10, d = Math.min(Math.max(0, need), Math.max(0, most));
+  if (d > 4) scrollBy({ top: d, behavior: calm() ? 'auto' : 'smooth' });
+}
+act.opall = () => { $('#opts').classList.remove('fold'); const b = $('.opm'); if (b) b.remove(); };
 act.pick = i => R && R.timed ? pickTimed(+i) : (window.__exPick && document.body.classList.contains('exam')) ? window.__exPick(+i) : answer(+i);
 act.qwhy = (k, b) => { const id = R.qs[R.i].id; if (N.er[id]) { N.er[id].r = k; save(); } b.parentNode.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === b)); };
 act.qai = () => explain(R.qs[R.i], $('#aibox'));

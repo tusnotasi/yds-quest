@@ -148,5 +148,7 @@ export const errorsOpen = () => Object.keys(N.er).filter(k => N.er[k].b < 4).sor
 export const errorsDue = () => { const t = dayNo(); return errorsOpen().filter(k => N.er[k].due <= t); };
 // With many waiting, two right answers settle a question instead of three, and a day takes more of them.
 export const crowded = () => errorsDue().length > 16;
-export const errorsDay = () => Math.min(errorsDue().length, crowded() && N.min >= 45 ? 12 : 8);
+// Minutes for today: the usual number, unless another one was chosen for this day only.
+export const mins = () => N.tm && N.tm[0] === dayKey() ? N.tm[1] : N.min;
+export const errorsDay = () => { const m = mins(); return Math.min(errorsDue().length, m < 20 ? 3 : m < 30 ? 5 : m < 45 ? 6 : crowded() && m >= 45 ? 12 : 8); };
 export function streak() { let n = 0, t = Date.now(); const has = x => { const d = N.days[dayKey(x)]; return d && d[0] + d[3] > 0; }; if (!has(t)) t -= 864e5; while (has(t)) { n++; t -= 864e5; } return n; }

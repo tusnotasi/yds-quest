@@ -24,21 +24,21 @@ const ff=(n,f,x='')=>`@font-face{font-family:"${n}";src:url(f/${f}.woff2) format
 const css=es.transformSync(ff('Hanken Grotesk','hanken-grotesk-latin')+ff('Hanken Grotesk','hanken-grotesk-latin-ext','unicode-range:'+LE)+ff('Source Serif 4','source-serif-4-latin')+fs.readFileSync(root+'/app/css/app.css','utf8'),{loader:'css',minify:true,target:'safari17.5'}).code;
 for(const f of fs.readdirSync(root+'/site-src/icons'))fs.copyFileSync(root+'/site-src/icons/'+f,out+'/i/'+f);
 const S=[[440,956],[430,932],[402,874],[393,852],[390,844]];
-const splash=S.flatMap(([w,h])=>['light','dark'].map(t=>[w,h,t])).filter(([w,h,t])=>fs.existsSync(`${out}/i/s-${w}x${h}-${t}.png`)).map(([w,h,t])=>`<link rel="apple-touch-startup-image" media="(device-width:${w}px) and (device-height:${h}px) and (-webkit-device-pixel-ratio:3) and (prefers-color-scheme:${t})" href="i/s-${w}x${h}-${t}.png">`).join('\n');
+const splash=S.flatMap(([w,h])=>['light','dark'].map(t=>[w,h,t])).filter(([w,h,t])=>fs.existsSync(`${out}/i/s-${w}x${h}-${t}.png`)).map(([w,h,t])=>`<link rel="apple-touch-startup-image" media="(device-width:${w}px) and (device-height:${h}px) and (-webkit-device-pixel-ratio:3) and (prefers-color-scheme:${t})" href="i/s-${w}x${h}-${t}.png?v=zirve">`).join('\n');
 const html=`<!DOCTYPE html>
 <html lang="tr"><head><meta charset="utf-8"><title>YDS Quest</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="YDS Quest"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#a81e53" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#4d1029" media="(prefers-color-scheme:dark)">
-<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="i/logo-180.png"><link rel="icon" href="i/logo-192.png">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" sizes="180x180" href="i/zirve-180.png"><link rel="icon" href="i/zirve-192.png">
 ${splash}
 <link rel="preload" href="f/hanken-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>${css}</style></head>
 <body class="boot"><div id="app"></div><div id="sheet" hidden></div><div id="toast" role="status"></div>
 <script>window.YDS_SITE=1;${js.replace(/<\/script/g,'<\\/script')}</script></body></html>`;
 fs.writeFileSync(out+'/index.html',html);
-fs.writeFileSync(out+'/manifest.webmanifest',JSON.stringify({name:'YDS Quest',short_name:'YDS Quest',lang:'tr',id:'./',start_url:'./',scope:'./',display:'standalone',orientation:'portrait',background_color:'#a81e53',theme_color:'#a81e53',icons:[{src:'i/logo-192.png',sizes:'192x192',type:'image/png'},{src:'i/logo-512.png',sizes:'512x512',type:'image/png'},{src:'i/logo-512.png',sizes:'512x512',type:'image/png',purpose:'maskable'}]}));
+fs.writeFileSync(out+'/manifest.webmanifest',JSON.stringify({name:'YDS Quest',short_name:'YDS Quest',lang:'tr',id:'./',start_url:'./',scope:'./',display:'standalone',orientation:'portrait',background_color:'#a81e53',theme_color:'#a81e53',icons:[{src:'i/zirve-192.png',sizes:'192x192',type:'image/png'},{src:'i/zirve-512.png',sizes:'512x512',type:'image/png'},{src:'i/zirve-512.png',sizes:'512x512',type:'image/png',purpose:'maskable'}]}));
 fs.writeFileSync(out+'/.nojekyll','');
 const list=walk(out).map(f=>path.relative(out,f)).filter(f=>!/^(index\.html|sw\.js|\.nojekyll|i\/s-)/.test(f));const h=crypto.createHash('sha256');for(const f of ['index.html',...list])h.update(fs.readFileSync(out+'/'+f));
 fs.writeFileSync(out+'/sw.js',fs.readFileSync(root+'/site-src/sw.js','utf8').replace('%V%','yds-'+h.digest('hex').slice(0,10)).replace('%FILES%',JSON.stringify(['./',...list])));

@@ -9,7 +9,7 @@ const DAY = 864e5, noon = t => { const d = new Date(t); d.setHours(12, 0, 0, 0);
 const mon = (t = Date.now()) => noon(noon(t) - (new Date(t).getDay() + 6) % 7 * DAY);
 const back = (t, n) => { const d = new Date(t); d.setDate(d.getDate() + n); return d.getTime(); };
 const dm = t => new Date(t).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' });
-const HINT = { kel: ['Kelime bilmemek', 'Yanlıştan sonra Kelime’ye dokun, bilmediğini + ile ekle.'], gra: ['Kuralı bilmemek', 'Yanlıştan sonra Kural’a dokun, konuyu o an gör.'], oku: ['Metni yanlış anlamak', 'Cevabın dayandığı cümleyi metinde bulmadan işaretleme.'], cel: ['Çeldiriciye kanmak', 'İki şık arasında kalınca yanlış kelimeyi ara.'], hiz: ['Acele etmek', 'İşaretlemeden önce şıkkı bir kez daha oku.'] };
+export const HINT = { kel: ['Kelime bilmemek', 'Yanlıştan sonra Kelime’ye dokun, bilmediğini + ile ekle.'], gra: ['Kuralı bilmemek', 'Yanlıştan sonra Kural’a dokun, konuyu o an gör.'], oku: ['Metni yanlış anlamak', 'Cevabın dayandığı cümleyi metinde bulmadan işaretleme.'], cel: ['Çeldiriciye kanmak', 'İki şık arasında kalınca yanlış kelimeyi ara.'], hiz: ['Acele etmek', 'İşaretlemeden önce şıkkı bir kez daha oku.'] };
 const days = m => Array.from({ length: 7 }, (_, i) => N.days[dayKey(back(m, i))] || [0, 0, 0, 0]), sum = l => l.reduce((a, d) => a.map((v, j) => v + (d[j] || 0)), [0, 0, 0, 0]);
 // On a Sunday the week that is ending, on every other day the one before.
 export function weekOf(now = Date.now()) { const m = mon(now), a = new Date(now).getDay() === 0 ? m : back(m, -7), D = days(a), T = sum(D); return { a, b: back(a, 6), key: dayKey(a), D, T, on: D.filter(d => d[0] + d[3] > 0).length, ok: T[0] + T[3] >= 10 }; }

@@ -14,13 +14,13 @@ Sınavda en az 72 doğru. Her iş şu soruyla tartılır: **bu, kaç doğru kaza
 | Tam deneme | 6 (80'er soru), ayrıca her seferinde değişen mini deneme |
 | Kelime / kart | 3.421 kelime; 7 türde 605 kart |
 | Okuma metni | 60 uzun metin |
-| Açılış | 0,65 sn (işlemci 4 kat yavaşlatılmış bilgisayarda), cevap 25-50 ms |
-| Test | 71 otomatik koşu, hepsi geçiyor |
-| Kod | 16 modül, 255 KB; en büyüğü `main.js` 86 KB |
+| Açılış | 0,56 sn (işlemci 4 kat yavaşlatılmış bilgisayarda), cevap 25-50 ms |
+| Test | 73 otomatik koşu, hepsi geçiyor |
+| Kod | 18 modül, 280 KB; en büyüğü `main.js` 86 KB |
 
 **Güçlü yanlar:** içerik geniş ve açıklamalı, günlük plan kendini kuruyor, internetsiz çalışıyor, hızlı, görünüm tutarlı.
 
-**Zayıf yanlar:** zorluk elle seçiliyor, uygulama kişiye göre ayarlanmıyor; yanlışların nedeni toplanıyor ama tek yerde kullanılmıyor; bütün içeriği yazan ve denetleyen aynı.
+**Zayıf yanlar:** bölüm sayfalarında zorluk elle seçiliyor; harita ilk 40 cevaba kadar boş; bütün içeriği yazan ve denetleyen aynı.
 
 ## Riskler
 
@@ -31,30 +31,30 @@ Sınavda en az 72 doğru. Her iş şu soruyla tartılır: **bu, kaç doğru kaza
 
 ## Sıradaki (öncelik sırasıyla)
 
-### 1. Zayıflık haritası ve “tam bana göre 10 soru”
-Konu, soru tipi, tuzak ve “Neden kaçtı?” bilgisi ayrı sayfalarda duruyor. Hepsini tek haritada birleştir; bir dokunuşla en çok puan kaybettiren yerden, o nedene uygun 10 soru kur. Tur sonunda o noktanın değişimini göster.
-*Bitti sayılır:* bilinen bir hata geçmişinde seçilen 10 sorunun en az 7'si gerçekten o zayıf noktadan gelir; günlük plan da bunu kullanır.
-
-### 2. Kendini ayarlayan zorluk
-“Karışık” seçiliyken bölüm başına son sonuçlara bakıp soruları yaklaşık %70-85 doğru yapılacak düzeyde tut. Kullanıcının elle seçimi her zaman üstün gelir.
+### 1. Kendini ayarlayan zorluk
+“Tam bana göre” turu zorluğu noktanın yüzdesine göre seçiyor (27.12). Aynısı bölüm sayfalarında yok: “Karışık” seçiliyken son sonuçlara bakıp soruları yaklaşık %70-85 doğru yapılacak düzeyde tut. Kullanıcının elle seçimi her zaman üstün gelir.
 *Bitti sayılır:* benzetimde güçlü ve zayıf öğrencide doğruluk 30 soruda bu aralığa girer; tahmini puan kolay soruyla şişmez.
 
-### 3. Bankadan yeni tam denemeler
+### 2. Bankadan yeni tam denemeler
 Sınava kadar 13 hafta, elde 6 deneme var. Görülmemiş, sınav uzunluğundaki sorulardan gerçek dağılımla deneme kur. Bugünkü sınır Cümle tamamlama: 38 soru, 3 deneme. Önce oraya 40 soru.
 *Bitti sayılır:* en az 4 ek deneme; hiçbir soru iki denemede geçmez; başlanmış deneme sonradan değişmez.
 
-### 4. Tahminin doğruluğunu sınama
+### 3. Tahminin doğruluğunu sınama
 Her denemeden önceki tahmini sakla, sonuçla karşılaştır, sapmayı göster ve sonraki tahminleri buna göre düzelt.
 *Bitti sayılır:* deneme sonucunda “tahmin / gerçek” yazar; benzetimde ortalama sapma küçülür.
 
-### 5. Son iki hafta programı
+### 4. Son iki hafta programı
 Şu an yalnız son hafta için ayrı davranış var. 14 gün kala yeni kelimeyi azaltan, denemeleri sınav saatine alan, son üç günü hafifleten bir takvim.
 
-### 6. Daha hafif güncelleme
+### 5. Daha hafif güncelleme
 Her yeni sürüm telefona 1,7 MB'ı baştan indiriyor. Değişmeyen dosyalar önceki önbellekten alınsın.
 *Bitti sayılır:* yalnız kod değişince indirilen en çok 0,4 MB; yarıda kesilen güncelleme eskiyi bozmaz.
 
 ## Sonraki içerik
+
+Neye soru yazılacağını sınavdaki ağırlık belirler (`node tools/units.mjs weights`, 2019 ve sonrası 13 sınav): **bağlaç bilgisi yaklaşık 19 soruya dokunur** (cümle tamamlama 9,7; dilbilgisi 4,9; cloze 3,9). Edat 4, fiil biçimi 5. Devrik yapı, wish, isim cümleciği, özne-fiil uyumu, miktar tek başına neredeyse hiç sorulmuyor; bunlara yeni soru yazma.
+
+- **Önce:** sınav uzunluğunda bağlaçlı cümle tamamlama (zıtlık 11, neden-sonuç 7, koşul 4 soru var) ve bağlaç ağırlıklı cloze.
 
 - Sınav uzunluğunda en az soru: Cümle tamamlama, Çeviri, Yakın anlam (38'er), Akışı bozan ve Diyalog (46'şar).
 - “Zor” düzeyde en az: Akışı bozan 36, Diyalog 41, Paragraf tamamlama 43.
@@ -78,10 +78,11 @@ Her yeni sürüm telefona 1,7 MB'ı baştan indiriyor. Değişmeyen dosyalar ön
 
 - **Temel:** ayrı dosyalara bölünmüş yeni uygulama, şifreli ve internetsiz telefon sürümü, aktarım kodu, yedek, iki cihazı birleştirme.
 - **İçerik:** 6 tam deneme, 60 uzun metin, on bölümde sınav uzunluğunda sorular, zor sorular, az sorulu gramer konuları, sözlük boşlukları.
+- **Zayıflık haritası (27.12):** sınav 42 noktaya bölündü, her noktanın ağırlığı gerçek sınavlardan ölçüldü. Kutulu harita, dört ana beceri, nokta ayrıntısı, “Tam bana göre 10 soru”, tur sonunda önce/sonra, günlük plana bağlantı. Zayıf yeri önceden bilinen 12 yapay öğrencide 30 gün benzetildi: harita doğru yerleri buldu, süre aşılmadı, hiçbir bölüm unutulmadı.
 - **Öğrenme:** aralıklı tekrar (kelime, kart, yanlış, defter), günlük plan ve süreye göre ayarı, zorluk ve sayı seçimi, yanlışın nedenine anında çözüm, okuma hızı, Cümlenin iskeleti, Başka sözle, defterden test, sınav günü dakika planı, haftalık özet.
 - **Ölçme:** hata paylı puan tahmini (yalnız ilk karşılaşmalar), puan çizgisi, soru tipi ve tuzak istatistiği.
 - **Görünüm:** bölüm renkleri ve çizimleri, altı renk ve altı desen, kart rafı, büyüyen kutular, rozetler, logo, açık ve koyu tema.
-- **Sağlamlık:** 71 test koşusu, her ekranı ölçen karşıtlık taraması, anahtar koruması, gizlilik denetimli yayın betiği, yalnız herkese açık depodan derleme.
+- **Sağlamlık:** 73 test koşusu, her ekranı ölçen karşıtlık taraması, anahtar koruması, gizlilik denetimli yayın betiği, yalnız herkese açık depodan derleme.
 
 ## Vazgeçildi ya da denendi
 

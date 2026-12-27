@@ -78,7 +78,7 @@ export async function getQ(id) {
   await loadBank(); const b = BANK.by.get(id); return b ? bankQ(b) : null;
 }
 
-const lastSeen = () => { const m = {}; for (const e of N.ev) m[e[3]] = e[0]; return m; };
+export const lastSeen = () => { const m = {}; for (const e of N.ev) m[e[3]] = e[0]; return m; };
 export const LEVEL = ['Karışık', 'Kolay', 'Orta', 'Zor'];
 export async function draw(sec, n, src = 'mix', lvl = 0) {
   if (lvl) src = 'bank'; // only the practice questions are rated

@@ -91,6 +91,7 @@ Testler `site/` çıktısını dener: **önce derle.** Tek test 58 saniyede bite
 |---|---|
 | `store.js` | durum, kayıt, IndexedDB yedeği, iki cihazı birleştirme (`merge`), cevap kaydı |
 | `data.js` | bölümler (`SEC`, hedef süreler), soru seçimi (`draw`, `drawTopic`), tahmin (`estimate`), kelime aralıkları (`grade`, `STEP`) |
+| `spots.js` / `map.js` | sınavın 42 noktası, ağırlıkları, kişiye göre soru seçimi, günün bölümleri (`daySections`) / harita sayfası |
 | `main.js` | sayfalar ve yönlendirme (`route`, `shell`, `hd`), günlük plan (`plan`), ayarlar |
 | `quiz.js` / `exam.js` | alıştırma turu, okuma sayfası, açıklamalar / 80 soruluk deneme |
 | `words.js` / `drill.js` / `game.js` | kelime tekrarı / yedi kart türü ve defter testi / eşleştirme |
@@ -105,6 +106,7 @@ Düğmeler `data-a="ad|değer"` ile çalışır, karşılığı `act.ad`. Bölü
 - Uzunluk gerçek sınavdaki gibi. Doğru şık en uzun şık olmamalı (şans oranı beşte bir).
 - Yazdıktan sonra `node work/blindpool.js <harf> <bölüm>` ile **anahtarsız çöz**, anahtarla karşılaştır. İkinci bir şık savunulabiliyorsa değiştir.
 - `tools/cover2.mjs`: dokunulan her kelimenin sözlükte karşılığı olmalı (`tools/dict-extra.txt`).
+- Her sorunun ne sorduğu `u` alanındadır; `tools/units.mjs` derlemede kendiliğinden yazar. Yeni konu seçerken önce `node tools/units.mjs weights` ile sınavdaki ağırlığa bak.
 - Zorluk sınırları `tools/cuts.json` içinde sabittir; yeni soru eskilerin düzeyini kaydırmaz.
 
 ## Tasarım ölçütleri

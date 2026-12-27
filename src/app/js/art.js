@@ -16,3 +16,9 @@ const P = {
   irr: () => [-4, 28, 60].map(x => c(x, 72, 13, M)).join('') + c(100, 34, 17, 1) + [140, 172, 204].map(x => c(x, 72, 13, M)).join('') + '<circle cx="100" cy="72" r="13" fill="none" stroke="#fff" stroke-width="3" opacity=".5"/>', // one out of line
 };
 export const secArt = (k, cls = '') => P[k] ? `<svg class="sa ${cls}" viewBox="0 0 200 120" preserveAspectRatio="xMidYMid slice" fill="#fff" aria-hidden="true">${P[k]()}</svg>` : '';
+// A filled-in answer form for a mock: its own pattern before, the share of right answers after.
+export function formArt(id, share = null) {
+  let h = 7; for (const x of id) h = h * 31 + x.charCodeAt(0) | 0; const r = () => { h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; }, rows = Array.from({ length: 12 }, () => r() * 5 | 0);
+  let s = ''; for (let i = 0; i < 60; i++) { const x = i % 10, y = i / 10 | 0, on = share == null ? rows[y + (x > 4 ? 6 : 0)] === x % 5 : i < share * 60; s += c(x * 20 + (x > 4 ? 14 : 6), y * 20 + 10, 7, on ? .95 : L); }
+  return `<svg class="sa" viewBox="0 0 200 120" preserveAspectRatio="xMidYMid slice" fill="#fff" aria-hidden="true">${s}</svg>`;
+}

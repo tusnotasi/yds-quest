@@ -33,6 +33,16 @@ function writeLocal() { const s = JSON.stringify(N); try { localStorage.setItem(
 let spareT = 0; const idb = () => new Promise((ok, no) => { const r = indexedDB.open('yds2', 1); r.onupgradeneeded = () => r.result.createObjectStore('s'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
 async function spare(s) { try { const d = await idb(); d.transaction('s', 'readwrite').objectStore('s').put(s, 'n'); } catch (e) {} }
 export async function rescue() { try { const d = await idb(); return await new Promise(ok => { const r = d.transaction('s').objectStore('s').get('n'); r.onsuccess = () => { try { const v = JSON.parse(r.result); if (v && v.v) { N = Object.assign(blank(), v); writeLocal(); return ok(true); } } catch (e) {} ok(false); }; r.onerror = () => ok(false); }); } catch (e) { return false; } }
+// Starting over: everything that was worked on goes, the choices stay. A copy of what was there is kept on the phone, so that it can be brought back.
+const OLD = 'yds2:once', KEEP = ['exam', 'target', 'last', 'min', 'newPerDay', 'look'];
+export const worked = s => !!s && (Object.keys(s.box || {}).length + Object.keys(s.er || {}).length + Object.keys(s.ex || {}).length + (s.ev || []).length + (s.notes || []).length) > 0;
+export const hasOld = () => { try { return !!localStorage.getItem(OLD); } catch (e) { return false; } };
+export function startOver(from = N) {
+  if (worked(from)) localStorage.setItem(OLD, JSON.stringify(from)); // first of all: if the phone has no room for the copy, nothing is erased
+  const o = blank(); for (const k of KEEP) if (from[k] != null) o[k] = from[k]; adopt(o); spare(JSON.stringify(N));
+  for (const k of ['run', 'foc']) try { localStorage.removeItem('yds2:' + k); } catch (e) {}
+}
+export function bringBack() { const s = JSON.parse(localStorage.getItem(OLD)); if (!s) return; adopt(merge(s, N)); localStorage.removeItem(OLD); } // what was done since is kept too
 export function adopt(x) { N = Object.assign(blank(), x); N.at = Date.now(); changed = true; writeLocal(); clearTimeout(pushT); pushT = setTimeout(push, 1500); listeners.forEach(f => f('data')); }
 
 // The clock of a running exam only needs this browser; it reaches the account with the next answer.

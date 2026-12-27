@@ -1,3 +1,4 @@
+import { secArt } from './art.js';
 // Small helpers shared by every screen.
 export const $ = (s, r = document) => r.querySelector(s);
 export const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -44,6 +45,14 @@ let sw; export function buzz(n = 1) { if (pref('buzz') === '0') return; try { if
 let lock; export async function awake(on) { try { if (on && !lock && navigator.wakeLock) { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => { lock = null; }); } else if (!on && lock) { await lock.release(); lock = null; } } catch (e) { lock = null; } }
 // Horizontal swipe that leaves vertical scrolling and text selection alone.
 export function swipe(el, f) { let x, y, t; el.addEventListener('touchstart', e => { const p = e.touches[0]; x = e.touches.length === 1 && p.clientX > 24 && p.clientX < innerWidth - 12 ? p.clientX : null; y = p.clientY; t = Date.now(); }, { passive: true }); el.addEventListener('touchend', e => { if (x == null || String(getSelection())) return; const p = e.changedTouches[0], dx = p.clientX - x, dy = p.clientY - y; if (Math.abs(dx) > 64 && Math.abs(dx) > 2.2 * Math.abs(dy) && Date.now() - t < 600) f(dx < 0 ? 1 : -1); }, { passive: true }); }
+// The strip above a round: the way out, one mark for every card (white: right, orange: missed) and the count.
+export function bar(exit, q, i, k) {
+  const many = q.length > 80; return `<header class="bar">${secArt(k, 'ba')}<button class="rb" data-a="${exit}" aria-label="Çık">${ic('x')}</button><div class="prog${many ? ' one' : q.length > 44 ? ' p3' : q.length > 16 ? ' p2' : ''}" role="progressbar" aria-valuemin="0" aria-valuemax="${q.length}" aria-valuenow="${i}">${many ? `<i style="width:${i / q.length * 100}%"></i>` : q.map((c, j) => `<i class="${c.r === 1 ? 'ok' : c.r === 0 ? 'no' : j === i ? 'now' : ''}"></i>`).join('')}</div><span class="cnt">${i + 1} / ${q.length}</span></header>`;
+}
+// The mark of the card on the screen takes its colour as soon as it is answered.
+export const barMark = (i, ok) => { const b = document.querySelectorAll('.prog:not(.one) i')[i]; if (b) b.className = (ok ? 'ok' : 'no') + ' pop'; };
+// The button that goes on by itself after a right answer shows how long it waits.
+export const goBtn = (a, ok, ms) => `<button class="b1 go${ok ? ' wtgo' : ''}" ${ok ? `style="--t:${ms}ms"` : ''} data-a="${a}"><span>${ok ? 'Sonraki' : 'Anladım'}</span></button>`;
 export const left = { y: 0 }; // where a page of the app was scrolled to when a round took over the screen
 export function paint(html, cls = '', anim = 'in') { if (document.body.classList.contains('home') && !/^home/.test(cls)) left.y = scrollY; const was = $('.prog.one i'), w0 = was && was.style.width; document.body.className = cls; delete document.body.dataset.sec; app.innerHTML = html; const bar = $('.prog.one i'); if (bar && w0 && bar.animate && !calm()) bar.animate([{ width: w0 }, { width: bar.style.width }], { duration: 420, easing: 'cubic-bezier(.2,.8,.25,1)' }); app.querySelectorAll('[data-up]').forEach(countUp); if (cls === 'plain') { hits = 0; const o = $('.cmb'); if (o) o.remove(); } app.dataset.anim = ''; void app.offsetWidth; app.dataset.anim = anim; scrollTo(0, 0); }
 // White status bar text needs the rose strip as soon as the page moves under it.

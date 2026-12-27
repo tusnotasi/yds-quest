@@ -1,6 +1,7 @@
 // A short game with the words already met: match five and five, against the clock.
 import { N, save, dayNo, dayKey } from './store.js';
 import { WORDS } from './data.js';
+import { secArt } from './art.js';
 import { $, esc, ic, act, paint as plain, buzz, tone, soundOn, pref, ring, burst } from './ui.js';
 const paint = (...a) => { plain(...a); document.body.dataset.sec = 'voc'; }; // the colour of these pages
 import { brief, apart, twin } from './words.js';
@@ -20,7 +21,7 @@ const text = (s, i) => { const w = G[s][i]; return w ? esc(s === 'l' ? w.w : bri
 const cell = (s, i) => `<button class="mt ${s}" data-a="mt|${s}|${i}" lang="${s === 'l' ? 'en' : 'tr'}">${text(s, i)}</button>`;
 function draw() {
   const best = (N.rec.m || [0])[0];
-  paint(`<header class="bar"><button class="rb" data-a="mexit" aria-label="Çık">${ic('x')}</button><div class="prog one tm"><i id="mtm" style="width:100%"></i></div><b class="clk" id="mck">${ROUND}</b><button class="rb" data-a="msnd" aria-label="Ses" aria-pressed="${soundOn()}">${ic(soundOn() ? 'sound' : 'mute')}</button></header>
+  paint(`<header class="bar">${secArt('voc', 'ba')}<button class="rb" data-a="mexit" aria-label="Çık">${ic('x')}</button><div class="prog one tm"><i id="mtm" style="width:100%"></i></div><b class="clk" id="mck">${ROUND}</b><button class="rb" data-a="msnd" aria-label="Ses" aria-pressed="${soundOn()}">${ic(soundOn() ? 'sound' : 'mute')}</button></header>
 <main class="mg"><p class="mh"><b id="mn">0</b><span id="ms">${best ? `Rekorun ${best}. ` : ''}İlk dokunuşta süre başlar</span></p><div class="mb2">${[0, 1, 2, 3, 4].map(i => cell('l', i) + cell('r', i)).join('')}</div></main>`, 'run', 'in');
 }
 const at = (s, i) => $(`.mt.${s}[data-a="mt|${s}|${i}"]`);

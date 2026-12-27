@@ -1,7 +1,7 @@
 // Vocabulary: spaced repetition with recall first, meaning second.
 import { N, save, dayKey, dayNo } from './store.js';
 import { WORDS, GUIDE, wordsDue, wordsNew, wordDay, grade, learnt, loadExs, EXS, lookup, STEP, LEVEL } from './data.js';
-import { $, esc, ic, act, paint as plain, toast, speak, buzz, pref, ring, burst, combo, liftCard, fin, planDone , tone} from './ui.js';
+import { $, esc, ic, act, paint as plain, toast, speak, buzz, bar, barMark, goBtn, pref, ring, burst, combo, liftCard, fin, planDone , tone} from './ui.js';
 const paint = (...a) => { plain(...a); document.body.dataset.sec = 'voc'; }; // the colour of these pages
 import { secArt } from './art.js';
 let W = null;
@@ -48,23 +48,23 @@ const inDays = n => n <= 1 ? 'yarın yeniden' : `${n} gün sonra yeniden`;
 const hear = w => { if (pref('oto') === '1') speak(w); };
 function drawTest(c) {
   const w = c.w, x = exOf(w), en = c.t === 'en', gap = '<mark class="gap now">&nbsp;</mark>'; W.lock = false; clearTimeout(W.tm);
-  paint(`<header class="bar"><button class="rb" data-a="wexit" aria-label="Çık">${ic('x')}</button><div class="prog one"><i style="width:${W.i / W.q.length * 100}%"></i></div><span class="cnt">${W.i + 1} / ${W.q.length}</span></header>
-<main class="drill wt"><div class="dtop"><p class="src"><b>${c.again ? 'Yeniden' : en ? 'Cümleyi tamamla' : 'Anlamı hangisi?'}</b>${w.p ? `<span>${w.p} sınavda geçti${w.d ? ', ' + LEVEL[w.d].toLocaleLowerCase('tr') : ''}</span>` : ''}</p>${en ? `<p class="dq en${x[0].length > 90 ? ' lg' : ''}" id="wq" lang="en">${esc(x[0]).replace(formRe(w.w), gap)}</p><p class="dm">${esc(brief(w.m))}</p>` : `<h1 lang="en">${esc(w.w)}</h1><button class="say" data-a="say|${esc(w.w)}" aria-label="Dinle">${ic('sound')}</button>${x && x[0] ? `<p class="exs en" lang="en">${hl(x[0], w.w)}</p>` : ''}`}<div id="wm"></div><div id="wl4">${steps(boxOf(w))}<span></span></div></div><div class="dopts bag" id="dopts">${c.o.map((o, i) => `<button data-a="wpick|${i}" lang="${en ? 'en' : 'tr'}">${esc(en ? o.w : brief(o.m))}</button>`).join('')}</div><div id="dgo"><button class="b2 go" data-a="wpick|-1">Bilmiyorum</button></div></main>`, 'run', 'next'); if (!en) hear(w.w);
+  paint(`${bar('wexit', W.q, W.i, 'voc')}
+<main class="drill wt"><div class="dtop" data-n="${Math.min(2, W.q.length - W.i - 1)}"><p class="src"><b>${c.again ? 'Yeniden' : en ? 'Cümleyi tamamla' : 'Anlamı hangisi?'}</b>${w.p ? `<span>${w.p} sınavda geçti${w.d ? ', ' + LEVEL[w.d].toLocaleLowerCase('tr') : ''}</span>` : ''}</p>${en ? `<p class="dq en${x[0].length > 90 ? ' lg' : ''}" id="wq" lang="en">${esc(x[0]).replace(formRe(w.w), gap)}</p><p class="dm">${esc(brief(w.m))}</p>` : `<h1 lang="en">${esc(w.w)}</h1><button class="say" data-a="say|${esc(w.w)}" aria-label="Dinle">${ic('sound')}</button>${x && x[0] ? `<p class="exs en" lang="en">${hl(x[0], w.w)}</p>` : ''}`}<div id="wm"></div><div id="wl4">${steps(boxOf(w))}<span></span></div></div><div class="dopts bag" id="dopts">${c.o.map((o, i) => `<button data-a="wpick|${i}" lang="${en ? 'en' : 'tr'}">${esc(en ? o.w : brief(o.m))}</button>`).join('')}</div><div id="dgo"><button class="b2 go" data-a="wpick|-1">Bilmiyorum</button></div></main>`, 'run', 'next'); if (!en) hear(w.w);
 }
 act.wpick = i => {
-  if (!W || W.lock) return; W.lock = true; const c = W.q[W.i], w = c.w, x = exOf(w), en = c.t === 'en', ok = +i >= 0 && c.o[+i] === w; buzz(ok ? 1 : 2); combo(ok);
+  if (!W || W.lock) return; W.lock = true; const c = W.q[W.i], w = c.w, x = exOf(w), en = c.t === 'en', ok = +i >= 0 && c.o[+i] === w; buzz(ok ? 1 : 2); combo(ok); c.r = ok ? 1 : 0; barMark(W.i, ok);
   document.querySelectorAll('#dopts button').forEach((b, j) => { b.disabled = true; b.className = c.o[j] === w ? 'ok' : j === +i ? 'no' : ''; if (!ok) b.insertAdjacentHTML('beforeend', ` <small lang="${en ? 'tr' : 'en'}">${esc(en ? brief(c.o[j].m) : c.o[j].w)}</small>`); });
   if (en) $('.dm').remove(); if (en) $('#wq').innerHTML = esc(x[0]).replace(formRe(w.w), '<b class="fill">$1</b>');
   $('#wm').innerHTML = `<p class="wm">${en ? `<b lang="en">${esc(w.w)}</b> ` : ''}${esc(w.m)}</p>${x && x[1] ? `<p class="dim">${esc(x[1])}</p>` : ''}`;
   const was = boxOf(w); mark(ok ? 2 : 0); const b = boxOf(w), got = was < 4 && b >= 4; if (got) W.got.push(w);
   $('#wl4').innerHTML = `${steps(b, was)}<span class="${got ? 'got' : ''}">${got ? 'Öğrenildi! ' : ''}${inDays(dueOf(w))}</span>`; if (en) hear(w.w); if (got) tone(3);
-  if (ok) W.tm = setTimeout(act.wnext, got ? 1900 : 1300); $('.dtop').onclick = e => { if (!e.target.closest('button')) act.wnext(); }; $('#dgo').innerHTML = `<button class="b1 go" data-a="wnext">${ok ? 'Sonraki' : 'Anladım'}</button>`;
+  const ms = got ? 1900 : 1300; if (ok) W.tm = setTimeout(act.wnext, ms); $('.dtop').onclick = e => { if (!e.target.closest('button')) act.wnext(); }; $('#dgo').innerHTML = goBtn('wnext', ok, ms);
 };
 act.wnext = () => { if (!W || !W.lock) return; clearTimeout(W.tm); W.lock = false; step(); };
 function draw() {
   const c = W.q[W.i], w = c.w; if (!c.intro && pref('wmode') !== 'kart' && setTest(c)) return drawTest(c);
   const x = exOf(w), show = c.intro || c.open;
-  paint(`<header class="bar"><button class="rb" data-a="wexit" aria-label="Çık">${ic('x')}</button><div class="prog one"><i style="width:${W.i / W.q.length * 100}%"></i></div><span class="cnt">${W.i + 1} / ${W.q.length}</span></header>
+  paint(`${bar('wexit', W.q, W.i, 'voc')}
 <main class="card"><p class="src"><b>${c.intro ? 'Yeni kelime' : c.again ? 'Yeniden' : 'Tekrar'}</b>${w.p ? ` 19 YDS sınavının ${w.p} tanesinde geçti` : ''}</p><h1 lang="en">${esc(w.w)} <button class="rb" data-a="say|${esc(w.w)}" aria-label="Dinle">${ic('sound')}</button></h1>${x && x[0] ? `<p class="exs" lang="en">${hl(x[0], w.w)}</p>` : ''}${show ? `<div class="mean"><p>${esc(w.m)}</p></div>${x && x[1] ? `<p class="dim">${esc(x[1])}</p>` : ''}${x && x[2] ? `<div class="real"><p lang="en">${hl(x[2], w.w)}</p><small>${esc(x[3])}</small></div>` : ''}` : ''}</main>
 <footer class="wnav">${c.intro ? '<button class="b2" data-a="wknow">Zaten biliyorum</button><button class="b1" data-a="wlearn">Öğrenmeye başla</button>' : show ? '<button class="b2 no" data-a="wg|0">Bilemedim</button><button class="b2" data-a="wg|1">Zorlandım</button><button class="b1" data-a="wg|2">Bildim</button>' : '<button class="b1" data-a="wopen">Anlamı göster</button>'}</footer>`, 'run', c.open ? 'flip' : 'next');
   drag(c, show);
@@ -88,9 +88,9 @@ const step = () => { W.i++; if (W.i < W.q.length) draw(); else end(); };
 const count = () => { const k = dayKey(), d = N.days[k] = N.days[k] || [0, 0, 0, 0]; d[3]++; W.seen++; save(); };
 act.wopen = () => { buzz(); W.q[W.i].open = 1; draw(); };
 const mark = g => { const c = W.q[W.i]; if ((!c.again && !(c.free && g)) || g === 0) grade(c.w.id, g); /* before its day, a right answer changes nothing */ if (!c.again) { count(); W.rev++; if (g) W.ok++; else W.bad.push(c.w); } if (g === 0 && !(c.again > 2)) W.q.splice(Math.min(W.q.length, W.i + 5), 0, { w: c.w, again: (c.again || 0) + 1 }); save(); };
-act.wg = g => { g = +g; buzz(g ? 1 : 2); const w = W.q[W.i].w, was = boxOf(w); mark(g); if (was < 4 && boxOf(w) >= 4) { W.got.push(w); tone(3); } const go = liftCard($('.card')); step(); go(g ? 1 : -1); };
-act.wlearn = () => { const c = W.q[W.i]; grade(c.w.id, 0); W.q.splice(Math.min(W.q.length, W.i + 4), 0, { w: c.w, again: 1 }); count(); step(); };
-act.wknow = () => { N.kn[W.q[W.i].w.id] = 1; count(); step(); };
+act.wg = g => { g = +g; W.q[W.i].r = g ? 1 : 0; buzz(g ? 1 : 2); const w = W.q[W.i].w, was = boxOf(w); mark(g); if (was < 4 && boxOf(w) >= 4) { W.got.push(w); tone(3); } const go = liftCard($('.card')); step(); go(g ? 1 : -1); };
+act.wlearn = () => { const c = W.q[W.i]; c.r = 1; grade(c.w.id, 0); W.q.splice(Math.min(W.q.length, W.i + 4), 0, { w: c.w, again: 1 }); count(); step(); };
+act.wknow = () => { W.q[W.i].r = 1; N.kn[W.q[W.i].w.id] = 1; count(); step(); };
 act.wexit = () => { clearTimeout(W.tm); const d = W.onDone; W = null; d(); };
 function end() {
   const w = W; W = null; if (w.key && N.plan) { N.plan.done[w.key] = 1; save(); } const all = planDone(w.key), p = w.rev ? w.ok / w.rev : 1;

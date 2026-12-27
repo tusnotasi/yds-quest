@@ -65,7 +65,7 @@ act.raa = () => { const i = (SZ.indexOf(pref('size') || '1') + 1) % SZ.length; p
 function draw() {
   if (wantsRead(R.qs[R.i])) return drawRead(R.qs[R.i]);
   const q = R.qs[R.i], wide = q.passage ? ' two' : ''; R.t0 = Date.now(); R.lock = false;
-  paint(`<header class="bar"><button class="rb" data-a="qexit" aria-label="Çık">${ic('x')}</button><div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="${R.qs.length}" aria-valuenow="${R.i}">${R.qs.map((_, i) => `<i class="${R.res[i] ? (R.res[i][1] ? 'ok' : 'no') : i === R.i ? 'now' : ''}"></i>`).join('')}</div><span class="cnt">${R.i + 1} / ${R.qs.length}</span></header>
+  paint(`<header class="bar">${secArt(q.sec, 'ba')}<button class="rb" data-a="qexit" aria-label="Çık">${ic('x')}</button><div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="${R.qs.length}" aria-valuenow="${R.i}">${R.qs.map((_, i) => `<i class="${R.res[i] ? (R.res[i][1] ? 'ok' : 'no') : i === R.i ? 'now' : ''}"></i>`).join('')}</div><span class="cnt">${R.i + 1} / ${R.qs.length}</span></header>
 <main class="quiz${wide}">${q.passage ? `<section class="left">${passageHTML(q)}</section>` : ''}<section class="right"><p class="src"><b>${S[q.sec].n}</b> ${esc(q.src)}${isExamId(q.id) ? ', soru ' + q.n : ''}</p>${stemHTML(q)}<div class="opts${dense(q)}" id="opts">${q.o.map((o, i) => optHTML(q, o, i, '')).join('')}</div><div id="fb" aria-live="polite"></div></section></main>`, 'run', R.i ? 'next' : 'in');
   document.body.dataset.sec = q.sec; if (q.sec === 'clo') R.res.forEach((x, i) => { const b = R.qs[i]; if (b.pk === q.pk && b.n !== q.n) document.querySelectorAll('#app .pass .gap').forEach(g => { if (g.textContent.trim() === String(b.n)) into(g, b.o[b.a], 'old'); }); });
   keepPlace(q); awake(true);

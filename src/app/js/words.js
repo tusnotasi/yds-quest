@@ -1,12 +1,12 @@
 // Vocabulary: spaced repetition with recall first, meaning second.
 import { N, save, dayKey, dayNo } from './store.js';
-import { WORDS, GUIDE, wordsDue, wordsNew, grade, learnt, loadExs, EXS, lookup, STEP } from './data.js';
+import { WORDS, GUIDE, wordsDue, wordsNew, wordDay, grade, learnt, loadExs, EXS, lookup, STEP } from './data.js';
 import { $, esc, ic, act, paint, toast, speak, buzz, pref, ring, burst, combo, liftCard, fin, planDone } from './ui.js';
 let W = null;
 const exOf = w => w.own ? null : EXS && EXS[w.i];
 export async function review(kind, onDone, key) {
-  await loadExs().catch(() => {}); const due = wordsDue(), nw = wordsNew();
-  const q = kind === 'new' ? nw.slice(0, N.newPerDay).map(w => ({ w, intro: 1 })) : kind === 'due' ? due.slice(0, 25).map(w => ({ w })) : [...due.slice(0, 20).map(w => ({ w })), ...nw.slice(0, N.newPerDay).map(w => ({ w, intro: 1 }))];
+  await loadExs().catch(() => {}); const due = wordsDue(), nw = wordsNew(), wd = wordDay();
+  const q = kind === 'new' ? nw.slice(0, wd.fresh || Math.min(5, N.newPerDay)).map(w => ({ w, intro: 1 })) : kind === 'due' ? due.slice(0, 25).map(w => ({ w })) : [...due.slice(0, wd.rev).map(w => ({ w })), ...nw.slice(0, wd.fresh).map(w => ({ w, intro: 1 }))];
   if (!q.length) return toast('Bugün için kelime kalmadı'); W = { q, i: 0, ok: 0, rev: 0, seen: 0, bad: [], onDone, key, n: q.length }; draw();
 }
 const hl = (s, w) => { let h = esc(s); const b = w.toLowerCase().replace(/[^a-z ]/g, '').slice(0, Math.max(4, w.length - 2)); return h.replace(new RegExp('\\b(' + b + '[a-z]*)', 'i'), '<b>$1</b>'); };
@@ -57,7 +57,12 @@ function draw() {
 function drag(c, show) {
   const el = $('.card'); let x0 = null, y0, dx = 0, on = false;
   el.onclick = e => { if (!show && !e.target.closest('button')) act.wopen(); };
-  if (!show || c.intro) return;
+  if (c.intro) return;
+  if (!show) { // a closed card answers to a swipe as well: it opens
+    el.ontouchstart = e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; on = false; };
+    el.ontouchmove = e => { if (x0 == null) return; const x = Math.abs(e.touches[0].clientX - x0), y = Math.abs(e.touches[0].clientY - y0); if (!on && x < 12 && y < 12) return; if (!on && y > x) { x0 = null; return; } on = true; e.preventDefault(); dx = x; };
+    el.ontouchend = e => { const go = x0 != null && on && dx > 50; x0 = null; if (go) { e.preventDefault(); act.wopen(); } }; return;
+  }
   el.ontouchstart = e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; on = false; el.style.transition = 'none'; };
   el.ontouchmove = e => { if (x0 == null) return; dx = e.touches[0].clientX - x0; if (!on && Math.abs(dx) < 12) return; if (!on && Math.abs(e.touches[0].clientY - y0) > Math.abs(dx)) { x0 = null; return; } on = true; e.preventDefault(); el.style.transform = `translateX(${dx}px) rotate(${dx / 28}deg)`; el.dataset.go = dx > 80 ? 'yes' : dx < -80 ? 'no' : ''; };
   el.ontouchend = () => { if (x0 == null || !on) { x0 = null; return; } x0 = null; el.style.transition = 'transform .22s ease-out'; if (Math.abs(dx) > 80) { el.style.transition = 'none'; act.wg(dx > 0 ? 2 : 0); } else { el.style.transform = ''; el.dataset.go = ''; } };

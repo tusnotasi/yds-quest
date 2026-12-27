@@ -1,6 +1,6 @@
 // Pages, navigation, daily plan.
 import { N, save, boot, rescue, connect, onRemote, sync, dayNo, dayKey, errorsDue, errorsOpen, streak } from './store.js';
-import { SEC, S, PLAN, RESERVED, examDone, hasPast, hasFull, EXAMS, GUIDE, WORDS, setReader, loadCore, loadBank, draw, drawMini, drawTopic, topicStats, weakTopics, BANK, TRAP, QT, readStats, estimate, priorities, getQ, secAt, isExamId, wordsDue, wordsNew, trend, wordPace, drawOrder, planOrder } from './data.js';
+import { SEC, S, PLAN, RESERVED, examDone, hasPast, hasFull, EXAMS, GUIDE, WORDS, setReader, loadCore, loadBank, draw, drawMini, drawTopic, topicStats, weakTopics, BANK, TRAP, QT, readStats, estimate, priorities, getQ, secAt, isExamId, wordsDue, wordsNew, trend, wordDay, drawOrder, planOrder } from './data.js';
 import { $, esc, md, ic, act, app, paint, sheet, closeSheet, toast, pct, num, mmss, dur, dateTR, SITE, standalone, pref, applyPrefs, buzz, miniRing, flow } from './ui.js';
 import { pack, unpack, take } from './carry.js';
 import { start, resume, pending, dropPending, REASON } from './quiz.js';
@@ -54,7 +54,7 @@ flow.next = () => { const p = plan(), n = p.items.find(i => !p.done[i.k] && !i.o
 function plan() {
   const d = dayKey(); if (N.plan && N.plan.d === d && N.plan.min === N.min) return N.plan;
   const keepDone = N.plan && N.plan.d === d ? N.plan.done : {}; let left = N.min * 60; const items = [], le = lastExam(), days = le ? dayNo(new Date(le.day + 'T12:00')) : 0;
-  const w = Math.min(20, wordsDue().length) + N.newPerDay; items.push({ k: 'word', t: 'Kelime', s: `${Math.min(20, wordsDue().length)} tekrar, ${N.newPerDay} yeni`, sec: w * 14 }); left -= w * 14;
+  const wd = wordDay(), w = wd.rev + wd.fresh; items.push({ k: 'word', t: 'Kelime', s: `${wd.rev} tekrar, ${wd.fresh} yeni`, sec: w * 14 }); left -= w * 14;
   if (backlog().length >= 40) items.push({ k: 'tri', t: 'Birikmiş kelimeleri ayıkla', s: '40 kelime, 2 dakika', sec: 90, opt: 1 });
   const er = errorsDue().length; if (er) { const n = Math.min(8, er); items.push({ k: 'err', t: 'Eski yanlışların', s: `${n} soru`, sec: n * 80, n }); left -= n * 80; }
   if (patDue() || Object.keys(N.dk).length < patTotal()) { items.push({ k: 'pat', t: 'Kalıp kartları', s: 'edat, bağlaç, phrasal, eş anlam: 10 kart', sec: 150 }); left -= 150; }
@@ -157,18 +157,13 @@ let undo = null; act.ndel = d => { const i = N.notes.findIndex(n => String(n.d) 
 
 // ---- vocabulary
 let vq = '', vf = 'all';
-function paceHTML(fresh) {
-  const x = wordPace(fresh, daysLeft(), N.newPerDay); if (!x) return ''; const to = Math.min(20, x.need);
-  if (x.ok) return `<div class="cont wp"><p>Yeni kelimeler sınava yetişiyor<small>Günde ${N.newPerDay} kelimeyle ${x.days} günde biter, tekrara ${x.spare} gün kalır.</small></p></div>`;
-  return `<div class="cont wp"><p>${N.newPerDay ? `Günde ${N.newPerDay} kelimeyle ${x.days} gün sürer` : 'Yeni kelime kapalı'}<small>Sınava ${daysLeft()} gün var. ${x.need <= 20 ? `Son iki hafta tekrara kalsın diye günde ${x.need} gerekiyor.` : 'Hepsi yetişmeyebilir, en sık çıkanlar önce geliyor.'}</small></p>${to > N.newPerDay ? `<button class="b1 sm" data-a="npd|${to}">Günde ${to} yap</button>` : ''}</div>`;
-}
-act.npd = n => { N.newPerDay = +n; N.plan = N.plan && { ...N.plan, min: -1 }; save(); buzz(); const y = scrollY; vocab(); scrollTo(0, y); toast(`Günde ${n} yeni kelime`); };
+function paceHTML(x) { if (N.plan && N.plan.d === dayKey() && N.plan.done.word) return '<div class="cont wp"><p>Bugünün kelimeleri tamam<small>Dilersen yukarıdan biraz daha çalış.</small></p></div>'; return x.rev + x.fresh ? `<div class="cont wp"><p>Bugün ${x.rev} tekrar, ${x.fresh} yeni<small>${x.fresh < N.newPerDay ? 'Başladığın kelimeler önce gelir, tekrar birikince yeni kelime azalır.' : 'Başladığın kelimeler önce gelir, kalan yere yeniler eklenir.'}</small></p></div>` : ''; }
 function vocab() {
   const s = wordStats(), k = s.topKnown / s.top * 100, m = s.topSeen / s.top * 100;
-  const bl = backlog().length, fresh = s.top - s.topKnown - s.topSeen;
+  const wd = wordDay(), bl = backlog().length, fresh = s.top - s.topKnown - s.topSeen;
   shell(hd('Kelime', `Sınavlarda en sık geçen ${s.top} kelimenin durumu`, { x: `<div class="cover" role="img" aria-label="${s.topKnown} biliniyor, ${s.topSeen} öğreniliyor, ${fresh} yeni"><i style="width:${k}%"></i><i class="m" style="width:${m}%"></i></div><p class="lg"><span><i class="f"></i><b>${s.topKnown}</b> biliniyor</span><span><i class="m"></i><b>${s.topSeen}</b> öğreniliyor</span><span><i class="z"></i><b>${fresh}</b> yeni</span></p>` }) + `<main class="page">
-<div class="tiles two"><button class="pri" data-a="wrev|due" ${s.due ? '' : 'disabled'}><em>${Math.min(25, s.due)}</em><b>Tekrar et</b><span>${s.due > 25 ? 'sınavda en sık çıkanlar önce' : s.due ? 'bugün sırası gelenler' : 'bugün tekrar yok'}</span></button><button data-a="wrev|new"><em>${N.newPerDay}</em><b>Yeni kelime</b><span>en sık çıkanlardan</span></button></div>
-${bl >= 10 ? `<div class="box" style="margin-top:12px">${rw('tri', 'layers', 'Birikenleri ayıkla', `${bl} kelime birikmiş. Bildiklerini hızlıca ayır.`)}</div>` : ''}${paceHTML(fresh)}<h2>Kartlarla</h2><div class="box">${decks(['phr', 'syn', 'kol'])}</div>
+<div class="tiles two"><button class="pri" data-a="wrev|due" ${s.due ? '' : 'disabled'}><em>${Math.min(25, s.due)}</em><b>Tekrar et</b><span>${s.due > 25 ? 'sınavda en sık çıkanlar önce' : s.due ? 'bugün sırası gelenler' : 'bugün tekrar yok'}</span></button><button data-a="wrev|new"><em>${wd.fresh || Math.min(5, N.newPerDay)}</em><b>Yeni kelime</b><span>en sık çıkanlardan</span></button></div>
+${bl >= 10 ? `<div class="box" style="margin-top:12px">${rw('tri', 'layers', 'Birikenleri ayıkla', `${bl} kelime birikmiş. Bildiklerini hızlıca ayır.`)}</div>` : ''}${paceHTML(wd)}<h2>Kartlarla</h2><div class="box">${decks(['phr', 'syn', 'kol'])}</div>
 <h2>Kelime listesi</h2><div class="find"><input id="vq" type="search" placeholder="İngilizce ya da Türkçe ara" aria-label="Kelime ara" value="${esc(vq)}"><div class="seg">${[['all', 'Hepsi'], ['due', 'Tekrar'], ['hard', 'Zor'], ['know', 'Bilinen'], ...(Object.keys(N.own).length ? [['own', 'Eklediğin']] : [])].map(([v, n]) => `<button data-a="vf|${v}" aria-pressed="${vf === v}">${n}</button>`).join('')}</div></div><div id="vl"></div></main>`);
   $('#vq').oninput = e => { vq = e.target.value.trim(); vlist(); }; vlist();
 }
@@ -234,7 +229,7 @@ function settings() {
   const other = N.exam && !DATES.some(d => d[0] === N.exam);
   const nm = (id, t, d, v, a) => `<label for="${id}"><span>${t}${d ? `<small>${d}</small>` : ''}</span><input id="${id}" type="number" value="${v}" ${a}></label>`, sg = (t, h) => `<div class="sg"><p>${t}</p>${h}</div>`;
   shell(hd('Ayarlar') + `<main class="page nar"><form id="sf"><h2>Sınav tarihi</h2><div class="box fg">${DATES.map(([d, n]) => `<label class="rad"><span>${n}<small>${dateTR(d)}, planlanan</small></span><input type="radio" name="ex" value="${d}" ${N.exam === d ? 'checked' : ''}></label>`).join('')}<label class="rad"><span>Başka tarih</span><input type="date" id="exd" value="${other ? N.exam : ''}" aria-label="Sınav tarihi"><input type="radio" name="ex" value="x" ${other ? 'checked' : ''}></label></div><p class="dim" style="margin:10px 4px 0">Tarihler basındaki 2027 ÖSYM takviminden. Başvurudan önce osym.gov.tr üzerinden doğrula.</p>
-<h2>Hedefin</h2><div class="box fg">${nm('tg', 'Hedef puan', '', N.target, 'inputmode="numeric" min="50" max="100"')}${nm('ls', 'Son sınav puanın', '', N.last ?? '', 'inputmode="decimal" min="0" max="100" step="1.25"')}${nm('mn', 'Günde kaç dakika', 'Günlük plan buna göre kurulur', N.min, 'inputmode="numeric" min="15" max="240"')}${nm('nw', 'Günde yeni kelime', '', N.newPerDay, 'inputmode="numeric" min="0" max="40"')}</div></form>
+<h2>Hedefin</h2><div class="box fg">${nm('tg', 'Hedef puan', '', N.target, 'inputmode="numeric" min="50" max="100"')}${nm('ls', 'Son sınav puanın', '', N.last ?? '', 'inputmode="decimal" min="0" max="100" step="1.25"')}${nm('mn', 'Günde kaç dakika', 'Günlük plan buna göre kurulur', N.min, 'inputmode="numeric" min="15" max="240"')}${nm('nw', 'Günde en çok yeni kelime', 'Tekrar birikince azalır', N.newPerDay, 'inputmode="numeric" min="0" max="40"')}</div></form>
 <h2>Görünüm ve kullanım</h2><div class="box fg">${sg('Metin boyutu', seg('size', pref('size') || '1', [['.92', 'Küçük'], ['1', 'Normal'], ['1.12', 'Büyük'], ['1.24', 'Çok büyük']]))}${SITE ? sg('Tema', seg('theme', pref('theme') || 'auto', [['auto', 'Telefonla aynı'], ['light', 'Açık'], ['dark', 'Koyu']])) : ''}${sg('Kelime tekrarı', seg('wmode', pref('wmode') || 'test', [['test', 'Şıklı test'], ['kart', 'Çevirmeli kart']]))}${sg('Dokunma titreşimi', seg('buzz', pref('buzz') || '1', [['1', 'Açık'], ['0', 'Kapalı']]))}</div>
 <h2>${SITE ? 'Yedek' : 'Verilerin'}</h2>${SITE ? `<p class="dim">İlerlemen yalnızca bu telefonda duruyor. Haftada bir yedek al, Dosyalar’a ya da kendine gönder.${pref('bk') ? ` Son yedek: ${dateTR(pref('bk'))}.` : ''}</p><div class="row"><button class="b1" data-a="bkup">Yedek al</button><button class="b2" data-a="bkin">Yedekten yükle</button></div>` : `<p>${sync.state === 'cloud' ? 'İlerlemen Claude hesabına kaydediliyor. Başka cihazda da aynı yerden devam edersin.' : 'İlerlemen şu an yalnızca bu tarayıcıda. Sayfayı Claude hesabınla açınca hesabına kaydedilir.'}${N.old ? ` Eski uygulamadan ${N.old.answers} cevabın, kelimelerin ve notların aktarıldı.` : ''}</p>${phoneHTML()}`}</main>`);
   // Every change is kept at once; there is no save button to forget.

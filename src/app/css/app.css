@@ -350,3 +350,6 @@ body.wkly{background:var(--deep)}.stry{position:relative;isolation:isolate;overf
 /* the first page is white on rose; a sheet that opens over it is an ordinary sheet */
 .gate #sheet{color:var(--ink)}
 #sheet .row+.dim{margin-top:12px}
+.gatebox .gn{font-size:.93rem;opacity:.85;margin-top:14px}
+/* the first meeting */
+.tn{background:var(--card);border-radius:20px;box-shadow:var(--sh);padding:16px;margin:0 0 14px}.tn h2{margin:0 0 6px}.tn p{margin:0;line-height:1.45}.tn .dim{margin-top:10px;font-size:.9rem}.tnd{display:flex;gap:8px;margin:14px 0 2px;padding:0;list-style:none}.tnd li{flex:1;display:grid;place-items:center;height:36px;border-radius:12px;background:var(--trk);font-weight:700;color:var(--dim)}.tnd li.now{box-shadow:inset 0 0 0 2px var(--rose);color:var(--rose);background:var(--pale)}.tnd li.f{background:var(--okb);color:var(--ok)}.tnd .ic{width:18px;height:18px}

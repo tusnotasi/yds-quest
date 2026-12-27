@@ -95,6 +95,7 @@ Testler `site/` çıktısını dener: **önce derle.** Tek test 58 saniyede bite
 | `main.js` | sayfalar ve yönlendirme (`route`, `shell`, `hd`), günlük plan (`plan`), ayarlar |
 | `quiz.js` / `exam.js` | alıştırma turu, okuma sayfası, açıklamalar / 80 soruluk deneme |
 | `kanit.js` | Kanıt avı: paragrafta cevabı veren cümleyi bulma (kanıt, açıklamadaki tırnaklı alıntıdan) |
+| `tanisma.js` | geçmişi olmayan kişiye 4 adımlık tanışma turu |
 | `baglac.js` | bağlaç tablosu, iki adımlı tur, kart penceresi (içerik `tools/baglac.txt`) |
 | `words.js` / `drill.js` / `game.js` | kelime tekrarı / yedi kart türü ve defter testi / eşleştirme |
 | `notes.js`, `weekly.js`, `medal.js`, `books.js`, `ask.js` | defter, haftalık özet, rozetler, kitaplık, sözlük penceresi |
@@ -131,3 +132,4 @@ Düğmeler `data-a="ad|değer"` ile çalışır, karşılığı `act.ad`. Bölü
 - WebKit (`webkit.js`) Chromium'dan farklı taşar; ikisi de geçmeli.
 - Sayfa sekmeleri yeniden çizilirken rengi `hue()` korur; sayfa işlevini doğrudan çağırmak yetmeyebilir.
 - `git checkout <dosya>` kaydedilmemiş işi siler. Denemeden önce commit et.
+- Ana ekrana ekleme: Claude sayfası değil uygulamanın adresi eklenir ve “Web Uygulaması Olarak Aç” açık olur. Simge dosyalarının eski adlarını kaldırma (`build-site.js`), telefon eski sayfayı hatırlayabilir.

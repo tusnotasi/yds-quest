@@ -31,10 +31,6 @@ Sınavda en az 72 doğru. Her iş şu soruyla tartılır: **bu, kaç doğru kaza
 
 ## Sıradaki (öncelik sırasıyla)
 
-### 0. İlerleme kaybına karşı otomatik yedek
-Telefonda ilerleme tek kopya; simge silinince gidiyor (28.12'de oldu). Hatırlatma yalnız düğme. Haftalık yedeği tek dokunuşa indir ve plana koy; alınmamışsa belirgin göster.
-*Bitti sayılır:* yedeksiz 7 günü geçen kişi bunu Bugün sayfasında görür ve tek dokunuşla alır.
-
 ### 1. Tahmini kendi denemeleriyle düzeltme
 Deneme başlarken tahmin saklanıyor (`g`), sonuçta “Tahmin tuttu mu” yazıyor (27.12). Düzeltme henüz yok: en az 3 deneme birikince ortalama sapmaya bak, tahmini ona göre kaydır.
 *Bitti sayılır:* benzetimde ortalama sapma küçülür; tek denemeyle tahmin oynamaz.
@@ -78,6 +74,8 @@ Neye soru yazılacağını sınavdaki ağırlık belirler (`node tools/units.mjs
 - **Zayıflık haritası (27.12):** sınav 42 noktaya bölündü, her noktanın ağırlığı gerçek sınavlardan ölçüldü. Kutulu harita, dört ana beceri, nokta ayrıntısı, “Tam bana göre 10 soru”, tur sonunda önce/sonra, günlük plana bağlantı. Zayıf yeri önceden bilinen yapay öğrencide 30 gün, 24 ayrı şansla benzetildi: üç ölçütün her biri yalnız bir kez saptı; hiçbir bölüm unutulmadı.
 - **Yakın anlam ve cloze (28.12):** 30 yakın anlamlı cümle, 8 cloze metni (40 soru).
 - **Sıfırdan başlama (28.12):** kullanıcı uygulamayı sıfırdan kullanmak istedi. İlk kurulumda kod yapıştırınca “İlerlememi getir / Sıfırdan başla”; Ayarlar → Yedek altında “Sıfırdan başla”. Sınav tarihi, hedef, süre, görünüm kalır; eski ilerlemenin kopyası `yds2:once` ayarında, “Eski ilerlememi geri getir” ile döner.
+- **Tanışma turu (28.12):** geçmişi olmayan kişiye 4 adımda 40 soru (sınavın yarısı, sınav düzeyi); bitince harita açılır. Yarıda bırakılabilir. Kayıtta `tn`.
+- **Yedek hatırlatması (28.12):** 40 cevap olunca (sonra her 200 yeni cevapta ya da 7 günde) Bugün sayfasında.
 - **Silinen uygulama (28.12):** kullanıcı yeni logo için eski simgeyi sildi, telefondaki ilerleme gitti; Claude sayfasındaki kayıttan geri alındı. İlk açılış sayfası artık kodun yerini söylüyor ve yedek dosyası kabul ediyor.
 - **Kanıt avı (27.12):** paragraf sorusunu cevapla, cevabı veren cümleye dokun; dört sonuç (sağlam, kanıtsız doğru, yanlış okuma, ikisi de değil). Açıklamadaki alıntıdan kanıt bulunan 60 kadar metin; denemeye ayrılanlar girmez. Kayıtta `kv`; cevaplar tahmine sayılır. Sonraki adım: kanıtı olmayan 165 soruya (çoğu ana fikir dışı) alıntı eklemek.
 - **Logo “Zirve” (27.12):** kullanıcı dört seçenekten seçti (zirvede bayrak). Simge adları `zirve-*`; logo yine değişirse ad da değişmeli, yoksa telefon eskisini gösterebilir. Geçiş adımları `logo` ayarıyla (`'3'`) yeniden önerilir.

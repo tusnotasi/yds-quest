@@ -144,7 +144,7 @@ export function firsts(ev = N.ev) {
 }
 // ---- estimate: expected correct answers out of 80
 // Practice items have 4 options, the exam has 5, so a lucky guess is worth less there.
-const full = e => isExamId(e[3]) && !/^m\d:/.test(e[3]) || (e[1] === 'rea' ? /^n/ : /^n[jklnopqrstu]/).test(e[3]); // as long as the real thing; shorter practice counts half
+const full = e => isExamId(e[3]) && !/^m\d:/.test(e[3]) || (e[1] === 'rea' ? /^n/ : /^n[jklnopqrstuv]/).test(e[3]); // as long as the real thing; shorter practice counts half
 const four = p => { const k = Math.max(0, (p - .25) / .75); return k + (1 - k) * .2; };
 export function estimate(until) {
   const base = (N.last || 65) / 100, secs = {}, all = firsts(until ? N.ev.filter(e => e[0] <= until) : N.ev); let tot = 0, v = 0;

@@ -5,6 +5,7 @@ import { art } from './books.js';
 import { secArt } from './art.js';
 import { $, esc, md, ic, act, paint, sheet, closeSheet, mmss, pct, toast, buzz, swipe, awake, ring, burst, combo, fin, planDone, paceText, pref, applyPrefs, calm } from './ui.js';
 import { explain, aiBtn } from './ask.js';
+import { byWord } from './baglac.js';
 import { fromText, brief, ofQuestion } from './words.js';
 import { sentenceOf } from './notes.js';
 import { SPOT, spots, marksOf, remember } from './spots.js';
@@ -108,7 +109,7 @@ function answer(i) {
   if (!$('#opts').classList.contains('ro') && q.o.length > 3) { $('#opts').classList.add('fold'); if ([...$('#opts').querySelectorAll('.opt:not(.ok,.no)')].some(b => b.querySelector('em') || b.querySelector('span').scrollWidth > b.querySelector('span').clientWidth)) $('#opts').insertAdjacentHTML('afterend', '<button class="opm" data-a="opall">Diğer şıkları aç</button>'); }
   document.querySelectorAll('.prog i')[R.i].className = ok ? 'ok' : 'no';
   fillGap(q); const slow = secs > S[q.sec].t * 1.4, ev = evidence(q, $('#app'));
-  $('#fb').innerHTML = `<div class="fb ${ok ? 'ok' : 'no'}"><h3>${ic(ok ? 'check' : 'x')}${ok ? 'Doğru' : 'Doğru cevap ' + 'ABCDE'[q.a]}<small>${mmss(secs)}${slow ? ' (hedef ' + mmss(S[q.sec].t) + ')' : ''}</small></h3>${q.why ? `<p>${md(q.why)}</p>` : ''}${q.official === false ? '<p class="dim">Bu sınavın anahtarı resmî değil, Claude çözümü. Şüphelenirsen açıklama iste.</p>' : ''}${ok ? '' : `<div class="why"><p>Neden kaçtı?</p><div class="chips">${Object.entries(REASON).map(([k, t]) => `<button class="chip" data-a="qwhy|${k}" aria-label="${t}">${SHORT[k]}</button>`).join('')}</div><div id="fix" class="fix" aria-live="polite" hidden></div></div>`}<div class="row">${ev ? evBtn : ''}${aiBtn(q, 'qai')}${q.tr ? '<button class="b2" data-a="qtr">Metnin Türkçesi</button>' : ''}<button class="b2" data-a="qnote">Deftere ekle</button><button class="b2" data-a="qflag">Soru hatalı</button></div><div id="aibox" hidden></div></div><button class="b1 go" data-a="qnext">${R.i + 1 < R.qs.length ? 'Sonraki soru' : 'Sonucu gör'}</button>`;
+  $('#fb').innerHTML = `<div class="fb ${ok ? 'ok' : 'no'}"><h3>${ic(ok ? 'check' : 'x')}${ok ? 'Doğru' : 'Doğru cevap ' + 'ABCDE'[q.a]}<small>${mmss(secs)}${slow ? ' (hedef ' + mmss(S[q.sec].t) + ')' : ''}</small></h3>${q.why ? `<p>${md(q.why)}</p>` : ''}${q.official === false ? '<p class="dim">Bu sınavın anahtarı resmî değil, Claude çözümü. Şüphelenirsen açıklama iste.</p>' : ''}${ok ? '' : `<div class="why"><p>Neden kaçtı?</p><div class="chips">${Object.entries(REASON).map(([k, t]) => `<button class="chip" data-a="qwhy|${k}" aria-label="${t}">${SHORT[k]}</button>`).join('')}</div><div id="fix" class="fix" aria-live="polite" hidden></div></div>`}<div class="row">${connectorBtn(q, ok)}${ev ? evBtn : ''}${aiBtn(q, 'qai')}${q.tr ? '<button class="b2" data-a="qtr">Metnin Türkçesi</button>' : ''}<button class="b2" data-a="qnote">Deftere ekle</button><button class="b2" data-a="qflag">Soru hatalı</button></div><div id="aibox" hidden></div></div><button class="b1 go" data-a="qnext">${R.i + 1 < R.qs.length ? 'Sonraki soru' : 'Sonucu gör'}</button>`;
   settle();
   $('.go').focus({ preventScroll: true });
 }
@@ -132,6 +133,8 @@ function remedy(k) {
   if (k === 'hiz') { const s = last[3], t = S[q.sec].t; h = `<p>${s < t * .6 ? `Bu soruya ${mmss(s)} ayırdın, hedefin ${mmss(t)}. Daha ${mmss(t - s)} vaktin vardı.` : `Bu soruya ${mmss(s)} ayırdın, hedefin ${mmss(t)}. Süren kötü değil, son şıkkı işaretlemeden bir kez daha oku.`}</p>`; }
   box.innerHTML = h; box.hidden = false; settle();
 }
+// A missed question that asked for a connector leads to that connector's card.
+function connectorBtn(q, ok) { if (ok || !/gra|clo|com/.test(q.sec)) return ''; const e = byWord(q.o[q.a]); return e ? `<button class="b2" data-a="bg|${e.id}" lang="en">${esc(e.id)}?</button>` : ''; }
 act.rule = i => { const T = GUIDE.topics[+i]; sheet(`<h2>${esc(T.t)}</h2><p class="dim">${esc(T.q)}</p><div class="cues rl">${T.c.map(([a, b]) => `<div class="cu op"><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join('')}</div><div class="pats">${T.f.map(([a, b, c]) => `<div><b lang="en">${esc(a)}</b>${b ? `<span>${esc(b)}</span>` : ''}<p lang="en">${esc(c)}</p></div>`).join('')}</div><div class="row"><button class="b1" data-a="close">Soruya dön</button></div>`, 'big'); };
 act.qai = () => explain(R.qs[R.i], $('#aibox'));
 act.qtr = () => { const b = $('#aibox'); b.hidden = false; b.innerHTML = ''; const d = document.createElement('div'); d.className = 'ai'; d.textContent = R.qs[R.i].tr; b.append(d); };

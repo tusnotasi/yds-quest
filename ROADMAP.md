@@ -15,7 +15,7 @@ Sınavda en az 72 doğru. Her iş şu soruyla tartılır: **bu, kaç doğru kaza
 | Kelime / kart | 3.421 kelime; 7 türde 605 kart |
 | Okuma metni | 60 uzun metin |
 | Açılış | 0,56 sn (işlemci 4 kat yavaşlatılmış bilgisayarda), cevap 25-50 ms |
-| Test | 77 otomatik koşu, hepsi geçiyor |
+| Test | 80 otomatik koşu, hepsi geçiyor |
 | Kod | 18 modül, 280 KB; en büyüğü `main.js` 86 KB |
 
 **Güçlü yanlar:** içerik geniş ve açıklamalı, günlük plan kendini kuruyor, internetsiz çalışıyor, hızlı, görünüm tutarlı.
@@ -46,6 +46,7 @@ Her yeni sürüm telefona 1,7 MB'ı baştan indiriyor. Değişmeyen dosyalar ön
 
 Neye soru yazılacağını sınavdaki ağırlık belirler (`node tools/units.mjs weights`, 2019 ve sonrası 13 sınav): **bağlaç bilgisi yaklaşık 19 soruya dokunur** (cümle tamamlama 9,7; dilbilgisi 4,9; cloze 3,9). Edat 4, fiil biçimi 5. Devrik yapı, wish, isim cümleciği, özne-fiil uyumu, miktar tek başına neredeyse hiç sorulmuyor; bunlara yeni soru yazma.
 
+- **Bağlaç tablosunda sırada:** bağlaç ağırlıklı cloze parçaları; tablodaki ilk 10 gerçek geri bildirime göre cümle zorluğu.
 - **Önce Yakın anlam** (sınav uzunluğunda 22 kaldı, benzetimde en erken biten bölüm), sonra bağlaç ağırlıklı cloze, Diyalog ve Paragraf tamamlama.
 - Gerçek sınav soruları bizim ölçekte %88-100 “zor” (Paragraf %68). Yeni soru yazarken hedef “zor”; kolay ve orta soru yeterince var.
 - Yeni deneme kurmak için: `node tools/papers.mjs pick 21 22`. Bölüm başına en az 10 soru, 5 metin ve 2 cloze yazılmadan yapma; çalışma havuzu daralır.
@@ -71,13 +72,14 @@ Neye soru yazılacağını sınavdaki ağırlık belirler (`node tools/units.mjs
 - **Temel:** ayrı dosyalara bölünmüş yeni uygulama, şifreli ve internetsiz telefon sürümü, aktarım kodu, yedek, iki cihazı birleştirme.
 - **İçerik:** 10 tam deneme, 60 uzun metin, on bölümde sınav uzunluğunda sorular, zor sorular, 41 bağlaçlı cümle tamamlama, 34 zor akışı bozan, diyalog ve paragraf tamamlama, az sorulu gramer konuları, sözlük boşlukları.
 - **Zayıflık haritası (27.12):** sınav 42 noktaya bölündü, her noktanın ağırlığı gerçek sınavlardan ölçüldü. Kutulu harita, dört ana beceri, nokta ayrıntısı, “Tam bana göre 10 soru”, tur sonunda önce/sonra, günlük plana bağlantı. Zayıf yeri önceden bilinen yapay öğrencide 30 gün, 24 ayrı şansla benzetildi: üç ölçütün her biri yalnız bir kez saptı; hiçbir bölüm unutulmadı.
+- **Bağlaç tablosu (27.12):** 61 bağlaç, ilişkiye ve yapıya göre tablo, her birine 3 cümle. İki adımlı tur (ilişki, sonra bağlaç); yanlışın ilişkide mi yapıda mı olduğu sayılır. Kaçan bağlaç sorusundan karta geçiş, haritadan bağlantı, başlayan için planda tekrar. Kayıtta `cn`.
 - **Kendini ayarlayan zorluk (27.12):** “Karışık” yerine “Bana göre”. Son cevaplara bakıp kolay, orta ve zoru yaklaşık 10'da 7 doğru gelecek gibi karıştırır, kolaydan zora sıralar; uzun soruları sınava kadar paylaştırır; bir ay önce görülmüş uzun zor sorular geri gelir. Tur sonunda düzey değiştiyse söyler. 13 haftalık benzetim (`zorluk.mjs`): güçlü öğrencide zor soru payı %50'den %68'e, son üç haftada yeni uzun soru %20'den %37'ye çıktı.
 - **Tahmin düzeltildi (27.12):** kısa ve kolay soruda doğru artık daha az sayılır (`ease`). Sapma, sınavda %65-93 yapan öğrencilerde en çok 6 puan; eskiden zayıf öğrencide 8-13 puan şişiyordu.
 - **Bankadan denemeler (27.12):** Deneme 7-10, gerçek sınavın dağılımıyla. Soruları çalışma setlerinden ayrıldı; başlarken önceden görülmüş soru varsa yerine görülmemişi konur ve o hâli kayda geçer (`b`). Sonuç sayfası bölüm yerine nokta söyler ve “Tam bana göre 10 soru”ya götürür.
 - **Öğrenme:** aralıklı tekrar (kelime, kart, yanlış, defter), günlük plan ve süreye göre ayarı, zorluk ve sayı seçimi, yanlışın nedenine anında çözüm, okuma hızı, Cümlenin iskeleti, Başka sözle, defterden test, sınav günü dakika planı, haftalık özet.
 - **Ölçme:** hata paylı puan tahmini (yalnız ilk karşılaşmalar), puan çizgisi, soru tipi ve tuzak istatistiği.
 - **Görünüm:** bölüm renkleri ve çizimleri, altı renk ve altı desen, kart rafı, büyüyen kutular, rozetler, logo, açık ve koyu tema.
-- **Sağlamlık:** 77 test koşusu, her ekranı ölçen karşıtlık taraması, anahtar koruması, gizlilik denetimli yayın betiği, yalnız herkese açık depodan derleme.
+- **Sağlamlık:** 80 test koşusu, her ekranı ölçen karşıtlık taraması, anahtar koruması, gizlilik denetimli yayın betiği, yalnız herkese açık depodan derleme.
 
 ## Vazgeçildi ya da denendi
 

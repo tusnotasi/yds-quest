@@ -40,10 +40,10 @@ export const hasFull = () => EXAMS.some(e => !e.ids && (!RESERVED.has(e.id) || e
 let J = async p => { const r = await fetch(p); if (!r.ok) throw new Error(p + ' ' + r.status); return r.json(); };
 export const setReader = f => { J = f; };
 const memo = {}; const once = (k, f) => memo[k] || (memo[k] = f().catch(e => { delete memo[k]; throw e; }));
-export let EXAMS = [], WORDS = [], WBY = new Map(), GUIDE = null, BANK = null, DICT = {}, EXS = null;
+export let EXAMS = [], WORDS = [], WBY = new Map(), GUIDE = null, BANK = null, DICT = {}, EXS = null, BAG = null;
 export const loadCore = () => once('core', async () => {
-  const [e, w, g, d] = await Promise.all([J('data/exams.json'), J('data/words.json'), J('data/guide.json'), J('data/dict.json')]);
-  EXAMS = e; GUIDE = g; DICT = d; setWords(w);
+  const [e, w, g, d, c] = await Promise.all([J('data/exams.json'), J('data/words.json'), J('data/guide.json'), J('data/dict.json'), J('data/baglac.json')]);
+  EXAMS = e; GUIDE = g; DICT = d; BAG = c; setWords(w);
 });
 function setWords(w) { WORDS = w; WBY = new Map(w.map(x => [x.w.toLowerCase(), x])); w.forEach(x => { x.id = 'v' + x.i; x.rank = (x.p || 0) * 2 + (x.o || 0) * 3 + Math.min(10, (x.c || 0) / 4); }); }
 export const loadBank = () => once('bank', async () => { const b = await J('data/bank.json'); b.by = new Map(b.items.map(x => [x.id, x])); BANK = b; });

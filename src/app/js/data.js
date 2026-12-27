@@ -155,6 +155,13 @@ export function wordPace(fresh, left, per) { if (!(left > 0) || !fresh) return n
 // Where practice pays most: questions still being lost, a little more for sections with thin data.
 export function priorities() { const e = estimate(); return SEC.map(s => { const x = e.secs[s.k]; return { k: s.k, lose: s.c - x.exp, v: (s.c - x.exp) * (x.real < 10 ? 1.25 : 1) }; }).sort((a, b) => b.v - a.v); }
 
+// Sections for one day: the one that costs most, then the one left alone longest (six days or more), then the rest by cost.
+export function planOrder(now = Date.now()) {
+  const pr = priorities(), last = {}; for (const e of N.ev) last[e[1]] = Math.max(last[e[1]] || 0, e[0]);
+  const age = x => last[x.k] ? (now - last[x.k]) / 864e5 : 999, old = pr.slice(1).filter(x => age(x) >= 5.5).sort((a, b) => age(b) - age(a) || b.v - a.v)[0];
+  return old ? [pr[0], { ...old, turn: 1 }, ...pr.slice(1).filter(x => x.k !== old.k)] : pr;
+}
+
 // ---- words
 export const learnt = id => N.kn[id] || (N.box[id] || 0) >= 4;
 export const wordsDue = () => { const t = dayNo(), l = WORDS.filter(w => N.box[w.id] != null && !N.kn[w.id] && (N.due[w.id] || 0) <= t).map(w => ({ ...w })); for (const k in N.own) if (N.own[k].due <= t && N.own[k].box < 6) l.push({ id: 'own:' + k, w: k, m: N.own[k].m, rank: 40, own: 1 }); return l.sort((a, b) => (N.star[b.id] ? 50 : 0) + b.rank - (N.star[a.id] ? 50 : 0) - a.rank); };

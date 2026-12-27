@@ -1,15 +1,21 @@
 // app/ -> site/ : one small HTML file, encrypted content, offline support, icons. Usage: node build-site.js
 const fs=require('fs'),path=require('path'),zlib=require('zlib'),crypto=require('crypto');const root=path.join(__dirname,'..'),out=root+'/site';
-const KEYF=root+'/saved-data/content-key.txt';if(!fs.existsSync(KEYF))fs.writeFileSync(KEYF,crypto.randomBytes(32).toString('base64url'));const raw=fs.readFileSync(KEYF,'utf8').trim(),key=Buffer.from(raw,'base64url');
+// --kod: only the code is built and the encrypted content of the published copy is kept. This needs no key and works from the public repository alone.
+const KOD=process.argv.includes('--kod'),KEYF=root+'/saved-data/content-key.txt';
+// The key on the phone is this very key. A new one would lock the installed app out of its content, so it is never made by accident.
+if(!KOD&&!fs.existsSync(KEYF)){if(process.env.YENI_ANAHTAR!=='evet')throw new Error('saved-data/content-key.txt yok. Yalnız kod için --kod kullan. Yeni anahtar telefondaki uygulamayı kilitler; bilerek istiyorsan YENI_ANAHTAR=evet ver.');fs.mkdirSync(root+'/saved-data',{recursive:true});fs.writeFileSync(KEYF,crypto.randomBytes(32).toString('base64url'))}
+const raw=KOD?'':fs.readFileSync(KEYF,'utf8').trim(),key=Buffer.from(raw,'base64url');
+const OLD=[root+'/..',root+'/../yds-quest'].find(d=>fs.existsSync(d+'/c/bank.bin'));if(KOD&&!OLD)throw new Error('yayındaki c/ klasörü bulunamadı');
 fs.rmSync(out,{recursive:true,force:true});fs.mkdirSync(out+'/c',{recursive:true});fs.mkdirSync(out+'/f');fs.mkdirSync(out+'/i');
 const walk=d=>fs.readdirSync(d,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(d+'/'+e.name):[d+'/'+e.name]);
 // Only original material goes out: no past papers, no sentence taken from one.
-const {hit}=require('./overlap.js');const n6=t=>(hit(t)||[0])[0];let cut=0;
+const {hit}=KOD?{hit:()=>null}:require('./overlap.js');const n6=t=>(hit(t)||[0])[0];let cut=0;
 const publicOnly=(n,d)=>{if(n=='exams.json')return d.filter(e=>e.own);
  if(n=='bank.json'){d.items=d.items.filter(b=>{const bad=[b.s,...b.o].reduce((a,t)=>a+n6(t),0)>=8;if(bad)cut++;return!bad});return d}
  if(n=='examples.json'){for(const k in d){const e=d[k].slice(0,2);if(n6(e[0])>=2){cut++;delete d[k]}else d[k]=e}return d}return d};
-for(const f of walk(root+'/app/data')){if(/exams\/y/.test(f))continue;const n=path.relative(root+'/app/data',f).replace(/\//g,'-').replace(/\.json$/,'.bin'),gz=zlib.gzipSync(JSON.stringify(publicOnly(path.basename(f),JSON.parse(fs.readFileSync(f)))),{level:9});const iv=crypto.createHash('sha256').update(key).update(n).update(gz).digest().subarray(0,12),c=crypto.createCipheriv('aes-256-gcm',key,iv);fs.writeFileSync(out+'/c/'+n,Buffer.concat([iv,c.update(gz),c.final(),c.getAuthTag()]))}
-const nm=root+'/work/node_modules/';const es=require(nm+'esbuild');
+if(KOD)for(const f of fs.readdirSync(OLD+'/c'))fs.copyFileSync(OLD+'/c/'+f,out+'/c/'+f);
+else for(const f of walk(root+'/app/data')){if(/exams\/y/.test(f))continue;const n=path.relative(root+'/app/data',f).replace(/\//g,'-').replace(/\.json$/,'.bin'),gz=zlib.gzipSync(JSON.stringify(publicOnly(path.basename(f),JSON.parse(fs.readFileSync(f)))),{level:9});const iv=crypto.createHash('sha256').update(key).update(n).update(gz).digest().subarray(0,12),c=crypto.createCipheriv('aes-256-gcm',key,iv);fs.writeFileSync(out+'/c/'+n,Buffer.concat([iv,c.update(gz),c.final(),c.getAuthTag()]))}
+const nm=[root+'/work/node_modules/',root+'/node_modules/'].find(fs.existsSync);if(!nm)throw new Error('önce: npm i --prefix '+(fs.existsSync(root+'/work')?'work':root)+' esbuild@0.28.2 @fontsource-variable/hanken-grotesk@6.0.0 @fontsource-variable/source-serif-4@6.0.0');const es=require(nm+'esbuild');
 const js=es.buildSync({entryPoints:[root+'/site-src/boot.js'],bundle:true,minify:true,format:'iife',target:'safari17',write:false}).outputFiles[0].text;
 const F=[['hanken-grotesk','hanken-grotesk-latin-wght-normal'],['hanken-grotesk','hanken-grotesk-latin-ext-wght-normal'],['source-serif-4','source-serif-4-latin-wght-normal']];
 for(const[a,b]of F)fs.copyFileSync(nm+`@fontsource-variable/${a}/files/${b}.woff2`,out+'/f/'+b.replace('-wght-normal','')+'.woff2');
@@ -37,4 +43,4 @@ fs.writeFileSync(out+'/.nojekyll','');
 const list=walk(out).map(f=>path.relative(out,f)).filter(f=>!/^(index\.html|sw\.js|\.nojekyll|i\/s-)/.test(f));const h=crypto.createHash('sha256');for(const f of ['index.html',...list])h.update(fs.readFileSync(out+'/'+f));
 fs.writeFileSync(out+'/sw.js',fs.readFileSync(root+'/site-src/sw.js','utf8').replace('%V%','yds-'+h.digest('hex').slice(0,10)).replace('%FILES%',JSON.stringify(['./',...list])));
 const kb=f=>Math.round(fs.statSync(f).size/1024);console.log('left out',cut,'items; index',kb(out+'/index.html'),'KB, js',Math.round(js.length/1024),'KB, content',Math.round(walk(out+'/c').reduce((a,f)=>a+fs.statSync(f).size,0)/1024),'KB, fonts',walk(out+'/f').map(kb).join('+'),'KB');
-fs.writeFileSync(root+'/app/js/phone.js',`// Private: this key opens the phone app's content. The page it belongs to is visible to its owner only.\nwindow.YDS_PHONE = { url: 'https://tusnotasi.github.io/yds-quest/', key: '${raw}' };\n`);
+if(!KOD)fs.writeFileSync(root+'/app/js/phone.js',`// Private: this key opens the phone app's content. The page it belongs to is visible to its owner only.\nwindow.YDS_PHONE = { url: 'https://tusnotasi.github.io/yds-quest/', key: '${raw}' };\n`);

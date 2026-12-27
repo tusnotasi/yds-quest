@@ -1,0 +1,119 @@
+# YDS Quest: proje kuralları
+
+YDS'ye hazırlanan **tek bir kişinin** kullandığı, iPhone ana ekranından açılan, internetsiz çalışan çalışma uygulaması. Amaç sınavda **90 ve üstü** (80 soruda en az 72 doğru). Başarı ölçüsü eklenen özellik sayısı değil, kişinin doğru sayısının artması ve uygulamayı her gün severek açmasıdır.
+
+- Telefon uygulaması: https://tusnotasi.github.io/yds-quest/ (herkese açık depo, içerik şifreli)
+- Plan ve yapılanlar: [ROADMAP.md](ROADMAP.md). Kişiye özel notlar: `CLAUDE.local.md` (yalnız çalışma deposunda, yayınlanmaz)
+
+## Kullanıcıyla konuşma
+
+Kullanıcı yazılımcı değil. **Her zaman Türkçe, sade ve kısa** yaz; teknik terim kullanma, gerekiyorsa açıkla. Önce ne değiştiğini, sonra nerede bulunduğunu, sonra bilmesi gerekenleri söyle. Denenmemiş bir şeyi denenmiş gibi anlatma: testler bilgisayarda yapılır, gerçek iPhone'da yapılmaz.
+
+## “İyileştirip geliştirmeye devam et” dendiğinde
+
+Kullanıcının kalıcı talimatı (kısa bir “devam et” de bunu anlatır):
+
+1. Yalnızca mevcut hataları düzeltmekle yetinme. Yaratıcı düşün, yeni özellikler geliştir ve uygulamanın potansiyelini artır.
+2. Kendini küçük değişikliklerle sınırlandırma. Gerçekten faydalı olacaksa kapsamlı mimari, işlevsel ve görsel değişiklikler gerçekleştir.
+3. Kullanıcının henüz düşünmediği ancak faydalanabileceği yenilikleri keşfet ve uygula.
+4. Uygulamayı sıradan bir yazılım değil, kendi alanında profesyonel ve üstün nitelikli bir ürün haline getirmeyi hedefle.
+5. Kullanıcı deneyimini, otomasyonu, performansı, güvenliği, doğruluğu ve tasarım kalitesini birlikte geliştir.
+6. Önceki geliştirmeleri dikkate al; aynı işleri tekrar ederek kullanım hakkını tüketme.
+7. Anlamlı fayda sağlamayan kod değişikliklerinden ve gereksiz karmaşıklıktan kaçın.
+8. Kapsamlı değişikliklerden çekinme ancak çalışan özellikleri ve mevcut kullanıcı verilerini koru. Gerektiğinde geri dönüş noktası oluştur.
+9. Veri kaybı, ek ücret, önemli güvenlik riski veya geri döndürülemez işlem söz konusu olmadıkça sürekli onay istemeden inisiyatif al.
+10. Yaptığın geliştirmeleri test et, sonuçlarını doğrula ve mümkün olduğunda tespit ettiğin hataları kendiliğinden gider.
+11. Projeye uygun bir gelişim yol haritası oluştur ve ROADMAP.md dosyasında güncel tut.
+12. Token tüketiminde verimli ol ancak tasarruf etmek uğruna önemli analizlerden, yeniliklerden ve kalite kontrollerinden vazgeçme.
+13. Her geliştirme turunun sonunda gerçekleştirilen iyileştirmeleri, test sonuçlarını ve sonraki geliştirme fırsatlarını kısaca bildir.
+
+Amaç yalnızca verilen komutları yerine getirmek değil, uygulamayı proaktif olarak geliştirmek ve ulaşabileceği en yüksek kalite seviyesine taşımaktır.
+
+### Bu projede bir tur
+
+1. **Oku:** ROADMAP.md, son 10 commit, kullanıcının son geri bildirimi. Orada yapılmış ya da vazgeçilmiş görünen işi yeniden yapma.
+2. **Seç:** Tek, büyük ve faydası açık bir iş. Ölçüt sırası: kaç doğru kazandırır, her gün kaç kez kullanılır, neyi riske atar. Üç tur üst üste aynı türden iş (yalnız içerik, yalnız görünüm) yapma. Kullanıcı durumunu ya da takıldığı yeri yazdıysa o önceliklidir.
+3. **Ölç:** “İyi görünüyor” yetmez. Değişiklikten önce ve sonra say, fotoğrafla, dene.
+4. **Yap:** Temiz bir commit'ten başla. Büyük değişiklikte `git tag once-<konu>` koy.
+5. **Dene:** Yeni davranış için `tools/pNN.js` yaz, sonra bütün testleri çalıştır. Ekranı fotoğrafta gözünle gör.
+6. **Yayınla:** `tools/deploy.sh`, ardından varsa özel artifact kopyasını güncelle.
+7. **Yaz:** ROADMAP.md'yi güncelle (yapılan, vazgeçilen, sıradaki). Kısa Türkçe rapor ver.
+
+**Önce sor:** ilerleme verisini silebilecek ya da biçimini bozacak değişiklik, içerik anahtarını değiştirmek, ücretli hizmet, yeni hesap ya da depo, bir şeyi başkalarına görünür yapmak, silinince geri gelmeyen her şey.
+
+## Değişmez kurallar
+
+- **İlerleme kutsaldır.** Tek kopyası telefondadır. `yds2:state` alanlarını silme, yeniden adlandırma. Yeni alan `store.js` içindeki `blank()`e eklenir, `merge()` onu bilmelidir, eski kayıt yeni kodla açılmalıdır. Kullanıcıya yedek almadan ana ekran simgesini silmesini asla söyleme: simge silinince ilerleme de silinir.
+- **İçerik anahtarı değişmez.** Telefondaki uygulama aynı anahtarla açılır; değişirse kullanıcı kendi içeriğine giremez. `build-site.js` bu yüzden anahtar yoksa durur.
+- **Yayına yalnız özgün içerik girer.** Başkasına ait sınav metni ne uygulamaya ne depoya konur. `tools/overlap.js` altı kelimelik ortaklığı yakalar, `tools/scan.js` yayındaki bütün metinleri tarar (beklenen: “marked as past paper 0”).
+- **Kişisel bilgi yayınlanmaz:** ad, e-posta, puanlar, ilerleme, anahtar. Kodda, commit mesajında, bu dosyada ve dış isteklerde de geçmez. `deploy.sh` denetler ve bulursa durur.
+- **Başlanmış deneme değişmez.** Denemelerin soruları değişirse eski hâli saklanır (`was`, `v` alanları), çünkü eski sonuçlar eski sorularla gösterilir.
+- **Sayılar dürüst olmalı.** Tahmini puan hata payıyla birlikte gösterilir; küçük fark başarı ya da düşüş diye sunulmaz; kaydedilmemiş veri uydurulmaz.
+- Commit mesajları İngilizce, tek satır, ne değiştiğini söyler. Kullanıcı istemedikçe pull request açma. Commit, kod ve depoya model adı yazma.
+
+## İki depo
+
+| | Çalışma deposu (`yds/`) | Herkese açık depo (`yds-quest/`) |
+|---|---|---|
+| İçinde | bütün kaynak: soru metinleri, testler, araçlar | derlenmiş uygulama + `src/` altında uygulama kodu |
+| Uzak kopya | **yok** (bkz. ROADMAP, “Riskler”) | GitHub, GitHub Pages |
+| Elle değiştirilir mi | evet | **hayır**, `deploy.sh` yazar (README.md hariç) |
+
+**Yalnız herkese açık depo varsa** (yeni bir oturum): kod `src/app` içinde değiştirilebilir ve anahtarsız derlenir. İçerik değiştirilemez, testler yoktur.
+```
+cd src && npm i --no-save esbuild@0.28.2 @fontsource-variable/hanken-grotesk@6.0.0 @fontsource-variable/source-serif-4@6.0.0
+node tools/build-site.js --kod        # çıktı src/site/, içerik (c/) yayındakiyle aynı kalır
+```
+Çıktıyı köke kopyala; `src/site` ve `src/node_modules` commit edilmez. Yeni soru eklemek için kullanıcıdan proje yedeğini iste.
+
+## Komutlar (çalışma deposu)
+
+```
+node tools/build-bank.js                 # tools/ içindeki metinlerden app/data
+node tools/build-site.js                 # app + app/data -> site/ (şifreli içerik, çevrimdışı)
+tools/test.sh 1 ; tools/test.sh 2 ; tools/test.sh 3   # üç parça, yan yana çalıştırılabilir
+tools/test.sh ad p46,p53                 # yalnız adı verilenler
+node tools/scan.js | head -1             # yayındaki bütün metinlerin taraması
+tools/deploy.sh "What changed"           # derle, gizlilik denetimi, yayınla, bittiğini bekle
+```
+Testler `site/` çıktısını dener: **önce derle.** Tek test 58 saniyede biter, bitmiyorsa böl. Süreyi aşan test tek başına bir kez yinelenir; gerçek hata yinelenmez. Geri dönüş: herkese açık depoda `git revert <commit>` ve push; telefon sonraki açılışta eski sürümü alır.
+
+## Mimari
+
+Çerçevesiz ES modülleri, tek CSS dosyası. Derleme her şeyi tek `index.html` içine koyar; içerik gzip + AES-GCM ile `c/*.bin` olur; anahtar aktarım koduyla gelir. Çevrimdışı parça önce önbellekten açar, güncelleme bir sonraki açılışta görünür.
+
+| Modül | Görevi |
+|---|---|
+| `store.js` | durum, kayıt, IndexedDB yedeği, iki cihazı birleştirme (`merge`), cevap kaydı |
+| `data.js` | bölümler (`SEC`, hedef süreler), soru seçimi (`draw`, `drawTopic`), tahmin (`estimate`), kelime aralıkları (`grade`, `STEP`) |
+| `main.js` | sayfalar ve yönlendirme (`route`, `shell`, `hd`), günlük plan (`plan`), ayarlar |
+| `quiz.js` / `exam.js` | alıştırma turu, okuma sayfası, açıklamalar / 80 soruluk deneme |
+| `words.js` / `drill.js` / `game.js` | kelime tekrarı / yedi kart türü ve defter testi / eşleştirme |
+| `notes.js`, `weekly.js`, `medal.js`, `books.js`, `ask.js` | defter, haftalık özet, rozetler, kitaplık, sözlük penceresi |
+| `ui.js`, `art.js`, `carry.js` | ortak parçalar ve hareketler / çizimler / aktarım kodu |
+
+Düğmeler `data-a="ad|değer"` ile çalışır, karşılığı `act.ad`. Bölüm rengi `body.dataset.sec` ve `[data-sec]` ile gelir, kullanıcının rengi `data-renk`.
+
+## İçerik ölçütleri
+
+- Kaynak: `tools/pool/<harf>-*.txt`. İlk şık doğrudur, 5 şık, `=` satırı Türkçe açıklama: cevabı **cümledeki hangi ipucunun** verdiğini söyler. Yeni harf `build-bank.js` ve `data.js` içindeki kalıplara eklenir.
+- Uzunluk gerçek sınavdaki gibi. Doğru şık en uzun şık olmamalı (şans oranı beşte bir).
+- Yazdıktan sonra `node work/blindpool.js <harf> <bölüm>` ile **anahtarsız çöz**, anahtarla karşılaştır. İkinci bir şık savunulabiliyorsa değiştir.
+- `tools/cover2.mjs`: dokunulan her kelimenin sözlükte karşılığı olmalı (`tools/dict-extra.txt`).
+- Zorluk sınırları `tools/cuts.json` içinde sabittir; yeni soru eskilerin düzeyini kaydırmaz.
+
+## Tasarım ölçütleri
+
+- Ana cihaz iPhone 16 Pro Max (440×956), tek elle kullanım. Cevaptan sonra önemli her şey **tek ekranda** kalır.
+- Yazı karşıtlığı en az 4,5; dokunma alanı en az 36 piksel; açık ve koyu temada, altı renkte. `p49.js` ölçer.
+- Hareket kısa olur, dokunmayı bekletmez, “hareketi azalt” ayarına uyar.
+- Metinler Türkçe, sade, suçlamayan. Rakam varsa neyin rakamı olduğu yazar.
+
+## Öğrenilmiş dersler
+
+- Sınıf adı eklemeden önce `app.css` içinde ara; kısa adlar birkaç kez çakıştı.
+- Fotoğrafa bakmadan “tamam” deme: taşan düğme, kaybolan renk gibi hatalar yalnız fotoğrafta göründü.
+- Testi yeşile çevirmek için gevşetme. Önce hatanın uygulamada mı testte mi olduğunu bul.
+- WebKit (`webkit.js`) Chromium'dan farklı taşar; ikisi de geçmeli.
+- Sayfa sekmeleri yeniden çizilirken rengi `hue()` korur; sayfa işlevini doğrudan çağırmak yetmeyebilir.
+- `git checkout <dosya>` kaydedilmemiş işi siler. Denemeden önce commit et.

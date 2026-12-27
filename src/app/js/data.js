@@ -132,7 +132,7 @@ export async function drawMini() { const l = []; for (const [k, n] of [['voc', 2
 
 // ---- estimate: expected correct answers out of 80
 // Practice items have 4 options, the exam has 5, so a lucky guess is worth less there.
-const full = e => isExamId(e[3]) && !/^m\d:/.test(e[3]) || (e[1] === 'rea' ? /^n/ : /^n[jklnopqr]/).test(e[3]); // as long as the real thing; shorter practice counts half
+const full = e => isExamId(e[3]) && !/^m\d:/.test(e[3]) || (e[1] === 'rea' ? /^n/ : /^n[jklnopqrs]/).test(e[3]); // as long as the real thing; shorter practice counts half
 const four = p => { const k = Math.max(0, (p - .25) / .75); return k + (1 - k) * .2; };
 export function estimate(until) {
   const base = (N.last || 65) / 100, secs = {}, all = until ? N.ev.filter(e => e[0] <= until) : N.ev; let tot = 0, v = 0;
@@ -157,7 +157,9 @@ export function priorities() { const e = estimate(); return SEC.map(s => { const
 export function planOrder(now = Date.now()) {
   const pr = priorities(), last = {}; for (const e of N.ev) last[e[1]] = Math.max(last[e[1]] || 0, e[0]);
   const age = x => last[x.k] ? (now - last[x.k]) / 864e5 : 999, old = pr.slice(1).filter(x => age(x) >= 5.5).sort((a, b) => age(b) - age(a) || b.v - a.v)[0];
-  return old ? [pr[0], { ...old, turn: 1 }, ...pr.slice(1).filter(x => x.k !== old.k)] : pr;
+  // what was practised yesterday waits a little, so that the same costly section does not take every day
+  const rest = pr.slice(1).filter(x => x !== old).sort((a, b) => b.v * Math.min(1, .3 + age(b) / 6) - a.v * Math.min(1, .3 + age(a) / 6));
+  return old ? [pr[0], { ...old, turn: 1 }, ...rest] : [pr[0], ...rest];
 }
 
 // ---- words

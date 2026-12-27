@@ -2,14 +2,11 @@
 import { N, save, dayNo, dayKey } from './store.js';
 import { WORDS } from './data.js';
 import { $, esc, ic, act, paint, buzz, tone, soundOn, pref, ring, burst } from './ui.js';
-import { brief, apart } from './words.js';
+import { brief, apart, twin } from './words.js';
 export const ROUND = 90;
 let G = null;
 const shuffle = l => l.map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
 // Mostly words still being learnt, some that are settled, and frequent new ones only when there is too little to play with.
-// aristocracy = aristokrasi: a pair that can be matched by its looks teaches nothing
-const bare = t => t.toLocaleLowerCase('tr').replace(/ph/g, 'f').replace(/[cçq]/g, 'k').replace(/[ıy]/g, 'i').replace(/ş/g, 's').replace(/ğ/g, 'g').replace(/ö/g, 'o').replace(/ü/g, 'u').replace(/(.)\1/g, '$1');
-export const twin = w => { const a = bare(w.w).slice(0, 4); return brief(w.m).split(/[^\p{L}]+/u).some(x => x.length > 3 && bare(x).slice(0, 4) === a); };
 function pool() {
   const all = WORDS.filter(w => !twin(w)), met = all.filter(w => N.box[w.id] != null && !N.kn[w.id]), young = met.filter(w => N.box[w.id] < 4).sort((a, b) => b.rank - a.rank).slice(0, 160), old = met.filter(w => N.box[w.id] >= 4);
   let l = [...shuffle(young).slice(0, 70), ...shuffle(old).slice(0, 25)]; if (l.length < 40) { const s = new Set(l); l = l.concat(all.filter(w => !s.has(w) && !N.kn[w.id]).sort((a, b) => b.rank - a.rank).slice(0, 60 - l.length)); } return shuffle(l);

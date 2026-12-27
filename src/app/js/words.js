@@ -109,4 +109,17 @@ export function list(q, f) {
   if (f === 'due') { const s = new Set(wordsDue().map(w => w.id)); l = l.filter(w => s.has(w.id)); } if (f === 'know') l = l.filter(w => learnt(w.id)); if (f === 'hard') l = l.filter(w => N.box[w.id] === 0 && !N.kn[w.id]);
   return l.slice().sort((a, b) => b.rank - a.rank);
 }
+// aristocracy = aristokrasi: a pair that can be matched by its looks teaches nothing
+const bare = t => t.toLocaleLowerCase('tr').replace(/ph/g, 'f').replace(/[cçq]/g, 'k').replace(/[ıy]/g, 'i').replace(/ş/g, 's').replace(/ğ/g, 'g').replace(/ö/g, 'o').replace(/ü/g, 'u').replace(/(.)\1/g, '$1');
+export const twin = w => { const a = bare(w.w).slice(0, 4); return brief(w.m).split(/[^\p{L}]+/u).some(x => x.length > 3 && bare(x).slice(0, 4) === a); };
+// The exam words of a text just read, each with the piece of the sentence it stood in. Known ones stay out, new ones come first.
+const ODD = /^(minutes?|sounds?|preferred|bears?|superiors?|suffering|bridges?|incoming)$/i; // usually mean something else in a text than on the card
+export function fromText(text, n = 6) {
+  const got = new Map();
+  for (const s of text.replace(/\s+/g, ' ').split(/(?<=[.!?])\s+(?=[A-Z“"'‘])/)) for (const m of s.matchAll(/[A-Za-z]+(?:-[A-Za-z]+)*/g)) {
+    if (m[0].length < 5 || (m.index && /^[A-Z]/.test(m[0]))) continue; const h = lookup(m[0]), x = h && h.x; if (!x || !x.p || learnt(x.id) || got.has(x.id) || ODD.test(m[0]) || twin(x) || m[0].replace(formRe(x.w), '')) continue;
+    let a = Math.max(0, m.index - 52), z = Math.min(s.length, m.index + m[0].length + 48); if (a) a = s.indexOf(' ', a) + 1; if (z < s.length) z = s.lastIndexOf(' ', z); got.set(x.id, { x, w: m[0], l: (a ? '… ' : '') + s.slice(a, m.index), r: s.slice(m.index + m[0].length, z) + (z < s.length ? ' …' : '') });
+  }
+  return [...got.values()].sort((a, b) => (N.box[a.x.id] != null) - (N.box[b.x.id] != null) || b.x.rank - a.x.rank).slice(0, n);
+}
 export const stateOf = id => N.kn[id] ? 'biliniyor' : N.box[id] == null ? '' : N.box[id] === 0 ? 'zor' : N.box[id] >= 4 ? 'öğrenildi' : 'öğreniliyor';

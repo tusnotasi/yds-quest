@@ -13,6 +13,7 @@ const blank = () => ({
   ex: {},        // mock exams: exam id -> attempt
   notes: [], gone: {}, flags: {}, rec: {}, minis: [], dk: {}, tz: {},
   days: {},      // "YYYY-MM-DD" -> [answers, correct, seconds, words]
+  look: '',      // colour and pattern
   plan: null, prior: {}, lx: {}, ai0: {}, old: null
 });
 

@@ -16,6 +16,16 @@ const P = {
   irr: () => [-4, 28, 60].map(x => c(x, 72, 13, M)).join('') + c(100, 34, 17, 1) + [140, 172, 204].map(x => c(x, 72, 13, M)).join('') + '<circle cx="100" cy="72" r="13" fill="none" stroke="#fff" stroke-width="3" opacity=".5"/>', // one out of line
 };
 export const secArt = (k, cls = '') => P[k] ? `<svg class="sa ${cls}" viewBox="0 0 200 120" preserveAspectRatio="xMidYMid slice" fill="#fff" aria-hidden="true">${P[k]()}</svg>` : '';
+// The pattern behind the header of the first page, chosen by the person. It grows out of the upper right corner.
+const at = (x, y) => Math.hypot(300 - x, y), grid = (n, f) => Array.from({ length: n * n }, (_, i) => f(i % n, i / n | 0)).join('');
+const H = {
+  isin: () => Array.from({ length: 6 }, (_, i) => { const p = a => `${(300 - 460 * Math.cos(a)).toFixed(1)} ${(460 * Math.sin(a)).toFixed(1)}`, a = (i * 16 + 3) * Math.PI / 180; return `<path d="M300 0L${p(a)}L${p(a + .14)}z" opacity="${.75 - i * .07}"/>`; }).join('') + c(300, 0, 62, .9),
+  dalga: () => Array.from({ length: 8 }, (_, i) => `<path d="M-20 ${i * 34 + 6}${'q20 -26 40 0t40 0'.concat(' 40 0'.repeat(6))}" fill="none" stroke="#fff" stroke-width="${9 - i * .8}" stroke-linecap="round" opacity="${.85 - i * .08}"/>`).join(''),
+  yaprak: () => grid(5, (x, y) => { const X = x * 60, Y = y * 60, k = (x * 7 + y * 5 + x * y) % 4; return `<path d="${[`M${X} ${Y}h60a60 60 0 0 1-60 60z`, `M${X + 60} ${Y}v60a60 60 0 0 1-60-60z`, `M${X + 60} ${Y + 60}h-60a60 60 0 0 1 60-60z`, `M${X} ${Y + 60}v-60a60 60 0 0 1 60 60z`][k]}" opacity="${[.9, .5, .7, .35][(x + 2 * y) % 4]}"/>`; }),
+  nokta: () => grid(12, (x, y) => { const X = x * 25 + 12, Y = y * 25 + 12, r = 11.5 - at(X, Y) / 27; return r > 1 ? c(X, Y, r.toFixed(1), .85) : ''; }),
+  gece: () => '<path d="M236 58a56 56 0 1 0 30 98a46 46 0 0 1-30-98z"/>' + [[40, 40, 3], [92, 84, 5], [130, 28, 4], [60, 142, 4], [128, 178, 3], [276, 40, 4], [180, 22, 3], [22, 96, 3], [206, 214, 5], [266, 232, 3], [152, 236, 3], [96, 226, 4]].map(([x, y, r]) => c(x, y, r, .9)).join(''),
+};
+export const homeArt = (k, cls = 'ha') => H[k] ? `<svg class="${cls}" viewBox="0 0 300 300" preserveAspectRatio="xMaxYMin slice" fill="#fff" aria-hidden="true">${H[k]()}</svg>` : '';
 // A filled-in answer form for a mock: its own pattern before, the share of right answers after.
 export function formArt(id, share = null) {
   let h = 7; for (const x of id) h = h * 31 + x.charCodeAt(0) | 0; const r = () => { h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; }, rows = Array.from({ length: 12 }, () => r() * 5 | 0);

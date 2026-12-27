@@ -10,7 +10,7 @@ export const setHome = f => { home = f; };
 const A = () => N.ex[X.e.id];
 export async function openExam(id) {
   const e = await loadExam(id); X = { e, i: 0 }; let a = N.ex[id];
-  if (!a || a.done) { a = N.ex[id] = { a: Array(80).fill(-1), f: [], c: {}, q: Array(80).fill(0), left: LIMIT, i: 0, v: 2, at: Date.now(), prev: a && a.done ? [...(a.prev || []), [a.day, a.score]] : [] }; save(); }
+  if (!a || a.done) { a = N.ex[id] = { a: Array(80).fill(-1), f: [], c: {}, q: Array(80).fill(0), left: LIMIT, i: 0, v: 3, at: Date.now(), prev: a && a.done ? [...(a.prev || []), [a.day, a.score]] : [] }; save(); }
   X.i = a.i || 0; X.last = Date.now(); clearInterval(tick); tick = setInterval(clock, 1000); awake(true); draw();
 }
 // Target times per section add up to about 160 minutes, which leaves twenty to look back.

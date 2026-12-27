@@ -56,8 +56,8 @@ export const examDone = id => { const a = N.ex[id]; return !!(a && a.done); };
 // ---- questions in one shape: {id, sec, s, o:[5], a, passage, why, whyNot, src, official}
 export const isExamId = id => id.includes(':');
 export const examQ = (e, n) => {
-  const was = e.v1 && e.v1[n], a = was && N.ex[e.id], v1 = a && !a.v ? was : null /* taken before this question was changed */, q = v1 ? { ...v1, p: 0 } : e.q[n - 1]; if (!q || e.skip.includes(n)) return null; const sec = secAt(n).k;
-  return { id: e.id + ':' + n, sec, n, s: q.s, o: q.o, own: e.own, a: 'ABCDE'.indexOf(e.key[n - 1]), passage: q.p ? e.passages[q.p] : '', pk: q.p ? e.id + 'P' + q.p : '', why: (v1 ? v1.y : e.why[n]) || '', src: e.name, official: e.official, trap: e.z && e.z[n] };
+  const a = e.was && N.ex[e.id], w = a && e.was.find(x => (a.v || 1) < x[0] && x[1][n]), old = w && w[1][n] /* taken before this question was changed */, q = old || e.q[n - 1]; if (!q || e.skip.includes(n)) return null; const sec = secAt(n).k;
+  return { id: e.id + ':' + n, sec, n, s: q.s, o: q.o, own: e.own, a: 'ABCDE'.indexOf(old && old.k || e.key[n - 1]), passage: q.p ? q.t || e.passages[q.p] : '', pk: q.p ? e.id + 'P' + q.p : '', why: (old ? old.y : e.why[n]) || '', src: e.name, official: e.official, trap: old ? old.z : e.z && e.z[n] };
 };
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0;[a[i], a[j]] = [a[j], a[i]]; } return a; };
 export const bankQ = b => {
@@ -132,7 +132,7 @@ export async function drawMini() { const l = []; for (const [k, n] of [['voc', 2
 
 // ---- estimate: expected correct answers out of 80
 // Practice items have 4 options, the exam has 5, so a lucky guess is worth less there.
-const full = e => isExamId(e[3]) && !/^m\d:/.test(e[3]) || (e[1] === 'rea' ? /^n/ : /^n[jklnop]/).test(e[3]); // as long as the real thing; shorter practice counts half
+const full = e => isExamId(e[3]) && !/^m\d:/.test(e[3]) || (e[1] === 'rea' ? /^n/ : /^n[jklnopq]/).test(e[3]); // as long as the real thing; shorter practice counts half
 const four = p => { const k = Math.max(0, (p - .25) / .75); return k + (1 - k) * .2; };
 export function estimate(until) {
   const base = (N.last || 65) / 100, secs = {}, all = until ? N.ev.filter(e => e[0] <= until) : N.ev; let tot = 0, v = 0;

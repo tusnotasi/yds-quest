@@ -137,4 +137,4 @@ export function fromText(text, n = 6) {
   }
   return [...got.values()].sort((a, b) => (N.box[a.x.id] != null) - (N.box[b.x.id] != null) || b.x.rank - a.x.rank).slice(0, n);
 }
-export const stateOf = id => N.kn[id] ? 'biliniyor' : N.box[id] == null ? '' : N.box[id] === 0 ? 'zor' : N.box[id] >= 4 ? 'öğrenildi' : 'öğreniliyor';
+export const stateOf = id => N.kn[id] ? 'biliniyor' : N.box[id] == null ? '' : N.box[id] === 0 ? 'takıldığın' : N.box[id] >= 4 ? 'öğrenildi' : 'öğreniliyor';

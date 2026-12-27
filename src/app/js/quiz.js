@@ -46,7 +46,7 @@ export function stemHTML(q) {
 export const optHTML = (q, o, i, cls, extra = '') => { const tr = /[ğışİçöü]/.test(o) && q.sec === 'tra'; return `<button class="opt ${cls}" data-a="pick|${i}" lang="${tr ? 'tr' : 'en'}"><i>${'ABCDE'[i]}</i><span>${esc(o)}</span>${extra}</button>`; };
 
 // five long options have to fit with as little scrolling as possible
-export const dense = q => q.o.every(o => /^[IV]+$/.test(o)) ? ' ro' : q.o.reduce((a, o) => a + o.length, 0) > 380 ? ' lo' : '';
+export const dense = q => q.o.every(o => /^[IV]+$/.test(o)) ? ' ro' : q.o.reduce((a, o) => a + o.length, 0) > (q.passage ? 240 : 380) ? ' lo' : '';
 let same = ''; // keeps the reading position while the passage stays the same
 function draw() {
   const q = R.qs[R.i], wide = q.passage ? ' two' : ''; R.t0 = Date.now(); R.lock = false;
@@ -54,8 +54,14 @@ function draw() {
 <main class="quiz${wide}">${q.passage ? `<section class="left">${passageHTML(q)}</section>` : ''}<section class="right"><p class="src"><b>${S[q.sec].n}</b> ${esc(q.src)}${isExamId(q.id) ? ', soru ' + q.n : ''}</p>${stemHTML(q)}<div class="opts${dense(q)}" id="opts">${q.o.map((o, i) => optHTML(q, o, i, '')).join('')}</div><div id="fb" aria-live="polite"></div></section></main>`, 'run', R.i ? 'next' : 'in');
   keepPlace(q); awake(true);
 }
-export function keepPlace(q) { const p = $('#app .pass'); /* not a closing sheet's copy */ if (!p) { same = ''; return; } if (same && same.k === q.pk) { p.scrollTop = same.y; if (same.h) p.style.maxHeight = same.h; } else same = { k: q.pk, y: 0 }; seeGap(p); p.addEventListener('scroll', () => { same.y = p.scrollTop; }, { passive: true }); grip(p); }
+export function keepPlace(q) { const p = $('#app .pass'); /* not a closing sheet's copy */ if (!p) { same = ''; return; } if (same && same.k === q.pk) { p.scrollTop = same.y < 40 ? 0 : same.y; if (same.h) p.style.maxHeight = same.h; } else same = { k: q.pk, y: 0 }; fit(p, q); seeGap(p); p.addEventListener('scroll', () => { same.y = p.scrollTop; }, { passive: true }); grip(p); }
 // In a cloze text the blank being asked about is brought into view.
+// On a phone, give the passage just as much room as leaves all five options on the screen. A height chosen with the grip wins.
+function fit(p, q) {
+  const o = $('#app .opts'); if (same.h || !o || innerWidth >= 900) return;
+  if (!same.fit || same.fit[0] !== q.id) { if (o.querySelector('.opt.done')) return; const f = $('.xnav'), H = document.documentElement.clientHeight /* innerHeight grows while a page slides in */, end = H - (f ? f.offsetHeight : 14); same.fit = [q.id, Math.max(H * .26, p.offsetHeight - Math.max(0, o.getBoundingClientRect().bottom + scrollY + 10 - end))]; }
+  if (same.fit[1] < p.offsetHeight) p.style.maxHeight = same.fit[1] + 'px';
+}
 function seeGap(p) { const g = p.querySelector('.gap.now'); if (!g) return; const y = g.getBoundingClientRect().top - p.getBoundingClientRect().top, h = p.clientHeight; if (y < 24 || y > h - 64) p.scrollTop += y - h * .45; }
 function grip(p) { const g = $('#app .grip'); if (!g) return; let y0 = null, h0, moved; g.onpointerdown = e => { y0 = e.clientY; h0 = p.offsetHeight; moved = false; g.setPointerCapture(e.pointerId); }; g.onpointermove = e => { if (y0 == null) return; const d = e.clientY - y0; if (Math.abs(d) > 4) moved = true; if (moved) { same.h = Math.max(110, Math.min(innerHeight * .74, h0 + d)) + 'px'; p.style.maxHeight = same.h; } }; g.onpointerup = g.onpointercancel = () => { y0 = null; setTimeout(() => { moved = false; }, 0); }; g.onclick = e => { e.stopPropagation(); if (moved) return; same.h = p.offsetHeight > innerHeight * .5 ? '34vh' : '68vh'; p.style.maxHeight = same.h; buzz(); }; }
 function answer(i) {

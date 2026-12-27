@@ -3,7 +3,7 @@ import { N, save, logAnswer, dayKey, dayNo } from './store.js';
 import { S, getQ, isExamId, TRAP, BANK } from './data.js';
 import { art } from './books.js';
 import { secArt } from './art.js';
-import { $, esc, md, ic, act, paint, sheet, closeSheet, mmss, pct, toast, buzz, swipe, awake, ring, burst, combo, fin, planDone, paceText } from './ui.js';
+import { $, esc, md, ic, act, paint, sheet, closeSheet, mmss, pct, toast, buzz, swipe, awake, ring, burst, combo, fin, planDone, paceText, pref, applyPrefs } from './ui.js';
 import { explain, aiBtn } from './ask.js';
 import { fromText, brief } from './words.js';
 
@@ -51,7 +51,18 @@ export const optHTML = (q, o, i, cls, extra = '') => { const tr = /[ğışİçö
 // five long options have to fit with as little scrolling as possible
 export const dense = q => q.o.every(o => /^[IV]+$/.test(o)) ? ' ro' : q.o.reduce((a, o) => a + o.length, 0) > (q.passage ? 240 : 380) ? ' lo' : '';
 let same = ''; // keeps the reading position while the passage stays the same
+// A text is read first, on a page of its own; the questions follow. Its time is shared out among them.
+const wantsRead = q => q.sec === 'rea' && q.passage && pref('oku') !== '0' && !(R.rd && R.rd[q.pk] != null) && !(R.i && R.qs[R.i - 1].pk === q.pk);
+const SZ = ['.92', '1', '1.12', '1.24'];
+function drawRead(q) {
+  const l = R.qs.filter(x => x.pk === q.pk), tt = BANK && BANK.titles && BANK.titles[l[0].id], w = q.passage.split(/\s+/).length; R.t0 = Date.now(); R.lock = true;
+  paint(`<main class="rdr"><header class="hd ${tt ? 'cv ' + tt[0] : 'ar'}">${tt ? art({ id: l[0].id, k: tt[0] }) : secArt('rea')}<div class="rt"><button class="rb" data-a="qexit" aria-label="Çık">${ic('x')}</button><button class="rb aa" data-a="raa" aria-label="Yazı boyutu">Aa</button></div><h1>${tt ? esc(tt[1]) : 'Paragraf'}</h1><p class="sub">${w} kelime, ${l.length} soru. Bilmediğin kelimeye dokun.</p></header><div class="page"><details class="qs"><summary>Önce soruları gör</summary><ol lang="en">${l.map(x => `<li>${esc(x.s.replace(/\s*____\.?/g, ' …'))}</li>`).join('')}</ol></details><div class="rtx en" lang="en">${under(esc(q.passage), q).split('\n').map(p => `<p>${p}</p>`).join('')}</div></div></main><footer class="fin"><span class="rpb" aria-hidden="true"><i></i></span><button class="b1" data-a="rgo">Sorulara geç</button></footer>`, 'read', R.i ? 'next' : 'in');
+  document.body.dataset.sec = tt ? 'bk' + tt[0] : 'rea'; awake(true); const bar = $('.rpb i'), on = () => { if (!bar.isConnected) return removeEventListener('scroll', on); const h = document.documentElement.scrollHeight - innerHeight; bar.parentNode.style.opacity = scrollY > 8 ? 1 : 0; bar.style.width = (h > 4 ? Math.min(1, scrollY / h) : 1) * 100 + '%'; }; addEventListener('scroll', on, { passive: true }); on();
+}
+act.rgo = () => { const q = R.qs[R.i]; (R.rd = R.rd || {})[q.pk] = Math.min(600, (Date.now() - R.t0) / 1000) / R.qs.filter(x => x.pk === q.pk).length; buzz(); draw(); };
+act.raa = () => { const i = (SZ.indexOf(pref('size') || '1') + 1) % SZ.length; pref('size', SZ[i]); applyPrefs(); buzz(); toast(['Küçük', 'Normal', 'Büyük', 'Çok büyük'][i] + ' yazı'); };
 function draw() {
+  if (wantsRead(R.qs[R.i])) return drawRead(R.qs[R.i]);
   const q = R.qs[R.i], wide = q.passage ? ' two' : ''; R.t0 = Date.now(); R.lock = false;
   paint(`<header class="bar"><button class="rb" data-a="qexit" aria-label="Çık">${ic('x')}</button><div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="${R.qs.length}" aria-valuenow="${R.i}">${R.qs.map((_, i) => `<i class="${R.res[i] ? (R.res[i][1] ? 'ok' : 'no') : i === R.i ? 'now' : ''}"></i>`).join('')}</div><span class="cnt">${R.i + 1} / ${R.qs.length}</span></header>
 <main class="quiz${wide}">${q.passage ? `<section class="left">${passageHTML(q)}</section>` : ''}<section class="right"><p class="src"><b>${S[q.sec].n}</b> ${esc(q.src)}${isExamId(q.id) ? ', soru ' + q.n : ''}</p>${stemHTML(q)}<div class="opts${dense(q)}" id="opts">${q.o.map((o, i) => optHTML(q, o, i, '')).join('')}</div><div id="fb" aria-live="polite"></div></section></main>`, 'run', R.i ? 'next' : 'in');
@@ -80,7 +91,7 @@ function tight() {
 function seeGap(p) { const g = p.querySelector('.gap.now'); if (!g) return; const y = g.getBoundingClientRect().top - p.getBoundingClientRect().top, h = p.clientHeight; if (y < 24 || y > h - 64) p.scrollTop += y - h * .45; }
 function grip(p) { const g = $('#app .grip'); if (!g) return; let y0 = null, h0, moved; g.onpointerdown = e => { y0 = e.clientY; h0 = p.offsetHeight; moved = false; g.setPointerCapture(e.pointerId); }; g.onpointermove = e => { if (y0 == null) return; const d = e.clientY - y0; if (Math.abs(d) > 4) moved = true; if (moved) { same.h = Math.max(110, Math.min(innerHeight * .74, h0 + d)) + 'px'; p.style.maxHeight = same.h; } }; g.onpointerup = g.onpointercancel = () => { y0 = null; setTimeout(() => { moved = false; }, 0); }; g.onclick = e => { e.stopPropagation(); if (moved) return; same.h = p.offsetHeight > innerHeight * .5 ? '34vh' : '68vh'; p.style.maxHeight = same.h; buzz(); }; }
 function answer(i) {
-  if (!R || R.lock) return; R.lock = true; const q = R.qs[R.i], ok = i === q.a, secs = (Date.now() - R.t0) / 1000;
+  if (!R || R.lock) return; R.lock = true; const q = R.qs[R.i], ok = i === q.a, secs = (Date.now() - R.t0) / 1000 + (R.rd && R.rd[q.pk] || 0);
   R.res.push([q.id, ok ? 1 : 0, i, Math.round(secs)]); logAnswer(q.sec, ok, q.id, secs, q.o.length); markTrap(q, i); save(); keep(); buzz(ok ? 1 : 2); combo(ok);
   $('#opts').innerHTML = q.o.map((o, j) => optHTML(q, o, j, 'done ' + (j === q.a ? ok ? 'ok hit' : 'ok' : j === i ? 'no' : ''), noteFor(q, j))).join('');
   $('#opts').querySelectorAll('button').forEach(b => { b.disabled = true; });

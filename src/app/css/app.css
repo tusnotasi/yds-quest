@@ -353,3 +353,6 @@ body.wkly{background:var(--deep)}.stry{position:relative;isolation:isolate;overf
 .gatebox .gn{font-size:.93rem;opacity:.85;margin-top:14px}
 /* the first meeting */
 .tn{background:var(--card);border-radius:20px;box-shadow:var(--sh);padding:16px;margin:0 0 14px}.tn h2{margin:0 0 6px}.tn p{margin:0;line-height:1.45}.tn .dim{margin-top:10px;font-size:.9rem}.tnd{display:flex;gap:8px;margin:14px 0 2px;padding:0;list-style:none}.tnd li{flex:1;display:grid;place-items:center;height:36px;border-radius:12px;background:var(--trk);font-weight:700;color:var(--dim)}.tnd li.now{box-shadow:inset 0 0 0 2px var(--rose);color:var(--rose);background:var(--pale)}.tnd li.f{background:var(--okb);color:var(--ok)}.tnd .ic{width:18px;height:18px}
+/* a new version is waiting */
+.upd{position:fixed;left:16px;right:16px;bottom:calc(78px + var(--sb));z-index:40;display:none;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:8px 8px 8px 18px;border-radius:16px;background:var(--card);box-shadow:0 14px 34px -12px rgb(0 0 0/.45),inset 0 0 0 1px var(--line);font-weight:600}.home .upd{display:flex}.upd b{display:grid;place-items:center;min-height:38px;padding:0 18px;border-radius:11px;background:var(--rose);color:var(--on)}
+@media(min-width:900px){.upd{left:232px;right:auto;bottom:16px;min-width:320px}}

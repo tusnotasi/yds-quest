@@ -85,7 +85,7 @@ Testler `site/` çıktısını dener: **önce derle.** Tek test 58 saniyede bite
 
 ## Mimari
 
-Çerçevesiz ES modülleri, tek CSS dosyası. Derleme her şeyi tek `index.html` içine koyar; içerik gzip + AES-GCM ile `c/*.bin` olur; anahtar aktarım koduyla gelir. Çevrimdışı parça önce önbellekten açar, güncelleme bir sonraki açılışta görünür.
+Çerçevesiz ES modülleri, tek CSS dosyası. Derleme her şeyi tek `index.html` içine koyar; içerik gzip + AES-GCM ile `c/*.bin` olur; anahtar aktarım koduyla gelir. Çevrimdışı parça (`site-src/sw.js`) önce önbellekten açar; her dosyanın özeti listededir, güncellemede yalnız değişen iner ve özeti tutmayan yayın kurulmaz. Yeni sürüm dokunulmamış uygulamada hemen, kullanılan uygulamada “Yenile” çubuğuyla gelir (`boot.js`).
 
 | Modül | Görevi |
 |---|---|

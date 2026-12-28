@@ -38,10 +38,6 @@ Deneme başlarken tahmin saklanıyor (`g`), sonuçta “Tahmin tuttu mu” yazı
 ### 2. Son iki hafta programı
 Şu an yalnız son hafta için ayrı davranış var. 14 gün kala yeni kelimeyi azaltan, denemeleri sınav saatine alan, son üç günü hafifleten bir takvim.
 
-### 3. Daha hafif güncelleme
-Her yeni sürüm telefona 1,7 MB'ı baştan indiriyor. Değişmeyen dosyalar önceki önbellekten alınsın.
-*Bitti sayılır:* yalnız kod değişince indirilen en çok 0,4 MB; yarıda kesilen güncelleme eskiyi bozmaz.
-
 ## Sonraki içerik
 
 Neye soru yazılacağını sınavdaki ağırlık belirler (`node tools/units.mjs weights`, 2019 ve sonrası 13 sınav): **bağlaç bilgisi yaklaşık 19 soruya dokunur** (cümle tamamlama 9,7; dilbilgisi 4,9; cloze 3,9). Edat 4, fiil biçimi 5. Devrik yapı, wish, isim cümleciği, özne-fiil uyumu, miktar tek başına neredeyse hiç sorulmuyor; bunlara yeni soru yazma.
@@ -74,6 +70,7 @@ Neye soru yazılacağını sınavdaki ağırlık belirler (`node tools/units.mjs
 - **Zayıflık haritası (27.12):** sınav 42 noktaya bölündü, her noktanın ağırlığı gerçek sınavlardan ölçüldü. Kutulu harita, dört ana beceri, nokta ayrıntısı, “Tam bana göre 10 soru”, tur sonunda önce/sonra, günlük plana bağlantı. Zayıf yeri önceden bilinen yapay öğrencide 30 gün, 24 ayrı şansla benzetildi: üç ölçütün her biri yalnız bir kez saptı; hiçbir bölüm unutulmadı.
 - **Yakın anlam ve cloze (28.12):** 30 yakın anlamlı cümle, 8 cloze metni (40 soru).
 - **Sıfırdan başlama (28.12):** kullanıcı uygulamayı sıfırdan kullanmak istedi. İlk kurulumda kod yapıştırınca “İlerlememi getir / Sıfırdan başla”; Ayarlar → Yedek altında “Sıfırdan başla”. Sınav tarihi, hedef, süre, görünüm kalır; eski ilerlemenin kopyası `yds2:once` ayarında, “Eski ilerlememi geri getir” ile döner.
+- **Hafif ve görünür güncelleme (28.12):** yalnız değişen dosyalar iner (kod değişince sayfa; 1,7 MB yerine sıkıştırılmadan 0,35 MB); yarım kalan yayın eskiyi bozmaz; dokunulmamış uygulama yeni sürümü kendiliğinden alır, kullanılıyorsa “Yeni sürüm hazır · Yenile” çıkar.
 - **Tanışma turu (28.12):** geçmişi olmayan kişiye 4 adımda 40 soru (sınavın yarısı, sınav düzeyi); bitince harita açılır. Yarıda bırakılabilir. Kayıtta `tn`.
 - **Yedek hatırlatması (28.12):** 40 cevap olunca (sonra her 200 yeni cevapta ya da 7 günde) Bugün sayfasında.
 - **Silinen uygulama (28.12):** kullanıcı yeni logo için eski simgeyi sildi, telefondaki ilerleme gitti; Claude sayfasındaki kayıttan geri alındı. İlk açılış sayfası artık kodun yerini söylüyor ve yedek dosyası kabul ediyor.

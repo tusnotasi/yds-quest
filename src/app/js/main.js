@@ -1,6 +1,6 @@
 // Pages, navigation, daily plan.
 import { N, save, boot, rescue, connect, onRemote, sync, dayNo, dayKey, errorsDue, errorsOpen, errorsDay, streak, mins, worked, hasOld, startOver, bringBack } from './store.js';
-import { SEC, S, PLAN, RESERVED, examDone, hasPast, hasFull, EXAMS, GUIDE, WORDS, setReader, loadCore, loadBank, draw, drawMini, drawTopic, topicStats, weakTopics, BANK, TRAP, QT, readStats, estimate, priorities, getQ, secAt, isExamId, wordsDue, wordsNew, trend, wordDay, drawOrder, planOrder, LEVEL, levels, mixOf , BAG } from './data.js';
+import { SEC, S, PLAN, RESERVED, examDone, hasPast, hasFull, EXAMS, GUIDE, WORDS, setReader, loadCore, loadBank, draw, drawMini, drawTopic, topicStats, weakTopics, BANK, TRAP, QT, readStats, estimate, priorities, getQ, secAt, isExamId, wordsDue, wordsNew, trend, wordDay, drawOrder, planOrder, LEVEL, levels, mixOf , BAG, drawWords } from './data.js';
 import { tablePage, round, bagDue, bagKnown } from './baglac.js';
 import { hunt, hunted, lastHunt, rate } from './kanit.js';
 import { mapHTML } from './vmap.js';
@@ -302,8 +302,9 @@ function pileCard(bl, wd) {
 function vocab() {
   const s = wordStats();
   const wd = wordDay(), bl = backlog().length, un = unsorted().length;
-  shell(hd('Kelime', `Haritan: en sık geçen ${s.top} kelime, önemliler üstte`, { x: mapHTML().replace('</svg>', '</svg><button class="vcap" disabled><span>Bir noktaya dokun, kelimeyi gör.</span></button>') + (un ? `<div class="scn"><button data-a="scan">${ic('layers')}<span><b>Kelime taraması</b><small>${un} sık kelimeye henüz bakmadın</small></span>${ic('next')}</button></div>` : '') }) + `<main class="page">
+  shell(hd('Kelime', `En sık geçen ${s.top} kelime, önemliler üstte. Noktaya dokun.`, { x: mapHTML().replace('</svg>', '</svg><button class="vcap" hidden></button>') + (un ? `<div class="scn"><button data-a="scan">${ic('layers')}<span><b>Kelime taraması</b><small>${un} sık kelimeye henüz bakmadın</small></span>${ic('next')}</button></div>` : '') }) + `<main class="page">
 <div class="tiles two"><button class="pri" data-a="wrev|due" ${s.due ? '' : 'disabled'}><em>${wd.rev}</em><b>Tekrar et</b><span>${s.due > wd.rev ? 'başladıkların önce' : s.due ? 'bugün sırası gelenler' : 'bugün tekrar yok'}</span></button><button data-a="wrev|new"><em>${wd.fresh || Math.min(5, N.newPerDay)}</em><b>Yeni kelime</b><span>en sık çıkanlardan</span></button></div>${paceHTML(wd)}
+<div class="box vqb">${rw('vq', 'sheet', 'Sınav gibi 6 soru', 'Çalıştığın kelimeler, cümle içinde')}</div>
 ${pileCard(bl, wd)}
 <button class="gm" data-a="game"><span class="gi" aria-hidden="true"><i></i><i class="f"></i><i class="f"></i><i></i><i></i><i></i></span><span><b>Eşleştirme oyunu</b><small>${recText()}</small></span><span class="pl">${ic('play')}</span></button>
 <h2>Kendi turun</h2><section class="set">${sel('cnt', 'Kaç kelime', nums([5, 10, 15, 20, 30]), CNT)}${sel('lvl', 'Zorluk', LV, LVL)}<div class="row"><button class="b1" data-a="wpk">Başla</button></div></section><h2>Kısa kart turları <small>10 kart, 3 dakika</small></h2>${shelfOf(['phr', 'syn', 'kol', 'edat', 'anl'])}
@@ -323,6 +324,7 @@ function vlist() {
 }
 act.vmore = () => { VN += 100; vlist(); }; act.vl = v => { VL = +v; VN = 60; buzz(); const y = scrollY; wordList(); scrollTo(0, y); };
 act.scan = () => busy(() => scan(() => go('kelime')));
+act.vq = () => busy(async () => start('Kelimelerinle 6 soru', await drawWords(6), () => go('kelime')));
 act.tri = () => busy(() => triage(() => go('kelime')));
 act.vf = v => { vf = v; VN = 60; buzz(); document.querySelectorAll('.sk .chip').forEach(b => { const on = b.dataset.a === 'vf|' + v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); vlist(); }; act.vw = w => openWord(w); act.wpk = () => busy(() => review('pick', () => go('kelime'), '', CNT, LVL)); act.wrev = k => busy(() => review(k, () => go('kelime')));
 document.addEventListener('word', () => { if (page === 'kelime-liste' && document.body.classList.contains('home')) vlist(); });

@@ -150,6 +150,14 @@ export function fromText(text, n = 6) {
   }
   return [...got.values()].sort((a, b) => (N.box[a.x.id] != null) - (N.box[b.x.id] != null) || b.x.rank - a.x.rank).slice(0, n);
 }
+// A vocabulary question answered wrong: the word that was right comes back tomorrow, and the one taken for it is noted as not known.
+export function missed(q, i) {
+  const l = ofQuestion(q), r = l.find(v => v.a), c = l.find(v => v.w === q.o[i]), y = c && c.x && c.x.id;
+  if (y && N.box[y] == null && !N.kn[y]) N.star[y] = 1;
+  if (!r || !r.x) return ''; const id = r.x.id;
+  if (learnt(id)) { delete N.kn[id]; N.box[id] = 1; } else if (N.box[id] == null) { N.box[id] = 0; N.star[id] = 1; }
+  N.due[id] = dayNo() + 1; return r.x.w;
+}
 // The words that decide a question: for a vocabulary question its five options, otherwise the exam words in it that are not learnt yet.
 export function ofQuestion(q) {
   const en = t => !/[ğışİçöü]/.test(t);

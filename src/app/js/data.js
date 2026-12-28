@@ -184,6 +184,12 @@ export async function drawOrder(sec) {
   await loadBank(); const seen = lastSeen(), wait = held(), used = new Set(), val = b => (seen[b.id] ? 1 + seen[b.id] / 1e13 : 0) - (seen[b.id] ? 0 : b.lv === 3 ? .9 : b.lv === 2 ? .5 : 0) + Math.random() * .3, all = BANK.items.filter(b => b.c === sec && b.k && !b.ret && !N.flags[b.id] && b.o.length === 5 && !wait(b) && !(b.id[0] === 'd' && N.ex['m' + b.id[1]])).map(b => [b, val(b)]).sort((x, y) => x[1] - y[1]);
   return ORDER[sec].map(k => { const x = all.find(([b]) => b.k === k && !used.has(b.id)); if (!x) return null; used.add(x[0].id); return bankQ(x[0]); }).filter(Boolean);
 }
+// Six questions as the paper asks them, about the words this person is working on: first those whose answer is such a word, then those that hold one among the options.
+export async function drawWords(n = 6) {
+  await loadBank(); const seen = lastSeen(), wait = held(), used = new Set(), mine = id => !!id && !N.kn[id] && (N.box[id] != null ? N.box[id] < 4 : !!N.star[id]);
+  const rate = b => { const id = b.o.map(o => { const h = lookup(o); return h && h.x && h.x.id; }); return (mine(id[0]) ? 4 : 0) + id.slice(1).filter(mine).length - (seen[b.id] ? 10 : 0) + (b.lv === 3 ? 1.5 : 0) + Math.random() * 2; };
+  return BANK.items.filter(b => b.c === 'voc' && !b.ret && !N.flags[b.id] && !wait(b)).map(b => [rate(b), b]).sort((a, b) => b[0] - a[0]).filter(([, b]) => !used.has(b.o[0]) && used.add(b.o[0])).slice(0, n).map(([, b]) => bankQ(b));
+}
 // One grammar topic: what has not been seen comes first, the questions of exam length before the short ones; the round then climbs from easy to hard.
 export async function drawTopic(i, n) {
   await loadBank(); const seen = lastSeen(), wait = held();

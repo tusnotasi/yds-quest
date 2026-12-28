@@ -2,7 +2,7 @@
 import { N } from './store.js';
 import { WORDS, learnt } from './data.js';
 import { esc, pref, calm, painted, act, buzz } from './ui.js';
-const COLS = 41, STATE = { k: 'biliyorsun', l: 'öğreniyorsun', s: 'sırada', n: 'bakmadın' };
+const COLS = 44, STATE = { k: 'biliyorsun', l: 'öğreniyorsun', s: 'sırada', n: 'bakmadın' };
 let TOP = null;
 export const top = () => TOP || (TOP = WORDS.filter(w => (w.p || 0) >= 3).sort((a, b) => b.rank - a.rank || a.i - b.i));
 export const mapState = w => learnt(w.id) ? 'k' : N.box[w.id] != null ? 'l' : N.star[w.id] ? 's' : 'n';
@@ -14,7 +14,7 @@ export function mapHTML() {
 // A finger on a point names the word.
 function wire(svg) {
   const cap = svg.parentNode.querySelector('.vcap'), ring = svg.querySelector('.at'), l = top(); if (!cap) return;
-  const show = e => { const r = svg.getBoundingClientRect(), k = r.width / (COLS * 10), col = Math.floor((e.clientX - r.left) / k / 10), i = Math.floor((e.clientY - r.top) / k / 10) * COLS + col, w = col >= 0 && col < COLS && l[i]; if (!w || cap.dataset.i === String(i)) return; cap.dataset.i = i; ring.removeAttribute('visibility'); ring.setAttribute('cx', col * 10 + 5); ring.setAttribute('cy', (i / COLS | 0) * 10 + 5); cap.innerHTML = `<b lang="en">${esc(w.w)}</b><span>${esc(w.m.split(';')[0])}</span><em>${STATE[mapState(w)]}</em>`; cap.disabled = false; cap.dataset.a = 'vw|' + w.w; };
+  const show = e => { const r = svg.getBoundingClientRect(), k = r.width / (COLS * 10), col = Math.floor((e.clientX - r.left) / k / 10), i = Math.floor((e.clientY - r.top) / k / 10) * COLS + col, w = col >= 0 && col < COLS && l[i]; if (!w || cap.dataset.i === String(i)) return; cap.dataset.i = i; ring.removeAttribute('visibility'); ring.setAttribute('cx', col * 10 + 5); ring.setAttribute('cy', (i / COLS | 0) * 10 + 5); cap.innerHTML = `<b lang="en">${esc(w.w)}</b><span>${esc(w.m.split(';')[0])}</span><em>${STATE[mapState(w)]}</em>`; cap.hidden = false; cap.style.top = (i < l.length / 2 ? r.height - cap.offsetHeight : 0) + 'px'; cap.dataset.a = 'vw|' + w.w; };
   svg.onpointerdown = e => { buzz(); show(e); }; svg.onpointermove = e => { if (e.pressure || e.buttons) show(e); };
 }
 // Points that changed since the map was last looked at light up one after another; the very first time the whole map sweeps in.

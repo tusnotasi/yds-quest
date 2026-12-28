@@ -6,7 +6,7 @@ import { secArt } from './art.js';
 import { $, esc, md, ic, act, paint, sheet, closeSheet, mmss, pct, toast, buzz, swipe, awake, ring, burst, combo, fin, planDone, paceText, pref, applyPrefs, calm } from './ui.js';
 import { explain, aiBtn } from './ask.js';
 import { byWord } from './baglac.js';
-import { fromText, brief, ofQuestion } from './words.js';
+import { fromText, brief, ofQuestion, missed } from './words.js';
 import { sentenceOf } from './notes.js';
 import { SPOT, spots, marksOf, remember } from './spots.js';
 
@@ -103,13 +103,13 @@ function seeGap(p) { const g = p.querySelector('.gap.now'); if (!g) return; cons
 function grip(p) { const g = $('#app .grip'); if (!g) return; let y0 = null, h0, moved; g.onpointerdown = e => { y0 = e.clientY; h0 = p.offsetHeight; moved = false; g.setPointerCapture(e.pointerId); }; g.onpointermove = e => { if (y0 == null) return; const d = e.clientY - y0; if (Math.abs(d) > 4) moved = true; if (moved) { same.h = Math.max(110, Math.min(innerHeight * .74, h0 + d)) + 'px'; p.style.maxHeight = same.h; } }; g.onpointerup = g.onpointercancel = () => { y0 = null; setTimeout(() => { moved = false; }, 0); }; g.onclick = e => { e.stopPropagation(); if (moved) return; same.h = p.offsetHeight > innerHeight * .5 ? '34vh' : '68vh'; p.style.maxHeight = same.h; buzz(); }; }
 function answer(i) {
   if (!R || R.lock) return; R.lock = true; const q = R.qs[R.i], ok = i === q.a, secs = (Date.now() - R.t0) / 1000 + (R.rd && R.rd[q.pk] || 0);
-  R.res.push([q.id, ok ? 1 : 0, i, Math.round(secs)]); logAnswer(q.sec, ok, q.id, secs, q.o.length, q.d); markTrap(q, i); save(); keep(); buzz(ok ? 1 : 2); combo(ok);
+  R.res.push([q.id, ok ? 1 : 0, i, Math.round(secs)]); logAnswer(q.sec, ok, q.id, secs, q.o.length, q.d); markTrap(q, i); const back = q.sec === 'voc' && !ok ? missed(q, i) : ''; save(); keep(); buzz(ok ? 1 : 2); combo(ok);
   $('#opts').innerHTML = q.o.map((o, j) => optHTML(q, o, j, 'done ' + (j === q.a ? ok ? 'ok hit' : 'ok' : j === i ? 'no' : ''), noteFor(q, j))).join('');
   $('#opts').querySelectorAll('button').forEach(b => { b.disabled = true; });
   if (!$('#opts').classList.contains('ro') && q.o.length > 3) { $('#opts').classList.add('fold'); if ([...$('#opts').querySelectorAll('.opt:not(.ok,.no)')].some(b => b.querySelector('em') || b.querySelector('span').scrollWidth > b.querySelector('span').clientWidth)) $('#opts').insertAdjacentHTML('afterend', '<button class="opm" data-a="opall">Diğer şıkları aç</button>'); }
   document.querySelectorAll('.prog i')[R.i].className = ok ? 'ok' : 'no';
   fillGap(q); const slow = secs > S[q.sec].t * 1.4, ev = evidence(q, $('#app'));
-  $('#fb').innerHTML = `<div class="fb ${ok ? 'ok' : 'no'}"><h3>${ic(ok ? 'check' : 'x')}${ok ? 'Doğru' : 'Doğru cevap ' + 'ABCDE'[q.a]}<small>${mmss(secs)}${slow ? ' (hedef ' + mmss(S[q.sec].t) + ')' : ''}</small></h3>${q.why ? `<p>${md(q.why)}</p>` : ''}${q.official === false ? '<p class="dim">Bu sınavın anahtarı resmî değil, Claude çözümü. Şüphelenirsen açıklama iste.</p>' : ''}${ok ? '' : `<div class="why"><p>Neden kaçtı?</p><div class="chips">${Object.entries(REASON).map(([k, t]) => `<button class="chip" data-a="qwhy|${k}" aria-label="${t}">${SHORT[k]}</button>`).join('')}</div><div id="fix" class="fix" aria-live="polite" hidden></div></div>`}<div class="row">${connectorBtn(q, ok)}${ev ? evBtn : ''}${aiBtn(q, 'qai')}${q.tr ? '<button class="b2" data-a="qtr">Metnin Türkçesi</button>' : ''}<button class="b2" data-a="qnote">Deftere ekle</button><button class="b2" data-a="qflag">Soru hatalı</button></div><div id="aibox" hidden></div></div><button class="b1 go" data-a="qnext">${R.i + 1 < R.qs.length ? 'Sonraki soru' : 'Sonucu gör'}</button>`;
+  $('#fb').innerHTML = `<div class="fb ${ok ? 'ok' : 'no'}"><h3>${ic(ok ? 'check' : 'x')}${ok ? 'Doğru' : 'Doğru cevap ' + 'ABCDE'[q.a]}<small>${mmss(secs)}${slow ? ' (hedef ' + mmss(S[q.sec].t) + ')' : ''}</small></h3>${q.why ? `<p>${md(q.why)}</p>` : ''}${back ? `<p class="vback">${ic('again')}<span><b lang="en">${esc(back)}</b> yarınki kelime tekrarında.</span></p>` : ''}${q.official === false ? '<p class="dim">Bu sınavın anahtarı resmî değil, Claude çözümü. Şüphelenirsen açıklama iste.</p>' : ''}${ok ? '' : `<div class="why"><p>Neden kaçtı?</p><div class="chips">${Object.entries(REASON).map(([k, t]) => `<button class="chip" data-a="qwhy|${k}" aria-label="${t}">${SHORT[k]}</button>`).join('')}</div><div id="fix" class="fix" aria-live="polite" hidden></div></div>`}<div class="row">${connectorBtn(q, ok)}${ev ? evBtn : ''}${aiBtn(q, 'qai')}${q.tr ? '<button class="b2" data-a="qtr">Metnin Türkçesi</button>' : ''}<button class="b2" data-a="qnote">Deftere ekle</button><button class="b2" data-a="qflag">Soru hatalı</button></div><div id="aibox" hidden></div></div><button class="b1 go" data-a="qnext">${R.i + 1 < R.qs.length ? 'Sonraki soru' : 'Sonucu gör'}</button>`;
   settle();
   $('.go').focus({ preventScroll: true });
 }
@@ -168,11 +168,16 @@ let LAST = null;
 act.qrev = i => { const [x, q] = LAST[+i]; setTimeout(() => evidence(q, $('#sheet')), 0); sheet(`${reviewHTML(q, x[2])}<div class="row"><button class="b1" data-a="close">Kapat</button><button class="b2" data-a="qrnote|${i}">Deftere ekle</button><button class="b2" data-a="qrflag|${i}">Soru hatalı</button></div>`, 'big'); };
 act.qrnote = (i, b) => { noteOf(LAST[+i][1]); b.disabled = true; }; act.qrflag = (i, b) => { flagIt(LAST[+i][1]); b.disabled = true; };
 // Words are learnt best in the sentence they were just read in.
+// The right word of a vocabulary question, set back into its sentence and cut to the part around it.
+function inSentence(q) {
+  const v = ofQuestion(q).find(o => o.a), [a, z] = q.s.split(/_{3,}/); if (!v || !v.x || z == null) return null;
+  return { x: v.x, w: v.w, l: a.length > 60 ? '… ' + a.slice(a.indexOf(' ', a.length - 58) + 1) : a, r: z.length > 56 ? z.slice(0, z.lastIndexOf(' ', 54)) + ' …' : z };
+}
 let HV = [];
 function harvest(qs) {
-  const t = [...new Set(qs.filter(q => q.sec === 'rea' || q.sec === 'clo').map(q => q.sec === 'rea' ? q.passage : qs.filter(x => x.pk === q.pk).reduce((s, x) => s.replace(new RegExp(`\\(${x.n}\\)\\s*____`), x.o[x.a]), q.passage).replace(/\(\d\d\)\s*____/g, '…')))]; if (!t.length) return ''; HV = fromText(t.join(' ')); if (!HV.length) return '';
+  const t = [...new Set(qs.filter(q => q.sec === 'rea' || q.sec === 'clo').map(q => q.sec === 'rea' ? q.passage : qs.filter(x => x.pk === q.pk).reduce((s, x) => s.replace(new RegExp(`\\(${x.n}\\)\\s*____`), x.o[x.a]), q.passage).replace(/\(\d\d\)\s*____/g, '…')))]; if (t.length) HV = fromText(t.join(' ')); else HV = qs.every(q => q.sec === 'voc') ? qs.map(inSentence).filter(Boolean) : []; if (!HV.length) return '';
   const fresh = HV.filter(h => N.box[h.x.id] == null).length;
-  return `<h2>Metinden kelimeler</h2><p class="dim">Az önce okuduğun cümlelerde geçtiler, sınavlarda da çıkıyorlar.</p><ul class="hv">${HV.map((h, i) => { const on = N.box[h.x.id] != null; return `<li><div><p class="en" lang="en">${esc(h.l)}<b>${esc(h.w)}</b>${esc(h.r)}</p><p><b lang="en">${esc(h.x.w)}</b> ${esc(brief(h.x.m))}</p></div><button class="rb ${on ? 'on' : ''}" data-a="hv|${i}" ${on ? 'disabled aria-label="Tekrarında"' : `aria-label="${esc(h.x.w)} kelimesini tekrarına ekle"`}>${ic(on ? 'check' : 'plus')}</button></li>`; }).join('')}</ul>${fresh > 1 ? `<button class="b2 hva" data-a="hvall">${fresh} kelimeyi tekrarıma ekle</button>` : ''}`;
+  return `<h2>${t.length ? 'Metinden kelimeler' : 'Bu turun kelimeleri'}</h2><p class="dim">${t.length ? 'Az önce okuduğun cümlelerde geçtiler, sınavlarda da çıkıyorlar.' : 'Her soruda doğru olan kelime, cümlesiyle.'}</p><ul class="hv">${HV.map((h, i) => { const on = N.box[h.x.id] != null; return `<li><div><p class="en" lang="en">${esc(h.l)}<b>${esc(h.w)}</b>${esc(h.r)}</p><p><b lang="en">${esc(h.x.w)}</b> ${esc(brief(h.x.m))}</p></div><button class="rb ${on ? 'on' : ''}" data-a="hv|${i}" ${on ? 'disabled aria-label="Tekrarında"' : `aria-label="${esc(h.x.w)} kelimesini tekrarına ekle"`}>${ic(on ? 'check' : 'plus')}</button></li>`; }).join('')}</ul>${fresh > 1 ? `<button class="b2 hva" data-a="hvall">${fresh} kelimeyi tekrarıma ekle</button>` : ''}`;
 }
 const keepWord = i => { const id = HV[i].x.id; if (N.box[id] != null) return 0; N.star[id] = 1; N.box[id] = 0; N.due[id] = dayNo() + 1; const b = $(`[data-a="hv|${i}"]`); b.innerHTML = ic('check'); b.className = 'rb on'; b.disabled = true; return 1; };
 const after = n => { save(); buzz(); const a = $('.hva'); if (a && HV.every(h => N.box[h.x.id] != null)) a.remove(); toast(n > 1 ? `${n} kelime yarınki tekrarında` : 'Yarınki tekrarında'); };

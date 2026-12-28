@@ -214,7 +214,7 @@ export function firsts(ev = N.ev) {
 }
 // ---- estimate: expected correct answers out of 80
 // Practice items have 4 options, the exam has 5, so a lucky guess is worth less there.
-const full = e => isExamId(e[3]) && !/^m\d:/.test(e[3]) || (e[1] === 'rea' ? /^n/ : /^n[jklnopqrstuvwxy]/).test(e[3]); // as long as the real thing; shorter practice counts half
+const full = e => isExamId(e[3]) && !/^m\d:/.test(e[3]) || (e[1] === 'rea' ? /^n/ : /^n[jklnopqrstuvwxyz]/).test(e[3]); // as long as the real thing; shorter practice counts half
 // How much easier than a question of the exam (on the scale of log odds): what is short is easier than what is long, and a question rated easy or medium is easier than a hard one. A right answer there says less, a wrong one more, so choosing easy rounds cannot raise the score. The sizes were chosen with tools/zorluk.mjs and tools/estsim.mjs.
 export const ease = e => { const l = full(e), d = e[6] || (isExamId(e[3]) ? 3 : 2); return isExamId(e[3]) ? l ? 0 : .2 : l ? [.45, .25, 0][d - 1] : [.55, .4, .2][d - 1]; };
 const four = p => { const k = Math.max(0, (p - .25) / .75); return k + (1 - k) * .2; };

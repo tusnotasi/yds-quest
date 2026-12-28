@@ -77,7 +77,7 @@ export function merge(a, b) {
   o.kn = { ...old.kn, ...neu.kn }; o.star = { ...old.star, ...neu.star }; o.lx = { ...old.lx, ...neu.lx }; o.lrn = { ...old.lrn, ...neu.lrn }; { const m = {}; for (const x of [...(old.rs || []), ...(neu.rs || [])]) m[x[0]] = x; o.rs = Object.values(m).sort((x, y) => x[0] - y[0]).slice(-60); } o.gone = { ...old.gone, ...neu.gone }; o.flags = { ...old.flags, ...neu.flags };
   o.tz = { ...old.tz, ...neu.tz }; o.tn = neu.tn || old.tn || null; o.kv = { ...old.kv }; for (const k in neu.kv || {}) if (!o.kv[k] || o.kv[k][2] <= neu.kv[k][2]) o.kv[k] = neu.kv[k]; o.cn = { ...old.cn }; for (const k in neu.cn || {}) if (!o.cn[k] || o.cn[k][2] <= neu.cn[k][2]) o.cn[k] = neu.cn[k]; o.dk = { ...old.dk }; for (const k in neu.dk || {}) if (!o.dk[k] || o.dk[k][2] <= neu.dk[k][2]) o.dk[k] = neu.dk[k];
   { const m = {}; for (const x of [...(old.minis || []), ...(neu.minis || [])]) m[x.at] = x; o.minis = Object.values(m).sort((x, y) => x.at - y.at).slice(-60); }
-  { const x = (old.rec || {}).m, y = (neu.rec || {}).m; if (x || y) o.rec = { m: !x ? y : !y ? x : [Math.max(x[0], y[0]), Math.max(x[1], y[1]), x[0] > y[0] ? x[2] : y[2]] }; }
+  o.rec = {}; for (const g of ['m', 'c']) { const x = (old.rec || {})[g], y = (neu.rec || {})[g]; if (x || y) o.rec[g] = !x ? y : !y ? x : [Math.max(x[0], y[0]), Math.max(x[1], y[1]), x[0] > y[0] ? x[2] : y[2]]; }
   for (const f of ['er', 'ex', 'own']) { o[f] = { ...old[f], ...neu[f] }; for (const k in old[f]) if (neu[f] && neu[f][k] && (old[f][k].at || 0) > (neu[f][k].at || 0)) o[f][k] = old[f][k]; }
   const nb = {}; for (const n of [...(old.notes || []), ...(neu.notes || [])]) if (!o.gone[n.d]) nb[n.d] = n;
   o.notes = Object.values(nb).sort((x, y) => y.d - x.d);

@@ -21,7 +21,7 @@ export const patTotal = () => Object.values(GUIDE.pn).reduce((a, b) => a + b, 0)
 // Each kind keeps one colour, on its card in the shelf and in its round.
 export const DHUE = { isk: 'rea', anl: 'res', edat: 'com', bag: 'gra', phr: 'voc', kol: 'clo', syn: 'tra', tw: 'res' };
 export const dueOfDeck = k => Object.entries(N.dk).filter(([id, v]) => id[0] === k[0] && v[1] <= dayNo()).length;
-export const patDue = () => Object.entries(N.dk).filter(([id, v]) => id[0] !== 'n' && v[1] <= dayNo()).length;
+export const patDue = () => Object.entries(N.dk).filter(([id, v]) => id[0] !== 'n' && id[0] !== 'c' && v[1] <= dayNo()).length;
 function pick(deck, n) {
   const t = dayNo(), all = PAT[deck], due = all.filter(x => N.dk[x.id] && N.dk[x.id][1] <= t).sort((a, b) => N.dk[a.id][1] - N.dk[b.id][1]), fresh = all.filter(x => !N.dk[x.id]);
   const l = [...due.slice(0, n), ...fresh].slice(0, n); return l.length ? l : mix(all).sort((a, b) => N.dk[a.id][0] - N.dk[b.id][0]).slice(0, n);

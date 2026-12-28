@@ -94,7 +94,7 @@ Testler `site/` çıktısını dener: **önce derle.** Tek test 58 saniyede bite
 | `spots.js` / `map.js` | sınavın 42 noktası, ağırlıkları, kişiye göre soru seçimi, günün bölümleri (`daySections`) / harita sayfası |
 | `main.js` | sayfalar ve yönlendirme (`route`, `shell`, `hd`), günlük plan (`plan`), ayarlar |
 | `quiz.js` / `exam.js` | alıştırma turu, okuma sayfası, açıklamalar / 80 soruluk deneme |
-| `cumle.js` | okuma metnini cümle cümle Türkçesiyle açan sayfa (çeviriler `tools/ceviri/`) |
+| `cumle.js` | okuma metnini cümle cümle Türkçesiyle açan sayfa (çeviriler `tools/ceviri/`) ve zor cümlelerin yeniden sorulması (`dk` içinde `c:` kimlikleri) |
 | `kanit.js` | Kanıt avı: paragrafta cevabı veren cümleyi bulma (kanıt, açıklamadaki tırnaklı alıntıdan) |
 | `vmap.js` | kelime haritası: sık kelimelerin nokta haritası (Kelime sayfası, tarama ve ayıklama sonu) |
 | `climb.js` | bugünün planı dağa tırmanış olarak (Bugün sayfası ve tur sonu) |

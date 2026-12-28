@@ -5,7 +5,7 @@ import { tablePage, round, bagDue, bagKnown } from './baglac.js';
 import { hunt, hunted, lastHunt, rate } from './kanit.js';
 import { sentences, sentenceDue, sentenceAll } from './cumle.js';
 import { mapHTML } from './vmap.js';
-import { openLesson, nextLesson, lessonList, lessons, lessonsKnown } from './ders.js';
+import { openLesson, nextLesson, lessonList, lessons, lessonsKnown, partsKnown, nextParts } from './ders.js';
 import { climbHTML } from './climb.js';
 import { journeyPage, standing, peakArt, PEAKS } from './zirve.js';
 import { iceClimb, iceRecord } from './buz.js';
@@ -175,15 +175,16 @@ act.res = () => busy(() => resume(() => go('bugun'))); act.resx = () => { dropPe
 
 // ---- the lessons
 function lessonPage() {
-  shell(`${hd('Kısa dersler', 'Her biri 5 dakika. Biten ders birkaç gün sonra kısaca yeniden sorulur.', { back: 'calis', art: 'gra' })}<main class="page"><ul class="lsls">${lessonList()}</ul></main>`);
+  shell(`${hd('Kısa dersler', 'Her biri 5 dakika. Biten ders birkaç gün sonra kısaca yeniden sorulur.', { back: 'calis', art: 'gra' })}<main class="page"><h2>Gramer</h2><ul class="lsls">${lessonList(false)}</ul><h2>Kelime parçaları <small>bilmediğin kelimeyi çöz</small></h2><ul class="lsls">${lessonList(true)}</ul></main>`);
 }
+act.lsparts = () => { const l = nextParts(); if (!l) return go('calis-ders'); openLesson(l.id, () => go('kelime'), (plan().items.find(i => i.k === 'ders' && i.id === l.id) || {}).k); };
 act.lsopen = id => openLesson(id, () => go('calis-ders'), (plan().items.find(i => i.k === 'ders' && i.id === id) || {}).k);
 
 // ---- practice
 function practice() {
   const e = estimate(), due = errorsDue().length, open = errorsOpen().length;
   shell(hd('Çalış', 'Kendi setin, kısa kart turları, bölümler', { art: 'rea' }) + `<main class="page">
-<button class="gm sbx" data-a="setb"><span class="ti">${ic('tune')}</span><span><b>Kendi setini kur</b><small>Bölümü, sayıyı ve zorluğu sen seç</small></span><span class="pl">${ic('play')}</span></button><button class="gm sbx lsgo" data-a="nav|calis-ders"><span class="ti">${ic('bolt')}</span><span><b>Kısa dersler</b><small>Tahmin et, kuralı gör, cümle kur · ${lessonsKnown()} / ${lessons().length}</small></span>${ic('next')}</button><div class="box erb">${sentenceRow()}${rw('err', 'again', 'Eski yanlışların', open ? `${due} soru bugün hazır, toplam ${open}` : 'Yanlış yaptıkça burada birikir', due ? `<span class="pill">${due}</span>` : '', !open)}</div>
+<button class="gm sbx" data-a="setb"><span class="ti">${ic('tune')}</span><span><b>Kendi setini kur</b><small>Bölümü, sayıyı ve zorluğu sen seç</small></span><span class="pl">${ic('play')}</span></button><button class="gm sbx lsgo" data-a="nav|calis-ders"><span class="ti">${ic('bolt')}</span><span><b>Kısa dersler</b><small>Gramer ve kelime parçaları · ${lessonsKnown()} / ${lessons().length}</small></span>${ic('next')}</button><div class="box erb">${sentenceRow()}${rw('err', 'again', 'Eski yanlışların', open ? `${due} soru bugün hazır, toplam ${open}` : 'Yanlış yaptıkça burada birikir', due ? `<span class="pill">${due}</span>` : '', !open)}</div>
 <div class="box erb">${rw('nav|calis-baglac', 'link', 'Bağlaç tablosu', `${bagKnown()} / ${BAG.length} oturdu · sınavda yaklaşık 19 soru`, miniRing(bagKnown() / BAG.length))}</div><h2>Kısa kart turları <small>10 kart, 3 dakika</small></h2>${shelfOf(['isk', 'anl', 'edat', 'bag', 'phr', 'kol', 'tw', 'syn'])}
 <h2>Bölümler</h2><p class="dim">Çubuk beklenen doğruluğunu, çizgi 90 puan için gereken yeri gösterir.</p><div class="sts">${SEC.map(s => { const x = e.secs[s.k], az = x.n < 10; return `<button class="sct" data-sec="${s.k}" data-a="nav|calis-${s.k}">${secArt(s.k)}<span><b>${s.n}</b><small>${s.from}-${s.to}. sorular</small></span><span class="stp1"><i class="tr ${az ? 'az' : ''}"><i style="width:${x.p * 100}%"></i><u></u></i><em class="${az ? 'az' : ''}">${az ? 'az veri' : pct(x.p)}</em></span></button>`; }).join('')}</div>
 <h2>Başvuru</h2><div class="box">${rw('nav|calis-konu', 'book', 'Gramer konuları', `${GUIDE.topics.length} konu: ipucu, kalıp, tuzak, örnek çözüm`)}${rw('nav|calis-okuma', 'text', 'Paragraf rehberi', '6 soru tipi, 5 tuzak')}${rw('nav|calis-yontem', 'bulb', 'Yöntem ve notlar', 'Sınav günü planı, özetler, eş anlam kümeleri')}${rw('nav|calis-defter', 'note', 'Defterin', `${N.notes.length} not`)}</div></main>`);
@@ -339,7 +340,7 @@ function vocab() {
   const wd = wordDay(), bl = backlog().length, un = unsorted().length;
   shell(hd('Kelime', `En sık geçen ${s.top} kelime, önemliler üstte. Noktaya dokun.`, { x: mapHTML().replace('</svg>', '</svg><button class="vcap" hidden></button>') + (un ? `<div class="scn"><button data-a="scan">${ic('layers')}<span><b>Kelime taraması</b><small>${un} sık kelimeye henüz bakmadın</small></span>${ic('next')}</button></div>` : '') }) + `<main class="page">
 <div class="tiles two"><button class="pri" data-a="wrev|due" ${s.due ? '' : 'disabled'}><em>${wd.rev || Math.min(10, s.due)}</em><b>Tekrar et</b><span>${!wd.rev && s.due ? 'bugünkü tamam, fazladan' : s.due > wd.rev ? 'başladıkların önce' : s.due ? 'bugün sırası gelenler' : 'bugün tekrar yok'}</span></button><button data-a="wrev|new"><em>${wd.fresh || Math.min(5, N.newPerDay)}</em><b>Yeni kelime</b><span>en sık çıkanlardan</span></button></div>${paceHTML(wd)}
-<div class="box vqb">${rw('vq', 'sheet', 'Sınav gibi 6 soru', 'Çalıştığın kelimeler, cümle içinde')}</div>
+<div class="box vqb">${rw('lsparts', 'layers', 'Kelime parçaları', `Bilmediğin kelimeyi parçalarından çöz · ${partsKnown().join(' / ')} ders`)}${rw('vq', 'sheet', 'Sınav gibi 6 soru', 'Çalıştığın kelimeler, cümle içinde')}</div>
 ${pileCard(bl, wd)}
 <div class="games"><button class="gbz" data-a="ice">${iceThumb}<span><b>Buz tırmanışı</b><small>${iceRecord() ? `Rekorun ${iceRecord()} m` : 'Anlamı seç, tırman'}</small></span></button><button class="gm" data-a="game"><span class="gi" aria-hidden="true"><i></i><i class="f"></i><i class="f"></i><i></i><i></i><i></i></span><span><b>Eşleştirme</b><small>${recText()}</small></span></button></div>
 <details class="own"><summary><span class="ti">${ic('tune')}</span><span><b>Kendi turunu kur</b><small>Kaç kelime ve hangi zorluk, sen seç</small></span>${ic('next')}</summary><section class="set">${sel('cnt', 'Kaç kelime', nums([5, 10, 15, 20, 30]), CNT)}${sel('lvl', 'Zorluk', LV, LVL)}<div class="row"><button class="b1" data-a="wpk">Başla</button></div></section></details><h2>Kısa kart turları <small>10 kart, 3 dakika</small></h2>${shelfOf(['tw', 'phr', 'syn', 'kol', 'edat', 'anl'])}

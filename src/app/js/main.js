@@ -9,7 +9,7 @@ import { pack, unpack, take } from './carry.js';
 import { start, resume, pending, dropPending, REASON } from './quiz.js';
 import { openExam, result, resultText, setHome } from './exam.js';
 import { drill, knownPat, patDue, patTotal, dueOfDeck, DHUE } from './drill.js';
-import { review, triage, backlog, wordStats, list, stateOf } from './words.js';
+import { review, triage, backlog, wordStats, list, stateOf, scan, unsorted } from './words.js';
 import { match } from './game.js';
 import { mapPage, focus } from './map.js';
 import { SPOT, daySections, remember, recalled } from './spots.js';
@@ -86,6 +86,7 @@ function plan() {
   const keepDone = N.plan && N.plan.d === d ? N.plan.done : {}, was = N.plan && N.plan.d === d ? N.plan.items.filter(i => keepDone[i.k] && (i.sec1 || i.foc)) : []; let left = M * 60 - was.reduce((a, i) => a + i.sec, 0); const items = [], le = lastExam(), days = le ? dayNo(new Date(le.day + 'T12:00')) : 0;
   const wd = wordDay(), w = wd.rev + wd.fresh; items.push({ k: 'word', t: 'Kelime', s: `${wd.rev} tekrar, ${wd.fresh} yeni`, sec: w * 14 }); left -= w * 14;
   if (backlog().length >= 40) items.push({ k: 'tri', t: 'Birikmiş kelimeleri ayıkla', s: '40 kelime, 2 dakika', sec: 90, opt: 1 });
+  if (!items.some(i => i.k === 'tri') && unsorted().length >= 40) items.push({ k: 'scan', t: 'Kelime taraması', s: '40 sık kelime, bildiklerini ele', sec: 120, opt: 1 });
   if (hunted() && Date.now() - lastHunt() > 2 * 864e5) items.push({ k: 'kv', t: 'Kanıt avı', s: '1 metin, cevabın cümlesini bul', sec: 480, opt: 1 }); // only for somebody who has tried it
   if (bagDue() >= 3) items.push({ k: 'bg', t: 'Bağlaç tekrarı', s: `${Math.min(10, bagDue())} bağlacın günü geldi, 3 dakika`, sec: 180, opt: 1 }); // only for somebody who has started the table
   const n = errorsDay(); if (n) { items.push({ k: 'err', t: 'Eski yanlışların', s: `${n} soru, en yeni kaçanlar önce`, sec: n * 80, n }); left -= n * 80; }
@@ -96,7 +97,7 @@ function plan() {
 }
 act.plan = async k => {
   const it = plan().items.find(x => x.k === k); if (k === 'word') return review('mix', () => go('bugun'), 'word');
-  if (k === 'pat') return busy(() => drill('mix', () => go('bugun'), 'pat')); if (k === 'tri') return busy(() => triage(() => go('bugun'), 'tri')); if (k === 'kv') return busy(() => hunt(() => go('bugun'))); if (k === 'bg') return round(() => go('bugun'), null, 'bg'); if (k === 'foc') return busy(() => focus(it.foc, it.n, () => go('bugun'), 'foc')); if (k === 'exam') return go('denemeler'); if (k === 'mini') return act.mini(); if (k === 'err') return errRun(it.n, 'err');
+  if (k === 'pat') return busy(() => drill('mix', () => go('bugun'), 'pat')); if (k === 'tri') return busy(() => triage(() => go('bugun'), 'tri')); if (k === 'scan') return busy(() => scan(() => go('bugun'), 'scan')); if (k === 'kv') return busy(() => hunt(() => go('bugun'))); if (k === 'bg') return round(() => go('bugun'), null, 'bg'); if (k === 'foc') return busy(() => focus(it.foc, it.n, () => go('bugun'), 'foc')); if (k === 'exam') return go('denemeler'); if (k === 'mini') return act.mini(); if (k === 'err') return errRun(it.n, 'err');
   busy(async () => start(it.t, await draw(it.sec1, it.n), () => go('bugun'), k));
 };
 async function busy(f) { try { document.body.classList.add('busy'); await f(); } catch (e) { console.error(e); toast('Yüklenemedi. Bağlantını kontrol edip yeniden dene.'); } document.body.classList.remove('busy'); }
@@ -124,7 +125,7 @@ const DAY = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
 function week() { const t = new Date(), off = (t.getDay() + 6) % 7, st = streak(); return `<section class="wk"><div>${DAY.map((n, i) => { const k = dayKey(Date.now() + (i - off) * 864e5), d = N.days[k], on = d && d[0] + d[3] > 0; return `<span class="${on ? 'f' : ''} ${i === off ? 'td' : ''} ${i > off ? 'nx' : ''}"><i>${on ? ic('check') : ''}</i>${n}</span>`; }).join('')}</div><p>${st ? ic('flame') : ''}<span>${st > 1 ? `<b>${st} gün</b> üst üste` : st === 1 ? 'Seri başladı' : 'Bugün başla'}</span></p></section>`; }
 // The phone keeps the only copy, so a stale backup is worth a line.
 function bkNudge() { if (!SITE) return ''; if (!pref('first')) pref('first', dayKey()); const d = pref('bk') || pref('first'), n = dayNo() - dayNo(new Date(d + 'T12:00')), since = N.ev.length - (+pref('bkn') || 0); return n < 7 && since < (pref('bk') ? 200 : 40) ? '' : `<div class="cont"><p>${pref('bk') ? (n ? `Son yedeğin ${n} gün önce.` : `Yedekten beri ${since} soru çözdün.`) : since >= 40 ? `${since} cevabın yalnız bu telefonda. Simge silinirse gider.` : 'Henüz yedek almadın.'}</p><button class="b1 sm" data-a="bkup">Yedek al</button></div>`; }
-const badge = k => `<i class="pb" data-sec="${k}">${secArt(k)}</i>`, PB = { kv: ['tra', 'aim'], bg: ['com', 'link'], foc: ['tra', 'aim'], tri: ['voc', 'layers'], err: ['tra', 'again'], pat: ['com', 'link'], mini: ['gra', 'clock'], exam: ['gra', 'sheet'] };
+const badge = k => `<i class="pb" data-sec="${k}">${secArt(k)}</i>`, PB = { scan: ['voc', 'layers'], kv: ['tra', 'aim'], bg: ['com', 'link'], foc: ['tra', 'aim'], tri: ['voc', 'layers'], err: ['tra', 'again'], pat: ['com', 'link'], mini: ['gra', 'clock'], exam: ['gra', 'sheet'] };
 const planBadge = k => k === 'word' ? badge('voc') : PB[k] ? `<i class="pb" data-sec="${PB[k][0]}">${ic(PB[k][1])}</i>` : badge(k.slice(4));
 // The plan is done: what the day brought, and what tomorrow already holds.
 function doneHTML(h) { const st = streak(); return `<div class="hs dn"><div><b data-up="${h[0]}">${h[0]}</b><span>soru</span></div><div><b>${h[0] ? pct(h[1] / h[0]) : '-'}</b><span>doğru</span></div><div><b data-up="${h[3]}">${h[3]}</b><span>kelime</span></div><div><b>${dur(h[2])}</b><span>çalışma</span></div></div>`; }
@@ -294,6 +295,7 @@ function vocab() {
   const wd = wordDay(), bl = backlog().length, fresh = s.top - s.topKnown - s.topSeen;
   shell(hd('Kelime', `Sınavlarda en sık geçen ${s.top} kelimenin durumu`, { art: 'voc', x: `<div class="cover" role="img" aria-label="${s.topKnown} biliniyor, ${s.topSeen} öğreniliyor, ${fresh} yeni"><i style="width:${k}%"></i><i class="m" style="width:${m}%"></i></div><p class="lg"><span><i class="f"></i><b>${s.topKnown}</b> biliniyor</span><span><i class="m"></i><b>${s.topSeen}</b> öğreniliyor</span><span><i class="z"></i><b>${fresh}</b> yeni</span></p>` }) + `<main class="page">
 <div class="tiles two"><button class="pri" data-a="wrev|due" ${s.due ? '' : 'disabled'}><em>${wd.rev}</em><b>Tekrar et</b><span>${s.due > wd.rev ? 'başladıkların önce' : s.due ? 'bugün sırası gelenler' : 'bugün tekrar yok'}</span></button><button data-a="wrev|new"><em>${wd.fresh || Math.min(5, N.newPerDay)}</em><b>Yeni kelime</b><span>en sık çıkanlardan</span></button></div>${paceHTML(wd)}
+${unsorted().length ? `<div class="box scn">${rw('scan', 'layers', 'Kelime taraması', `${unsorted().length} sık kelimeye henüz bakmadın`)}</div>` : ''}
 <button class="gm" data-a="game"><span class="gi" aria-hidden="true"><i></i><i class="f"></i><i class="f"></i><i></i><i></i><i></i></span><span><b>Eşleştirme oyunu</b><small>${recText()}</small></span><span class="pl">${ic('play')}</span></button>
 ${bl >= 10 ? `<div class="box" style="margin-top:12px">${rw('tri', 'layers', 'Birikenleri ayıkla', `${bl} kelime birikmiş. Bildiklerini hızlıca ayır.`)}</div>` : ''}<h2>Kendi turun</h2><section class="set">${sel('cnt', 'Kaç kelime', nums([5, 10, 15, 20, 30]), CNT)}${sel('lvl', 'Zorluk', LV, LVL)}<div class="row"><button class="b1" data-a="wpk">Başla</button></div></section><h2>Kısa kart turları <small>10 kart, 3 dakika</small></h2>${shelfOf(['phr', 'syn', 'kol', 'edat', 'anl'])}
 <div class="box" style="margin-top:14px">${rw('nav|kelime-liste', 'book', 'Kelime listesi', `${WORDS.length.toLocaleString('tr-TR')} kelime: ara, süz, durumunu gör`)}</div></main>`);
@@ -311,6 +313,7 @@ function vlist() {
   $('#vl').innerHTML = `<p class="dim vn">${n ? `${n.toLocaleString('tr-TR')} kelime` : 'Eşleşen kelime yok.'}</p><ul class="wls" ${n ? '' : 'hidden'}>${own.slice(0, 200).map(w => `<li><div><b lang="en">${esc(w)}</b><span>${esc(N.own[w].m)}</span></div><em>senin eklediğin</em></li>`).join('')}${l.slice(0, VN).map(w => `<li><button data-a="vw|${esc(w.w)}"><div><b lang="en">${esc(w.w)}</b><span>${esc(w.m)}</span></div><em>${wdots(w)}${w.p ? `<small>${w.p} sınav</small>` : ''}</em></button></li>`).join('')}</ul>${l.length > VN ? `<button class="b2 hva" data-a="vmore">Daha fazla göster</button>` : ''}`;
 }
 act.vmore = () => { VN += 100; vlist(); }; act.vl = v => { VL = +v; VN = 60; buzz(); const y = scrollY; wordList(); scrollTo(0, y); };
+act.scan = () => busy(() => scan(() => go('kelime')));
 act.tri = () => busy(() => triage(() => go('kelime')));
 act.vf = v => { vf = v; VN = 60; buzz(); document.querySelectorAll('.sk .chip').forEach(b => { const on = b.dataset.a === 'vf|' + v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); vlist(); }; act.vw = w => openWord(w); act.wpk = () => busy(() => review('pick', () => go('kelime'), '', CNT, LVL)); act.wrev = k => busy(() => review(k, () => go('kelime')));
 document.addEventListener('word', () => { if (page === 'kelime-liste' && document.body.classList.contains('home')) vlist(); });

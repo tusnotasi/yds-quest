@@ -1,6 +1,9 @@
 // State, saving, cloud sync and the import from the first version of the app.
 const KEY = 'yds2:state';
 export const dayNo = (t = Date.now()) => { const d = new Date(t); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); };
+// Before the first count is made (the day the app learnt to keep it), what the day's record already holds is taken over.
+export const todays = () => N.tdy && N.tdy.d === dayKey() ? N.tdy : { d: dayKey(), r: N.tdy ? 0 : (N.days[dayKey()] || [])[3] || 0, f: 0, p: 0 };
+export const tick = k => { const t = todays(); t[k]++; N.tdy = t; };
 export const dayKey = (t = Date.now()) => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 
 const blank = () => ({
@@ -19,7 +22,7 @@ const blank = () => ({
   look: '',      // colour and pattern
   rs: [],        // reading speed: [time, words a minute, words]
   lrn: {},       // word id -> the day it was learnt, for sixty days
-  plan: null, prior: {}, lx: {}, ai0: {}, old: null
+  plan: null, prior: {}, lx: {}, ai0: {}, old: null, tdy: null
 });
 
 export let N = blank();
@@ -81,6 +84,8 @@ export function merge(a, b) {
   for (const f of ['er', 'ex', 'own']) { o[f] = { ...old[f], ...neu[f] }; for (const k in old[f]) if (neu[f] && neu[f][k] && (old[f][k].at || 0) > (neu[f][k].at || 0)) o[f][k] = old[f][k]; }
   const nb = {}; for (const n of [...(old.notes || []), ...(neu.notes || [])]) if (!o.gone[n.d]) nb[n.d] = n;
   o.notes = Object.values(nb).sort((x, y) => y.d - x.d);
+  // what was done today of the day's words (r reviews, f new) and cards (p): a round left half way counts
+  { const a = old.tdy, b = neu.tdy; o.tdy = !a ? b || null : !b ? a : a.d === b.d ? { d: a.d, r: Math.max(a.r, b.r), f: Math.max(a.f, b.f), p: Math.max(a.p, b.p) } : a.d > b.d ? a : b; }
   o.days = { ...old.days }; for (const k in neu.days) o.days[k] = neu.days[k].map((v, i) => Math.max(v, (old.days && old.days[k] || [])[i] || 0));
   return o;
 }

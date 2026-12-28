@@ -1,5 +1,5 @@
 // Vocabulary: spaced repetition with recall first, meaning second.
-import { N, save, dayKey, dayNo } from './store.js';
+import { N, save, dayKey, dayNo, tick } from './store.js';
 import { WORDS, GUIDE, wordsDue, wordsNew, wordDay, grade, learnt, loadExs, EXS, lookup, STEP, LEVEL } from './data.js';
 import { $, esc, ic, act, paint as plain, toast, speak, buzz, bar, barMark, goBtn, linger, cardTap, pref, ring, burst, combo, liftCard, fin, planDone , tone} from './ui.js';
 const paint = (...a) => { plain(...a); document.body.dataset.sec = 'voc'; }; // the colour of these pages
@@ -15,7 +15,7 @@ function pick(n, lvl) {
 }
 export async function review(kind, onDone, key, n, lvl) {
   await loadExs().catch(() => {}); const due = wordsDue(), nw = wordsNew(), wd = wordDay();
-  const q = kind === 'pick' ? pick(n, lvl) : kind === 'new' ? nw.slice(0, wd.fresh || Math.min(5, N.newPerDay)).map(w => ({ w, intro: 1 })) : kind === 'due' ? due.slice(0, wd.rev).map(w => ({ w })) : [...due.slice(0, wd.rev).map(w => ({ w })), ...nw.slice(0, wd.fresh).map(w => ({ w, intro: 1 }))];
+  const q = kind === 'pick' ? pick(n, lvl) : kind === 'new' ? nw.slice(0, wd.fresh || Math.min(5, N.newPerDay)).map(w => ({ w, intro: 1 })) : kind === 'due' ? due.slice(0, wd.rev || 10).map(w => ({ w })) /* the day is done: ten more if asked for */ : [...due.slice(0, wd.rev).map(w => ({ w })), ...nw.slice(0, wd.fresh).map(w => ({ w, intro: 1 }))];
   if (!q.length) return toast('Bugün için kelime kalmadı'); W = { q, i: 0, ok: 0, rev: 0, seen: 0, bad: [], got: [], onDone, key, n: q.length }; draw();
 }
 const hl = (s, w) => { let h = esc(s); const b = w.toLowerCase().replace(/[^a-z ]/g, '').slice(0, Math.max(4, w.length - 2)); return h.replace(new RegExp('\\b(' + b + '[a-z]*)', 'i'), '<b>$1</b>'); };
@@ -86,11 +86,11 @@ function drag(c, show) {
   el.ontouchend = () => { if (x0 == null || !on) { x0 = null; return; } x0 = null; el.style.transition = 'transform .22s ease-out'; if (Math.abs(dx) > 80) { el.style.transition = 'none'; act.wg(dx > 0 ? 2 : 0); } else { el.style.transform = ''; el.dataset.go = ''; } };
 }
 const step = () => { W.i++; if (W.i < W.q.length) draw(); else end(); };
-const count = () => { const k = dayKey(), d = N.days[k] = N.days[k] || [0, 0, 0, 0]; d[3]++; W.seen++; save(); };
+const count = (as = 'r') => { tick(as); /* before the day's total: the first count takes that over */ const k = dayKey(), d = N.days[k] = N.days[k] || [0, 0, 0, 0]; d[3]++; W.seen++; save(); };
 act.wopen = () => { buzz(); W.q[W.i].open = 1; draw(); };
 const mark = g => { const c = W.q[W.i]; if ((!c.again && !(c.free && g)) || g === 0) grade(c.w.id, g); /* before its day, a right answer changes nothing */ if (!c.again) { count(); W.rev++; if (g) W.ok++; else W.bad.push(c.w); } if (g === 0 && !(c.again > 2)) W.q.splice(Math.min(W.q.length, W.i + 5), 0, { w: c.w, again: (c.again || 0) + 1 }); save(); };
 act.wg = g => { g = +g; W.q[W.i].r = g ? 1 : 0; buzz(g ? 1 : 2); const w = W.q[W.i].w, was = boxOf(w); mark(g); if (was < 4 && boxOf(w) >= 4) { W.got.push(w); tone(3); } const go = liftCard($('.card')); step(); go(g ? 1 : -1); };
-act.wlearn = () => { const c = W.q[W.i]; c.r = 1; grade(c.w.id, 0); W.q.splice(Math.min(W.q.length, W.i + 4), 0, { w: c.w, again: 1 }); count(); step(); };
+act.wlearn = () => { const c = W.q[W.i]; c.r = 1; grade(c.w.id, 0); W.q.splice(Math.min(W.q.length, W.i + 4), 0, { w: c.w, again: 1 }); count('f'); step(); };
 act.wknow = () => { W.q[W.i].r = 1; N.kn[W.q[W.i].w.id] = 1; count(); step(); };
 act.wexit = () => { clearTimeout(W.tm); const d = W.onDone; W = null; d(); };
 function end() {

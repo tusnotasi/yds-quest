@@ -44,6 +44,7 @@ Amaç yalnızca verilen komutları yerine getirmek değil, uygulamayı proaktif 
 ## Değişmez kurallar
 
 - **İlerleme kutsaldır.** Tek kopyası telefondadır. `yds2:state` alanlarını silme, yeniden adlandırma. Yeni alan `store.js` içindeki `blank()`e eklenir, `merge()` onu bilmelidir, eski kayıt yeni kodla açılmalıdır. Kullanıcıya yedek almadan ana ekran simgesini silmesini asla söyleme: simge silinince ilerleme de silinir.
+- **Yarıda bırakılan çalışma görünür.** Uygulama her an kapatılabilir: her cevap hemen kaydedilir, plan ve sayfalar yapılanı düşerek gösterir, aynı işe dönünce kaldığı yerden sürer. Plan yazıları veya parçaları değişirse `PLANV` yükseltilir.
 - **İçerik anahtarı değişmez.** Telefondaki uygulama aynı anahtarla açılır; değişirse kullanıcı kendi içeriğine giremez. `build-site.js` bu yüzden anahtar yoksa durur.
 - **Yayına yalnız özgün içerik girer.** Başkasına ait sınav metni ne uygulamaya ne depoya konur. `tools/overlap.js` altı kelimelik ortaklığı yakalar, `tools/scan.js` yayındaki bütün metinleri tarar (beklenen: “marked as past paper 0”).
 - **Kişisel bilgi yayınlanmaz:** ad, e-posta, puanlar, ilerleme, anahtar. Kodda, commit mesajında, bu dosyada ve dış isteklerde de geçmez. `deploy.sh` denetler ve bulursa durur.

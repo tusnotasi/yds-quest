@@ -1,5 +1,5 @@
 // Pattern cards: which preposition, which connector. Five choices, one tap, spaced like the words.
-import { N, save, dayKey, dayNo } from './store.js';
+import { N, save, dayKey, dayNo, tick, todays } from './store.js';
 import { STEP, loadPat, PAT, GUIDE, stems } from './data.js';
 import { $, esc, ic, md, act, paint as plain, toast, buzz, bar, barMark, goBtn, linger, cardTap, awake, ring, burst, combo, fin, planDone, tone } from './ui.js';
 const paint = (...a) => { plain(...a); document.body.dataset.sec = hueOf(); }, hueOf = () => DHUE[D ? D.q[D.i] && D.q[D.i].x.k : HK] || 'com'; let HK = ''; // the colour of these pages
@@ -36,6 +36,7 @@ let PH = null; const phMean = o => { const keys = s => { const [v, ...r] = s.toL
 const card = x => { if (x.k === 'isk') return { x }; if (x.k === 'syn') return synCard(x); const wrong = x.d || mix(PREP.filter(p => p !== x.a && !(x.x || []).includes(p))).slice(0, 4); return { x, a: x.a, o: mix([x.a, ...wrong.slice(0, 4)]) }; };
 export async function drill(deck, onDone, key) {
   await loadPat(); synDeck(); if (deck === 'not') PAT.not = noteCards(); const l = deck === 'mix' ? mix([...pick('edat', 2), ...pick('bag', 1), ...pick('tw', 1), ...pick('phr', 1), ...pick('syn', 1), ...pick('kol', 1), ...pick('isk', 2), ...pick('anl', 1)]) : pick(deck, 10);
+  if (key === 'pat') l.splice(Math.max(1, 10 - todays().p)); // the plan's ten cards: only what is left of them
   D = { deck, q: l.map(card), i: 0, ok: 0, got: 0, n: l.length, bad: [], onDone, key }; awake(true); draw();
 }
 const stepsD = (x, was) => { const b = (N.dk[x.id] || [0])[0]; return `<span class="lv wl4" role="img" aria-label="3 basamağın ${Math.min(3, b)} tanesi">${[1, 2, 3].map(i => `<i class="${i <= b ? 'f' : ''} ${was != null && i === b && b > was ? 'up' : ''}"></i>`).join('')}</span>`; };
@@ -65,7 +66,7 @@ function iskEnd() {
 }
 // What every kind of card leaves behind: its step, its day, the counters, and its return in this round after a miss.
 function record(x, c, ok) {
-  const was = (N.dk[x.id] || [0])[0]; if (!c.again) { const o = N.dk[x.id], b = ok ? Math.min(6, (o ? o[0] : 0) + 1) : 0; N.dk[x.id] = [b, dayNo() + STEP[b], Date.now()]; const k = dayKey(), d = N.days[k] = N.days[k] || [0, 0, 0, 0]; d[3]++; if (ok) D.ok++; else D.bad.push(x); save(); }
+  const was = (N.dk[x.id] || [0])[0]; if (!c.again) { if (D.key === 'pat') tick('p'); const o = N.dk[x.id], b = ok ? Math.min(6, (o ? o[0] : 0) + 1) : 0; N.dk[x.id] = [b, dayNo() + STEP[b], Date.now()]; const k = dayKey(), d = N.days[k] = N.days[k] || [0, 0, 0, 0]; d[3]++; if (ok) D.ok++; else D.bad.push(x); save(); }
   const v = N.dk[x.id], n = v[1] - dayNo(), got = was < 3 && v[0] >= 3; if (got) { D.got++; tone(3); } $('#wl4').innerHTML = `${stepsD(x, was)}<span class="${got ? 'got' : ''}">${got ? 'Oturdu! ' : ''}${n <= 1 ? 'yarın yeniden' : n + ' gün sonra yeniden'}</span>`; cardTap(act.dnext, () => clearTimeout(tm));
   if (!ok && !(c.again > 1)) D.q.splice(Math.min(D.q.length, D.i + 4), 0, { ...card(x), again: (c.again || 0) + 1 });
 }

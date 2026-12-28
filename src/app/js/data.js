@@ -1,5 +1,5 @@
 // Content: exam papers, practice bank, words. Everything about "what can be asked" lives here.
-import { N, dayNo, mins } from './store.js';
+import { N, dayNo, mins, todays } from './store.js';
 
 export const SEC = [
   { k: 'voc', n: 'Kelime', from: 1, to: 6, t: 60 },
@@ -250,7 +250,7 @@ export function planOrder(now = Date.now()) {
 export const learnt = id => N.kn[id] || (N.box[id] || 0) >= 4;
 export const wordsDue = () => { const t = dayNo(), l = WORDS.filter(w => N.box[w.id] != null && !N.kn[w.id] && (N.due[w.id] || 0) <= t).map(w => ({ ...w })); for (const k in N.own) if (N.own[k].due <= t && N.own[k].box < 6) l.push({ id: 'own:' + k, w: k, m: N.own[k].m, rank: 40, own: 1 }); const on = w => t - (w.own ? N.own[w.w].due : N.due[w.id] || 0) <= 7 ? 1000 : 0; /* started and running: never left alone for the sake of an old pile */ return l.sort((a, b) => on(b) + (N.star[b.id] ? 50 : 0) + b.rank - on(a) - (N.star[a.id] ? 50 : 0) - a.rank); };
 // One day of words: a fixed number of cards, reviews of running words first, new ones only where room is left.
-export function wordDay() { const t = dayNo(), m = mins(), max = m < 30 ? Math.round(m * .6) : Math.max(20, Math.round(m * .75)), due = wordsDue(), run = due.filter(w => t - (w.own ? N.own[w.w].due : N.due[w.id] || 0) <= 7).length, fresh = Math.max(0, Math.min(N.newPerDay, max - run, wordsNew().length), Math.min(3, N.newPerDay, asked())); return { rev: Math.min(due.length, max - fresh), fresh }; }
+export function wordDay() { const t = dayNo(), m = mins(), max = m < 30 ? Math.round(m * .6) : Math.max(20, Math.round(m * .75)), due = wordsDue(), run = due.filter(w => t - (w.own ? N.own[w.w].due : N.due[w.id] || 0) <= 7).length, quota = Math.max(0, Math.min(N.newPerDay, max - run, wordsNew().length), Math.min(3, N.newPerDay, asked())), was = todays(), fresh = Math.max(0, Math.min(quota - was.f, wordsNew().length)); /* what was done today comes off the day, so that a round left half way goes on from there */ return { rev: Math.max(0, Math.min(due.length, max - was.r - was.f - fresh)), fresh, done: was.r + was.f }; }
 // Words said to be unknown (in the scan or the dictionary) get a few places every day, however many reviews wait.
 const asked = () => WORDS.reduce((n, w) => n + (N.star[w.id] && N.box[w.id] == null && !N.kn[w.id] ? 1 : 0), 0);
 export const wordsNew = () => WORDS.filter(w => N.box[w.id] == null && !N.kn[w.id]).sort((a, b) => (N.star[b.id] ? 100 : 0) + b.rank - (N.star[a.id] ? 100 : 0) - a.rank);

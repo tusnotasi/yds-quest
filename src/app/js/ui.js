@@ -58,7 +58,7 @@ export const linger = ms => pref('gec') === '0' ? 0 : pref('gec') === '2' ? ms *
 // A tap on the answered card goes on; a tap on an English word opens its meaning, and the card waits.
 export const cardTap = (next, stop) => { $('.dtop').onclick = e => { if (e.target.closest('button') || !$('#sheet').hidden) return; if (!e.target.closest('.en')) return next(); stop(); const b = $('.wtgo'); if (b) b.classList.remove('wtgo'); }; };
 export const left = { y: 0 }; // where a page of the app was scrolled to when a round took over the screen
-export function paint(html, cls = '', anim = 'in') { if (document.body.classList.contains('home') && !/^home/.test(cls)) left.y = scrollY; const was = $('.prog.one i'), w0 = was && was.style.width; document.body.className = cls; delete document.body.dataset.sec; app.innerHTML = html; const bar = $('.prog.one i'); if (bar && w0 && bar.animate && !calm()) bar.animate([{ width: w0 }, { width: bar.style.width }], { duration: 420, easing: 'cubic-bezier(.2,.8,.25,1)' }); app.querySelectorAll('[data-up]').forEach(countUp); if (cls === 'plain') { hits = 0; const o = $('.cmb'); if (o) o.remove(); } app.dataset.anim = ''; void app.offsetWidth; app.dataset.anim = anim; scrollTo(0, 0); }
+export function paint(html, cls = '', anim = 'in') { if (document.body.classList.contains('home') && !/^home/.test(cls)) left.y = scrollY; const was = $('.prog.one i'), w0 = was && was.style.width; document.body.className = cls; delete document.body.dataset.sec; app.innerHTML = html; const bar = $('.prog.one i'); if (bar && w0 && bar.animate && !calm()) bar.animate([{ width: w0 }, { width: bar.style.width }], { duration: 420, easing: 'cubic-bezier(.2,.8,.25,1)' }); app.querySelectorAll('[data-up]').forEach(countUp); painted.forEach(f => f()); if (cls === 'plain') { hits = 0; const o = $('.cmb'); if (o) o.remove(); } app.dataset.anim = ''; void app.offsetWidth; app.dataset.anim = anim; scrollTo(0, 0); }
 // White status bar text needs the rose strip as soon as the page moves under it.
 addEventListener('scroll', () => document.body.classList.toggle('st', scrollY > 24), { passive: true });
 // How far ahead of the target pace: done and used in seconds.
@@ -81,8 +81,9 @@ export function liftCard(el) {
   return dir => { const s = $(dir > 0 ? '.stp.y' : '.stp.n', g); if (s) s.style.opacity = 1; document.body.append(o); g.animate([{ transform: from }, { transform: `translateX(${dir * innerWidth * 1.15}px) rotate(${dir * 16}deg)` }], { duration: 300, easing: 'cubic-bezier(.35,.1,.7,.7)', fill: 'forwards' }).onfinish = () => o.remove(); };
 }
 // The page module says what comes next in today's plan; every result screen offers it.
-export const flow = { next: () => null };
-export const fin = (done, key) => { const n = key ? flow.next() : null; return `<footer class="fin">${n ? `<button class="b2" data-a="${done}">Bitir</button><button class="b1" data-a="${n.a}">Sıradaki: ${esc(n.t)}</button>` : `<button class="b1" data-a="${done}">Bitir</button>`}</footer>`; };
+export const flow = { next: () => null, climb: () => '' };
+export const painted = []; // what wants a look at every new page
+export const fin = (done, key) => { const n = key ? flow.next() : null; return `${key ? flow.climb(key) : ''}<footer class="fin">${n ? `<button class="b2" data-a="${done}">Bitir</button><button class="b1" data-a="${n.a}">Sıradaki: ${esc(n.t)}</button>` : `<button class="b1" data-a="${done}">Bitir</button>`}</footer>`; };
 export const planDone = key => !!key && !flow.next();
 export const speak = t => { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'en-GB'; u.rate = .92; speechSynthesis.speak(u); } catch (e) {} };
 act.say = speak;

@@ -358,3 +358,12 @@ body.wkly{background:var(--deep)}.stry{position:relative;isolation:isolate;overf
 @media(min-width:900px){.upd{left:232px;right:auto;bottom:16px;min-width:320px}}
 .scn{margin-top:12px}
 .end .page>.box+.box{margin-top:12px}
+/* today's climb: the plan as a way up a mountain */
+.clm{position:relative;margin:0 0 12px;border-radius:20px;overflow:hidden;box-shadow:var(--sh);background:#361046}.clm svg{display:block;width:100%;height:auto}
+.clm p{position:absolute;left:16px;top:12px;margin:0;color:#fff;text-shadow:0 1px 8px rgb(20 0 30/.6)}.clm small{display:block;font-size:.8rem;font-weight:650;opacity:.85}.clm b{display:block;font-size:1.28rem;letter-spacing:-.01em;line-height:1.25}
+.clm .way{fill:none;stroke:#fff;stroke-opacity:.5;stroke-width:3;stroke-dasharray:1 8;stroke-linecap:round}.clm .gone{fill:none;stroke:#ffd166;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.clm .camps circle{fill:#3a1150;stroke:#fff;stroke-width:2.5}.clm .camps .on{fill:#ffd166;stroke:#fff}.clm .me circle{filter:drop-shadow(0 2px 3px rgb(20 0 30/.45))}
+.clm .cloth{transform-origin:288px 16px;animation:wave 2.4s ease-in-out infinite}@keyframes wave{50%{transform:skewY(7deg) scaleX(.9)}}
+.clm.top .sun{animation:shine 3s ease-in-out infinite}@keyframes shine{50%{opacity:.78}}
+.plan>li{position:relative}.plan>li+li::before{content:"";position:absolute;left:21px;top:-9px;height:18px;width:2.5px;border-radius:2px;background:var(--trk);z-index:1}.plan>li.done+li::before{background:var(--rose)}
+@media(prefers-reduced-motion:reduce){.clm .cloth,.clm .sun{animation:none}}

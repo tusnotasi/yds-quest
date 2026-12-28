@@ -93,7 +93,7 @@ function plan() {
   if (hunted() && Date.now() - lastHunt() > 2 * 864e5) items.push({ k: 'kv', t: 'Kanıt avı', s: '1 metin, cevabın cümlesini bul', sec: 480, opt: 1 }); // only for somebody who has tried it
   if (bagDue() >= 3) items.push({ k: 'bg', t: 'Bağlaç tekrarı', s: `${Math.min(10, bagDue())} bağlacın günü geldi, 3 dakika`, sec: 180, opt: 1 }); // only for somebody who has started the table
   const n = errorsDay(); if (n) { items.push({ k: 'err', t: 'Eski yanlışların', s: `${n} soru, en yeni kaçanlar önce`, sec: n * 80, n }); left -= n * 80; }
-  if (patDue() || Object.keys(N.dk).length < patTotal()) { items.push({ k: 'pat', t: 'Kalıp kartları', s: '10 kart, yedi türden karışık', sec: 180 }); left -= 180; }
+  if (patDue() || Object.keys(N.dk).length < patTotal()) { items.push({ k: 'pat', t: 'Kalıp kartları', s: '10 kart, sekiz türden karışık', sec: 180 }); left -= 180; }
   items.push(...was, ...daySections(left, M, was));
   if (isWeekend() && !examWeek()) { const c = calendar(), r = c && c[0]; if (r && !r.fin && !r.e && !r.mini) items.push({ k: 'mini', t: 'Mini deneme', s: '20 soru, 45 dakika', sec: 2700, opt: 1 }); else if (r ? r.e : !le || dayNo() - days >= 6) items.push({ k: 'exam', t: r ? 'Haftalık deneme: ' + r.e.name : 'Haftalık deneme', s: '80 soru, 180 dakika', sec: 10800, opt: 1 }); }
   N.plan = { d, min: M, items, done: keepDone }; save(); return N.plan;
@@ -155,17 +155,17 @@ function practice() {
   const e = estimate(), due = errorsDue().length, open = errorsOpen().length;
   shell(hd('Çalış', 'Kendi setin, kısa kart turları, bölümler', { art: 'rea' }) + `<main class="page">
 <button class="gm sbx" data-a="setb"><span class="ti">${ic('tune')}</span><span><b>Kendi setini kur</b><small>Bölümü, sayıyı ve zorluğu sen seç</small></span><span class="pl">${ic('play')}</span></button><div class="box erb">${rw('err', 'again', 'Eski yanlışların', open ? `${due} soru bugün hazır, toplam ${open}` : 'Yanlış yaptıkça burada birikir', due ? `<span class="pill">${due}</span>` : '', !open)}</div>
-<div class="box erb">${rw('nav|calis-baglac', 'link', 'Bağlaç tablosu', `${bagKnown()} / ${BAG.length} oturdu · sınavda yaklaşık 19 soru`, miniRing(bagKnown() / BAG.length))}</div><h2>Kısa kart turları <small>10 kart, 3 dakika</small></h2>${shelfOf(['isk', 'anl', 'edat', 'bag', 'phr', 'kol', 'syn'])}
+<div class="box erb">${rw('nav|calis-baglac', 'link', 'Bağlaç tablosu', `${bagKnown()} / ${BAG.length} oturdu · sınavda yaklaşık 19 soru`, miniRing(bagKnown() / BAG.length))}</div><h2>Kısa kart turları <small>10 kart, 3 dakika</small></h2>${shelfOf(['isk', 'anl', 'edat', 'bag', 'phr', 'kol', 'tw', 'syn'])}
 <h2>Bölümler</h2><p class="dim">Çubuk beklenen doğruluğunu, çizgi 90 puan için gereken yeri gösterir.</p><div class="sts">${SEC.map(s => { const x = e.secs[s.k], az = x.n < 10; return `<button class="sct" data-sec="${s.k}" data-a="nav|calis-${s.k}">${secArt(s.k)}<span><b>${s.n}</b><small>${s.from}-${s.to}. sorular</small></span><span class="stp1"><i class="tr ${az ? 'az' : ''}"><i style="width:${x.p * 100}%"></i><u></u></i><em class="${az ? 'az' : ''}">${az ? 'az veri' : pct(x.p)}</em></span></button>`; }).join('')}</div>
 <h2>Başvuru</h2><div class="box">${rw('nav|calis-konu', 'book', 'Gramer konuları', `${GUIDE.topics.length} konu: ipucu, kalıp, tuzak, örnek çözüm`)}${rw('nav|calis-okuma', 'text', 'Paragraf rehberi', '6 soru tipi, 5 tuzak')}${rw('nav|calis-yontem', 'bulb', 'Yöntem ve notlar', 'Sınav günü planı, özetler, eş anlam kümeleri')}${rw('nav|calis-defter', 'note', 'Defterin', `${N.notes.length} not`)}</div></main>`);
 }
-const DECK = { edat: 'Edat kartları', bag: 'Bağlaç kartları', phr: 'Phrasal verb kartları', kol: 'Kolokasyon kartları', syn: 'Eş anlam kartları', isk: 'Cümlenin iskeleti', anl: 'Başka sözle' };
-const DI = { edat: 'pin', bag: 'link', phr: 'up', kol: 'rings', syn: 'swap', isk: 'layers', anl: 'rings' };
+const DECK = { edat: 'Edat kartları', bag: 'Bağlaç kartları', phr: 'Phrasal verb kartları', kol: 'Kolokasyon kartları', tw: 'Benzer kelimeler', syn: 'Eş anlam kartları', isk: 'Cümlenin iskeleti', anl: 'Başka sözle' };
+const DI = { edat: 'pin', bag: 'link', phr: 'up', kol: 'rings', syn: 'swap', isk: 'layers', anl: 'rings', tw: 'swap' };
 // one line of a list: icon, title, detail and something on the right
 const rw = (a, i, t, d, x = '', off = false) => `<button class="rw" data-a="${a}" ${off ? 'disabled' : ''}><span class="ti">${ic(i)}</span><span><b>${t}</b><small>${d}</small></span>${x || ic('next')}</button>`;
 // The shelf: every kind of card with a glimpse of what it asks.
-const GLIMPSE = { isk: '<u>The bridge</u> … <b>collapsed</b>', anl: 'anything but safe <i>=</i> ?', edat: 'depend <s></s>', bag: '<s></s> it rained', phr: 'call <s></s>', kol: '<s></s> a role', syn: 'huge <i>=</i> ?' };
-const SHORT = { isk: 'Cümle iskeleti', anl: 'Başka sözle', edat: 'Edat', bag: 'Bağlaç', phr: 'Phrasal verb', kol: 'Kolokasyon', syn: 'Eş anlam' };
+const GLIMPSE = { isk: '<u>The bridge</u> … <b>collapsed</b>', anl: 'anything but safe <i>=</i> ?', edat: 'depend <s></s>', bag: '<s></s> it rained', phr: 'call <s></s>', kol: '<s></s> a role', tw: 'affect <i>/</i> effect', syn: 'huge <i>=</i> ?' };
+const SHORT = { isk: 'Cümle iskeleti', anl: 'Başka sözle', edat: 'Edat', bag: 'Bağlaç', phr: 'Phrasal verb', kol: 'Kolokasyon', tw: 'Karıştırılan', syn: 'Eş anlam' };
 function shelfOf(l) { return `<div class="bkr dkr">${l.map(d => { const k = knownPat(d), n = GUIDE.pn[d], u = dueOfDeck(d); return `<button class="dk" data-sec="${DHUE[d]}" data-a="drill|${d}"><em lang="en" aria-hidden="true">${GLIMPSE[d]}</em><b>${SHORT[d]}</b><small>${u ? `${u} tekrar hazır` : `${n} kart`}</small><span class="dkp" role="img" aria-label="${n} karttan ${k} tanesi oturdu"><i style="width:${k / n * 100}%"></i></span></button>`; }).join('')}</div>`; }
 function decks(l) { return l.map(d => { const k = knownPat(d), n = GUIDE.pn[d]; return rw('drill|' + d, DI[d], DECK[d], `${n} karttan ${k} tanesi oturdu`, miniRing(k / n)); }).join(''); }
 let SRC = 'mix', CNT = +pref('cnt') || 10, LVL = +pref('lvl') || 0;
@@ -307,7 +307,7 @@ function vocab() {
 <div class="box vqb">${rw('vq', 'sheet', 'Sınav gibi 6 soru', 'Çalıştığın kelimeler, cümle içinde')}</div>
 ${pileCard(bl, wd)}
 <button class="gm" data-a="game"><span class="gi" aria-hidden="true"><i></i><i class="f"></i><i class="f"></i><i></i><i></i><i></i></span><span><b>Eşleştirme oyunu</b><small>${recText()}</small></span><span class="pl">${ic('play')}</span></button>
-<h2>Kendi turun</h2><section class="set">${sel('cnt', 'Kaç kelime', nums([5, 10, 15, 20, 30]), CNT)}${sel('lvl', 'Zorluk', LV, LVL)}<div class="row"><button class="b1" data-a="wpk">Başla</button></div></section><h2>Kısa kart turları <small>10 kart, 3 dakika</small></h2>${shelfOf(['phr', 'syn', 'kol', 'edat', 'anl'])}
+<h2>Kendi turun</h2><section class="set">${sel('cnt', 'Kaç kelime', nums([5, 10, 15, 20, 30]), CNT)}${sel('lvl', 'Zorluk', LV, LVL)}<div class="row"><button class="b1" data-a="wpk">Başla</button></div></section><h2>Kısa kart turları <small>10 kart, 3 dakika</small></h2>${shelfOf(['tw', 'phr', 'syn', 'kol', 'edat', 'anl'])}
 <div class="box" style="margin-top:14px">${rw('nav|kelime-liste', 'book', 'Kelime listesi', `${WORDS.length.toLocaleString('tr-TR')} kelime: ara, süz, durumunu gör`)}</div></main>`);
   document.body.dataset.sec = 'voc';
 }

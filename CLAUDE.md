@@ -99,7 +99,7 @@ Testler `site/` çıktısını dener: **önce derle.** Tek test 58 saniyede bite
 | `climb.js` | bugünün planı dağa tırmanış olarak (Bugün sayfası ve tur sonu) |
 | `tanisma.js` | geçmişi olmayan kişiye 4 adımlık tanışma turu |
 | `baglac.js` | bağlaç tablosu, iki adımlı tur, kart penceresi (içerik `tools/baglac.txt`) |
-| `words.js` / `drill.js` / `game.js` | kelime tekrarı / yedi kart türü ve defter testi / eşleştirme |
+| `words.js` / `drill.js` / `game.js` | kelime tekrarı / sekiz kart türü ve defter testi / eşleştirme |
 | `notes.js`, `weekly.js`, `medal.js`, `books.js`, `ask.js` | defter, haftalık özet, rozetler, kitaplık, sözlük penceresi |
 | `ui.js`, `art.js`, `carry.js` | ortak parçalar ve hareketler / çizimler / aktarım kodu |
 
@@ -116,6 +116,7 @@ Düğmeler `data-a="ad|değer"` ile çalışır, karşılığı `act.ad`. Bölü
 - “Zor”, gerçek sınavın düzeyidir. Tahmine ya da zorluk seçimine dokunursan `zorluk.mjs`, `estsim.mjs` ve `plan.mjs` benzetimlerini önce ve sonra karşılaştır.
 - `tools/baglac.txt` içine cümle eklerken her cümleyi sunulabilecek **bütün** yanlışlarla oku; uyabileceği bağlacı `!` satırına, güvenli tuzağı `+` satırına yaz.
 - Paragraf açıklamasında metinden tırnak içinde birebir alıntı ver (bir ya da iki cümleyi gösterecek kadar): Kanıt avı ve “Metinde göster” bunu kullanır.
+- `tools/karisan.txt` (benzer kelimeler): yanlış seçenek cümleye dil bilgisiyle ya da anlamca açıkça uymamalı; iki kullanımı örtüşen çiftleri (historic/historical gibi) koyma.
 - Açıklamada “ikinci şık, son şık” yazma: şıklar karışır. Şıkkı sözüyle an (`build-bank.js` durdurur).
 - Zorluk sınırları `tools/cuts.json` içinde sabittir; yeni soru eskilerin düzeyini kaydırmaz.
 

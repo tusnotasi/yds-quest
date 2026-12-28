@@ -98,6 +98,7 @@ Testler `site/` çıktısını dener: **önce derle.** Tek test 58 saniyede bite
 | `kanit.js` | Kanıt avı: paragrafta cevabı veren cümleyi bulma (kanıt, açıklamadaki tırnaklı alıntıdan) |
 | `vmap.js` | kelime haritası: sık kelimelerin nokta haritası (Kelime sayfası, tarama ve ayıklama sonu) |
 | `climb.js` | bugünün planı dağa tırmanış olarak (Bugün sayfası ve tur sonu) |
+| `zirve.js` | uzun tırmanış: cevaplar metre, dokuz gerçek dağ, uçan metreler, zirve kutlaması (hepsi `N.days`’ten okunur) |
 | `tanisma.js` | geçmişi olmayan kişiye 4 adımlık tanışma turu |
 | `baglac.js` | bağlaç tablosu, iki adımlı tur, kart penceresi (içerik `tools/baglac.txt`) |
 | `words.js` / `drill.js` / `game.js` | kelime tekrarı / sekiz kart türü ve defter testi / eşleştirme |

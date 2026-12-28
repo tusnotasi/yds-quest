@@ -102,6 +102,7 @@ Testler `site/` çıktısını dener: **önce derle.** Tek test 58 saniyede bite
 | `vmap.js` | kelime haritası: sık kelimelerin nokta haritası (Kelime sayfası, tarama ve ayıklama sonu) |
 | `climb.js` | bugünün planı dağa tırmanış olarak (Bugün sayfası ve tur sonu) |
 | `ders.js` | kısa dersler, sırayla üç tür: gramer (tahmin, kural, cümle kurma), paragraf bağları (neyi gösteriyor, hangisi devam eder, sıralama) ve kelime parçaları; aralıklı tekrar (`dr`, `drh`; içerik `tools/dersler.json`, `tools/akis.json`, `tools/parcalar.json`) |
+| `hikaye.js` | bölüm bölüm hikâye: işaretli kelimeler, paragraf Türkçesi, sesli okuma, bölüm sonu yoklaması (`hk`; içerik `tools/hikaye.txt`) |
 | `half.js` | yarım kalan turlar (`yds2:half`): her tür için bir kayıt; “Yarım kalanlar” kutusu buradan okur |
 | `parca.js` | kelimeyi ön ek, kök, son ek olarak gösteren bloklar (ders, kelime kartı, sözlük penceresi) |
 | `buz.js` | buz tırmanışı oyunu (kelime, 3 anlam, ipler, rekor `rec.c`) |
@@ -128,6 +129,7 @@ Düğmeler `data-a="ad|değer"` ile çalışır, karşılığı `act.ad`. Bölü
 - Uzun okuma metni eklersen `tools/ceviri/` altına her cümleye bir Türkçe satır yaz; bölme kuralı `tools/split.js` (uygulamadaki kopyası `cumle.js`), sayı tutmazsa derleme durur.
 - `tools/dersler.json` (kısa dersler): `vs` cümlelerinden yalnız biri doğru olmalı; `kur` içindeki fazla parçayla ikinci bir doğru cümle kurulamamalı, aynı parçalarla kurulabilen her doğru sıralama listeye yazılmalı.
 - `tools/akis.json` (paragraf bağları): her soruda ilk şık doğrudur ve tek savunulabilir olmalı; `sira` cümlelerinin yalnız bir mantıklı sırası olmalı (her cümle öncekine bir sözle tutunsun). Bağlayıcı sözler `**` içinde.
+- `tools/hikaye.txt`: her satır `İngilizce cümle|Türkçesi`; öğretilecek kelime `{metindeki biçim:kelime}` (kelime `words.json` içinde olmalı, derleme denetler). Metin özgündür; her bölümde en az 10 kelime, sorular metinden cevaplanır. Yeni kelime sözlükte yoksa `dict-extra.txt`.
 - `tools/parcalar.json`: `[kelime, parçalar, harfi harfine anlam]`; parçalar birleşince kelimeyi aynen vermeli (test denetler), kelime `words.json` içinde olmalı. Kök bilgisi gerçek olmalı: emin değilsen kelimeyi koyma. Aynı yazılıp farklı anlama gelen parça `~` ile ayrılır (`in~` değil, `in` içine).
 - `tools/karisan.txt` (benzer kelimeler): yanlış seçenek cümleye dil bilgisiyle ya da anlamca açıkça uymamalı; iki kullanımı örtüşen çiftleri (historic/historical gibi) koyma.
 - Açıklamada “ikinci şık, son şık” yazma: şıklar karışır. Şıkkı sözüyle an (`build-bank.js` durdurur).
@@ -142,7 +144,7 @@ Düğmeler `data-a="ad|değer"` ile çalışır, karşılığı `act.ad`. Bölü
 
 ## Öğrenilmiş dersler
 
-- Sınıf adı eklemeden önce `app.css` içinde ara; kısa adlar birkaç kez çakıştı.
+- Sınıf adı eklemeden önce `app.css` içinde ara; kısa adlar birkaç kez çakıştı (`tr`, `hw`, `hs`). Yeni özellikte her sınıfa o özelliğin ön ekini ver (`hk…`, `ls…`).
 - Fotoğrafa bakmadan “tamam” deme: taşan düğme, kaybolan renk gibi hatalar yalnız fotoğrafta göründü.
 - Testi yeşile çevirmek için gevşetme. Önce hatanın uygulamada mı testte mi olduğunu bul.
 - WebKit (`webkit.js`, ders ekranları `webkit2.js`) Chromium'dan farklı taşar; ikisi de geçmeli.

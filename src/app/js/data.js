@@ -40,7 +40,7 @@ export const hasFull = () => EXAMS.some(e => !e.ids && (!RESERVED.has(e.id) || e
 let J = async p => { const r = await fetch(p); if (!r.ok) throw new Error(p + ' ' + r.status); return r.json(); };
 export const setReader = f => { J = f; };
 const memo = {}; const once = (k, f) => memo[k] || (memo[k] = f().catch(e => { delete memo[k]; throw e; }));
-export let EXAMS = [], WORDS = [], WBY = new Map(), GUIDE = null, BANK = null, DICT = {}, EXS = null, BAG = null;
+export let EXAMS = [], WORDS = [], WBY = new Map(), GUIDE = null, BANK = null, DICT = {}, EXS = null, BAG = null, STORIES = null;
 export const loadCore = () => once('core', async () => {
   const [e, w, g, d, c] = await Promise.all([J('data/exams.json'), J('data/words.json'), J('data/guide.json'), J('data/dict.json'), J('data/baglac.json')]);
   EXAMS = e; GUIDE = g; DICT = d; BAG = c; setWords(w);
@@ -50,6 +50,7 @@ export const loadBank = () => once('bank', async () => { const b = await J('data
 export let PAT = null; export const loadPat = () => once('pat', async () => { PAT = await J('data/patterns.json'); });
 export let CEV = null; export const loadCev = () => once('cev', async () => { CEV = await J('data/ceviri.json'); });
 export const loadExs = () => once('exs', async () => { EXS = await J('data/examples.json'); });
+export const loadStories = () => once('hk', async () => { STORIES = await J('data/hikaye.json'); });
 const papers = {};
 export const loadExam = async id => { const m = EXAMS.find(e => e.id === id && e.ids); if (m) { await loadBank(); return compose(m, N.ex[id] && N.ex[id].b || choose(m)); } return once('ex' + id, async () => { const e = await J('data/exams/' + id + '.json'); papers[id] = e; return e; }); };
 export const examDone = id => { const a = N.ex[id]; return !!(a && a.done); };

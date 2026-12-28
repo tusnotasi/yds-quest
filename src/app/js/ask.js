@@ -28,7 +28,7 @@ function wordAt(e) {
   const r = document.createRange(); r.setStart(n, a); r.setEnd(n, b); const q = r.getBoundingClientRect(); if (e.clientX < q.left - 6 || e.clientX > q.right + 6 || e.clientY < q.top - 6 || e.clientY > q.bottom + 6) return null;
   const s = t.slice(0, a).split(/(?<=[.!?])\s/).pop() + w + t.slice(b).split(/(?<=[.!?])\s/)[0]; return { w, s: s.trim() };
 }
-document.addEventListener('click', e => { const z = e.target.closest('.en'); if (!z || e.target.closest('button')) return; if (String(getSelection()).length > 1) return; const x = wordAt(e); if (x) openWord(x.w, x.s); });
+document.addEventListener('click', e => { const z = e.target.closest('.en'); if (!z || e.target.closest('button,.hkv')) return; if (String(getSelection()).length > 1) return; const x = wordAt(e); if (x) openWord(x.w, x.s); });
 let cur = null;
 export async function openWord(w, ctx = '') {
   let hit = lookup(w); cur = { w: hit ? hit.w : stems(w)[0], m: hit && hit.m, x: hit && hit.x, ctx };

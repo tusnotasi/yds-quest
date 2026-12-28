@@ -49,7 +49,7 @@ let TG = null; const groups = t => { if (!TG) TG = [...GUIDE.syn.map(([n]) => n.
 let SYNS = null; const synOf = w => { if (!SYNS) { SYNS = new Map(); GUIDE.syn.forEach(([, g]) => g.forEach(x => { if (!SYNS.has(x)) SYNS.set(x, new Set()); g.forEach(y => SYNS.get(x).add(y)); })); } return SYNS.get(w) || new Set(); };
 // Can this word stand beside the others without a second right answer?
 export function apart(w, l) { const t = toks(w.m), g = groups(t), syn = synOf(w.w.toLowerCase()); return t.length > 0 && l.every(x => { const u = toks(x.m); return !hit(t, u) && !syn.has(x.w) && !groups(u).some(k => g.includes(k)); }); }
-function wrongs(w) {
+export function wrongs(w) {
   const k = kindOf(w), used = toks(w.m), tg = new Set(groups(used)), syn = synOf(w.w.toLowerCase()), r = w.rank == null ? 30 : w.rank, out = [];
   const near = WORDS.filter(x => x.w !== w.w && !syn.has(x.w) && kindOf(x) === k).map(x => [Math.abs((x.rank || 0) - r) + Math.random() * 14, x]).sort((a, b) => a[0] - b[0]);
   for (const [, x] of near) { const t = toks(x.m); if (!t.length || hit(t, used) || x.w.slice(0, 5) === w.w.slice(0, 5) || groups(t).some(g => tg.has(g))) continue; used.push(...t); out.push(x); if (out.length === 4) break; } return out;

@@ -14,6 +14,8 @@ import { $, esc, md, ic, act, app, paint, sheet, closeSheet, toast, pct, num, mm
 import { pack, unpack, take } from './carry.js';
 import { start, resume, pending, pendings, dropPending, REASON } from './quiz.js';
 import { getHalf, dropHalf, halves } from './half.js';
+import { openStory, storyList, storyCard, nextStory, SERIES } from './hikaye.js';
+import { loadStories, STORIES } from './data.js';
 import { openExam, result, resultText, setHome } from './exam.js';
 import { drill, knownPat, patDue, patTotal, dueOfDeck, DHUE } from './drill.js';
 import { review, triage, backlog, wordStats, list, stateOf, scan, unsorted } from './words.js';
@@ -61,7 +63,7 @@ act.nav = (p, b) => { if (p !== page) buzz(); morph(p, b); }; setHome(go);
 addEventListener('hashchange', () => { const h = location.hash.slice(1); if (h && h !== page && document.body.classList.contains('home')) { page = h; route(); } });
 const hue = () => { const h = page.startsWith('calis-') && HUE[page.slice(6).split('.')[0]]; if (h && document.body.classList.contains('home')) document.body.dataset.sec = h; };
 const HUE = { konu: 'gra', okuma: 'rea', kitaplik: 'rea', yontem: 'clo', defter: 'com' };
-function route() { if (N.look && N.look !== pref('look')) { pref('look', N.look); applyPrefs(); } /* the look travels with the progress */ const [a, b] = page.split('-'); (({ bugun: today, calis: () => b === 'ders' ? lessonPage() : b === 'konu' ? topics() : b && b.startsWith('konu.') ? topicPage(+b.slice(5)) : b === 'defter' ? notebook() : b === 'baglac' ? tablePage({ shell, hd }, () => go('calis-baglac')) : b === 'yontem' ? methods() : b === 'okuma' ? reading() : b === 'kitaplik' ? shelf() : S[b] ? section(b) : practice(), kelime: () => a === 'kelime' && b === 'liste' ? wordList() : vocab(), denemeler: exams, gelisim: () => b === 'zirve' ? journeyPage({ shell, hd }) : b === 'harita' ? mapPage({ shell, hd, badge }, () => { if (page === 'gelisim-harita') route(); }) : progress(), ayarlar: () => b === 'gorunum' ? looks() : settings() })[a] || today)(); hue(); }
+function route() { if (N.look && N.look !== pref('look')) { pref('look', N.look); applyPrefs(); } /* the look travels with the progress */ const [a, b] = page.split('-'); (({ bugun: today, calis: () => b === 'ders' ? lessonPage() : b === 'konu' ? topics() : b && b.startsWith('konu.') ? topicPage(+b.slice(5)) : b === 'defter' ? notebook() : b === 'baglac' ? tablePage({ shell, hd }, () => go('calis-baglac')) : b === 'yontem' ? methods() : b === 'okuma' ? reading() : b === 'kitaplik' ? shelf() : S[b] ? section(b) : practice(), kelime: () => a === 'kelime' && b === 'liste' ? wordList() : b === 'hikaye' ? storyPage() : vocab(), denemeler: exams, gelisim: () => b === 'zirve' ? journeyPage({ shell, hd }) : b === 'harita' ? mapPage({ shell, hd, badge }, () => { if (page === 'gelisim-harita') route(); }) : progress(), ayarlar: () => b === 'gorunum' ? looks() : settings() })[a] || today)(); hue(); }
 const daysLeft = () => N.exam ? Math.round((new Date(N.exam + 'T12:00') - new Date(dayKey() + 'T12:00')) / 864e5) : null;
 
 // ---- calendar: full mocks spread evenly over the weeks left, mini mocks in between; it rebuilds itself every week
@@ -90,7 +92,7 @@ const lastExam = () => Object.values(N.ex).filter(a => a.done).sort((a, b) => a.
 flow.climb = key => { const p = plan(), must = p.items.filter(i => !i.opt); return must.some(i => i.k === key) ? `<div class="endc">${climbHTML(must.filter(i => p.done[i.k]).length, must.length)}</div>` : ''; }; // a finished part is seen at once, on the way up
 flow.next = () => { const p = plan(), n = p.items.map(i => live(i, p)).find(i => !p.done[i.k] && !i.opt); return n ? { a: 'plan|' + n.k, t: n.t } : null; };
 // Raised when the plan's parts or wording change: a plan made by an older version is made again (what is done stays done).
-const PLANV = 3;
+const PLANV = 4;
 // Each part of the plan as it stands now: what was done of it today comes off, and one that is used up is ticked.
 function live(i, p) {
   if (p.done[i.k]) return i;
@@ -114,6 +116,8 @@ function plan() {
   const sd = sentenceDue(); if (sd) items.push({ k: 'cum', t: 'Zor cümlelerin', s: `${Math.min(8, sd)} cümle, Türkçesini hatırla`, sec: Math.min(8, sd) * 20, opt: 1 });
   if (patDue() || Object.keys(N.dk).filter(k => k[0] !== 'c' && k[0] !== 'n').length < patTotal()) { items.push({ k: 'pat', t: 'Kalıp kartları', s: '10 kart, sekiz türden karışık', sec: 180 }); left -= 180; }
   items.push(...was, ...daySections(left, M, was));
+  // the story is for pleasure: offered, never owed
+  const st = nextStory(); if (st && M >= 30) items.push({ k: 'hk', t: 'Hikâye', s: `${STORIES.indexOf(st) + 1}. bölüm: ${st.tr}, isteğe bağlı`, sec: 360, opt: 1, id: st.id });
   // if the lesson has stretched the day past its time, the pattern cards give way: they can still be done
   const pt = items.find(i => i.k === 'pat'); if (ls && pt && items.filter(i => !i.opt).reduce((a, i) => a + i.sec, 0) > M * 60 + 150) { pt.opt = 1; pt.s = '10 kart, bugün isteğe bağlı'; }
   if (isWeekend() && !examWeek()) { const c = calendar(), r = c && c[0]; if (r && !r.fin && !r.e && !r.mini) items.push({ k: 'mini', t: 'Mini deneme', s: '20 soru, 45 dakika', sec: 2700, opt: 1 }); else if (r ? r.e : !le || dayNo() - days >= 6) items.push({ k: 'exam', t: r ? 'Haftalık deneme: ' + r.e.name : 'Haftalık deneme', s: '80 soru, 180 dakika', sec: 10800, opt: 1 }); }
@@ -122,6 +126,7 @@ function plan() {
 // the round of this part that was left half way goes on; anything else starts
 act.plan = async k => {
   const it = plan().items.find(x => x.k === k), h = pending(k); if (h && h.n) return busy(() => resume(() => go('bugun'), h.slot));
+  if (k === 'hk') return busy(() => openStory(it.id, () => go('bugun'), 'hk'));
   if (k === 'ders') return openLesson(it.id, () => go('bugun'), 'ders');
   if (k === 'word') return review('mix', () => go('bugun'), 'word');
   if (k === 'cum') return busy(() => sentences(() => go('bugun'), 'cum')); if (k === 'pat') return busy(() => drill('mix', () => go('bugun'), 'pat')); if (k === 'tri') return busy(() => triage(() => go('bugun'), 'tri')); if (k === 'scan') return busy(() => scan(() => go('bugun'), 'scan')); if (k === 'kv') return busy(() => hunt(() => go('bugun'))); if (k === 'bg') return round(() => go('bugun'), null, 'bg'); if (k === 'foc') return busy(() => focus(it.foc, it.n, () => go('bugun'), 'foc')); if (k === 'exam') return go('denemeler'); if (k === 'mini') return act.mini(); if (k === 'err') return errRun(it.n, 'err');
@@ -152,7 +157,7 @@ const DAY = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
 function week() { const t = new Date(), off = (t.getDay() + 6) % 7, st = streak(); return `<section class="wk"><div>${DAY.map((n, i) => { const k = dayKey(Date.now() + (i - off) * 864e5), d = N.days[k], on = d && d[0] + d[3] > 0; return `<span class="${on ? 'f' : ''} ${i === off ? 'td' : ''} ${i > off ? 'nx' : ''}"><i>${on ? ic('check') : ''}</i>${n}</span>`; }).join('')}</div><p>${st ? ic('flame') : ''}<span>${st > 1 ? `<b>${st} gün</b> üst üste` : st === 1 ? 'Seri başladı' : 'Bugün başla'}</span></p></section>`; }
 // The phone keeps the only copy, so a stale backup is worth a line.
 function bkNudge() { if (!SITE) return ''; if (!pref('first')) pref('first', dayKey()); const d = pref('bk') || pref('first'), n = dayNo() - dayNo(new Date(d + 'T12:00')), since = N.ev.length - (+pref('bkn') || 0); return n < 7 && since < (pref('bk') ? 200 : 40) ? '' : `<div class="cont"><p>${pref('bk') ? (n ? `Son yedeğin ${n} gün önce.` : `Yedekten beri ${since} soru çözdün.`) : since >= 40 ? `${since} cevabın yalnız bu telefonda. Simge silinirse gider.` : 'Henüz yedek almadın.'}</p><button class="b1 sm" data-a="bkup">Yedek al</button></div>`; }
-const badge = k => `<i class="pb" data-sec="${k}">${secArt(k)}</i>`, PB = { ders: ['gra', 'bolt'], cum: ['rea', 'text'], scan: ['voc', 'layers'], kv: ['tra', 'aim'], bg: ['com', 'link'], foc: ['tra', 'aim'], tri: ['voc', 'layers'], err: ['tra', 'again'], pat: ['com', 'link'], mini: ['gra', 'clock'], exam: ['gra', 'sheet'] };
+const badge = k => `<i class="pb" data-sec="${k}">${secArt(k)}</i>`, PB = { hk: ['voc', 'text'], ders: ['gra', 'bolt'], cum: ['rea', 'text'], scan: ['voc', 'layers'], kv: ['tra', 'aim'], bg: ['com', 'link'], foc: ['tra', 'aim'], tri: ['voc', 'layers'], err: ['tra', 'again'], pat: ['com', 'link'], mini: ['gra', 'clock'], exam: ['gra', 'sheet'] };
 const planBadge = k => k === 'word' ? badge('voc') : PB[k] ? `<i class="pb" data-sec="${PB[k][0]}">${ic(PB[k][1])}</i>` : badge(k.slice(4));
 // Everything left half way, wherever it was begun: one touch goes on from there. Timed games start afresh, they last a minute or so.
 function halfHTML(keys, skip, max = 12) {
@@ -168,6 +173,7 @@ act.half = k => {
   if (kind === 't') return busy(() => (id === 'scan' ? scan : triage)(back, key));
   if (kind === 'l') return openLesson(id, back, (plan().items.find(i => i.k === 'ders' && i.id === id) || {}).k);
   if (kind === 'kv') return busy(() => hunt(back));
+  if (kind === 'h') return busy(() => openStory(id, back, (plan().items.find(i => i.k === 'hk' && i.id === id) || {}).k));
   if (kind === 'c') return busy(() => sentences(back, key));
   if (kind === 'bg' || kind === 'bg1') return busy(async () => { await loadBank(); if (!takeUp(kind, back, key)) go(from); });
 };
@@ -192,6 +198,13 @@ act.minigo = () => { closeSheet(); busy(async () => start('Mini deneme', await d
 act.quick = () => busy(async () => { const top = priorities().map(x => x.k).filter(k => k !== 'rea' && k !== 'clo'), l = await Promise.all([[top[0], 2], [top[1], 2], [top[2], 1]].map(([k, n]) => draw(k, n))); start('Hızlı 5 soru', l.flat(), () => go('bugun')); });
 act.wkgo = p => weekly(() => go(p));
 act.res = () => busy(() => resume(() => go('bugun'))); act.resx = () => { dropPending(); go('bugun'); };
+
+// ---- the story
+function storyPage() {
+  if (!STORIES) return loadStories().then(() => { if (page === 'kelime-hikaye') storyPage(); });
+  shell(`${hd(SERIES, 'Bölüm bölüm bir hikâye; sınavda çıkan kelimeler olayın içinde.', { back: 'kelime', bt: 'Kelime', art: 'voc' })}<main class="page">${storyList()}</main>`); document.body.dataset.sec = 'voc';
+}
+act.hkopen = id => { const from = page, it = plan().items.find(i => i.k === 'hk' && i.id === id); busy(() => openStory(id, () => go(from === 'kelime-hikaye' ? from : from === 'bugun' ? 'bugun' : 'kelime'), it && it.k)); };
 
 // ---- the lessons
 function lessonPage() {
@@ -361,7 +374,7 @@ function vocab() {
   const s = wordStats();
   const wd = wordDay(), bl = backlog().length, un = unsorted().length;
   shell(hd('Kelime', `En sık geçen ${s.top} kelime, önemliler üstte. Noktaya dokun.`, { x: mapHTML().replace('</svg>', '</svg><button class="vcap" hidden></button>') + (un ? `<div class="scn"><button data-a="scan">${ic('layers')}<span><b>Kelime taraması</b><small>${un} sık kelimeye henüz bakmadın</small></span>${ic('next')}</button></div>` : '') }) + `<main class="page">
-${halfHTML(k => k.startsWith('w:') || k.startsWith('t:') || k.startsWith('d:'))}<div class="tiles two"><button class="pri" data-a="wrev|due" ${s.due ? '' : 'disabled'}><em>${wd.rev || Math.min(10, s.due)}</em><b>Tekrar et</b><span>${!wd.rev && s.due ? 'bugünkü tamam, fazladan' : s.due > wd.rev ? 'başladıkların önce' : s.due ? 'bugün sırası gelenler' : 'bugün tekrar yok'}</span></button><button data-a="wrev|new"><em>${wd.fresh || Math.min(5, N.newPerDay)}</em><b>Yeni kelime</b><span>en sık çıkanlardan</span></button></div>${paceHTML(wd)}
+${halfHTML(k => k.startsWith('w:') || k.startsWith('t:') || k.startsWith('d:') || k.startsWith('h:'))}<div class="tiles two"><button class="pri" data-a="wrev|due" ${s.due ? '' : 'disabled'}><em>${wd.rev || Math.min(10, s.due)}</em><b>Tekrar et</b><span>${!wd.rev && s.due ? 'bugünkü tamam, fazladan' : s.due > wd.rev ? 'başladıkların önce' : s.due ? 'bugün sırası gelenler' : 'bugün tekrar yok'}</span></button><button data-a="wrev|new"><em>${wd.fresh || Math.min(5, N.newPerDay)}</em><b>Yeni kelime</b><span>en sık çıkanlardan</span></button></div>${paceHTML(wd)}${storyCard()}
 <div class="box vqb">${rw('lsparts', 'layers', 'Kelime parçaları', `Bilmediğin kelimeyi parçalarından çöz · ${knownOf('parts').join(' / ')} ders`)}${rw('vq', 'sheet', 'Sınav gibi 6 soru', 'Çalıştığın kelimeler, cümle içinde')}</div>
 ${pileCard(bl, wd)}
 <div class="games"><button class="gbz" data-a="ice">${iceThumb}<span><b>Buz tırmanışı</b><small>${iceRecord() ? `Rekorun ${iceRecord()} m` : 'Anlamı seç, tırman'}</small></span></button><button class="gm" data-a="game"><span class="gi" aria-hidden="true"><i></i><i class="f"></i><i class="f"></i><i></i><i></i><i></i></span><span><b>Eşleştirme</b><small>${recText()}</small></span></button></div>
@@ -520,7 +533,7 @@ onRemote(k => { if (document.body.classList.contains('home') && (k === 'data' ||
 export function failed() { act.again = () => location.reload(); paint(`<main class="gatebox">${brand}<h1>Sorular açılamadı</h1><p>İlerlemen duruyor, silinen bir şey yok. İnternetini kontrol edip yeniden dene.</p><button class="cta" data-a="again"><span><b>Yeniden dene</b></span>${ic('next')}</button></main>`, 'gate'); }
 export async function begin() {
   let had = boot(); if (!had && SITE) had = await rescue();
-  const ready = loadCore(), cloud = SITE ? Promise.resolve() : connect();
+  const ready = loadCore().then(() => loadStories().catch(() => {})) /* the plan offers the story, the word page shows it */, cloud = SITE ? Promise.resolve() : connect();
   try { await ready; } catch (e) { console.error(e); return failed(); }
   if (!had) await Promise.race([cloud, new Promise(r => setTimeout(r, 6000))]);
   own(); if (pref('med') == null) setTimeout(() => loadBank().then(medalCheck).catch(() => {}), 2500); const h = location.hash.slice(1); if (/^(bugun|calis|kelime|denemeler|gelisim|ayarlar)/.test(h)) page = h; route();

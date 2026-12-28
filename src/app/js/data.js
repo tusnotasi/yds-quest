@@ -48,6 +48,7 @@ export const loadCore = () => once('core', async () => {
 function setWords(w) { WORDS = w; WBY = new Map(w.map(x => [x.w.toLowerCase(), x])); w.forEach(x => { x.id = 'v' + x.i; x.rank = (x.p || 0) * 2 + (x.o || 0) * 3 + Math.min(10, (x.c || 0) / 4); }); }
 export const loadBank = () => once('bank', async () => { const b = await J('data/bank.json'); b.by = new Map(b.items.map(x => [x.id, x])); BANK = b; });
 export let PAT = null; export const loadPat = () => once('pat', async () => { PAT = await J('data/patterns.json'); });
+export let CEV = null; export const loadCev = () => once('cev', async () => { CEV = await J('data/ceviri.json'); });
 export const loadExs = () => once('exs', async () => { EXS = await J('data/examples.json'); });
 const papers = {};
 export const loadExam = async id => { const m = EXAMS.find(e => e.id === id && e.ids); if (m) { await loadBank(); return compose(m, N.ex[id] && N.ex[id].b || choose(m)); } return once('ex' + id, async () => { const e = await J('data/exams/' + id + '.json'); papers[id] = e; return e; }); };

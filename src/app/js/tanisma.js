@@ -13,6 +13,8 @@ export function status() {
 }
 // Offered to somebody who has no past to go by, until the map can be drawn; once begun it stays until it is finished.
 export const wanted = () => { const s = status(); return s.i >= 0 && !mapReady() && (!!N.tn || !N.old && !Object.keys(N.prior).length); };
+// On the closed map it is offered to anybody: old results say little about the exam of today.
+export const possible = () => status().i >= 0 && !mapReady();
 export const touchedToday = () => { if (!N.tn) return false; const s = new Set(N.tn.flat()), t = dayNo(); return N.ev.some(e => s.has(e[3]) && dayNo(e[0]) === t); };
 async function make() {
   await loadBank(); const ids = l => l.map(q => q.id), pick = (l, at) => at.map(i => l[i]).filter(Boolean), d = (k, n) => draw(k, n, 'mix', 0, true);

@@ -5,7 +5,7 @@ import { SPOT, spots, ranked, choose, secsOf, drawFocus, mapReady, mapLeft, reme
 import { $, esc, md, ic, act, sheet, closeSheet, pct, num, dur, buzz } from './ui.js';
 import { secArt } from './art.js';
 import { start, REASON } from './quiz.js';
-import { wanted as meetWanted } from './tanisma.js';
+import { possible as meetPossible } from './tanisma.js';
 import { HINT } from './weekly.js';
 // One skill runs through several sections of the paper.
 export const THEME = [['Bağlaç', ['gra:5', 'clo:b', 'com:z', 'com:n', 'com:k', 'com:t'], 'gra'], ['Kelime', ['voc:n', 'voc:a', 'voc:d', 'voc:v', 'voc:p', 'clo:k', 'rea:v'], 'voc'], ['Fiil biçimi', ['gra:3', 'gra:8', 'gra:6', 'gra:0', 'gra:2', 'clo:f'], 'rea'], ['Edat', ['gra:7', 'clo:e'], 'com']];
@@ -29,7 +29,7 @@ const row = (x, badge) => `<li><button data-a="spot|${x.id}">${badge(x.sec)}<spa
 export function mapPage(ui, again) {
   const head = (d, x) => ui.hd('Zayıflık haritası', d, { back: 'gelisim', bt: 'Gelişim', art: 'gra', x });
   if (!BANK) { loadBank().then(again).catch(() => {}); return ui.shell(head('') + '<main class="page"></main>'); } remember();
-  if (!mapReady()) return ui.shell(head('Puanlarının nereden kaçtığını gösterir.') + `<main class="page"><section class="clr"><i>${ic('aim')}</i><b>${mapLeft()} soru daha</b><p>Harita, ilk kez gördüğün en az 40 soruya verdiğin cevaplardan çizilir. Günlük planını yaptıkça burası kendiliğinden dolar.</p>${meetWanted() ? '<button class="b1 fw" data-a="tn">Tanışma turuyla hemen aç</button>' : ''}</section></main>`);
+  if (!mapReady()) return ui.shell(head('Puanlarının nereden kaçtığını gösterir.') + `<main class="page"><section class="clr"><i>${ic('aim')}</i><b>${mapLeft()} soru daha</b><p>Harita, ilk kez gördüğün en az 40 soruya verdiğin cevaplardan çizilir. Günlük planını yaptıkça burası kendiliğinden dolar.</p>${meetPossible() ? '<button class="b1 fw" data-a="tn">Tanışma turuyla hemen aç</button>' : ''}</section></main>`);
   const l = spots(), r = ranked(l), ids = choose(r, 10), e = estimate(), miss = 80 - e.net, why = {}; for (const x of Object.values(N.er)) if (x.r) why[x.r] = (why[x.r] || 0) + 1; const wm = Math.max(1, ...Object.values(why)), by = Object.fromEntries(l.map(x => [x.id, x]));
   const theme = THEME.map(([n, k, sec]) => { const g = k.map(i => by[i]), w = g.reduce((a, x) => a + x.w, 0), ans = g.reduce((a, x) => a + x.n, 0); return { n, sec, w, ans, p: g.reduce((a, x) => a + x.w * x.p, 0) / w, lose: g.reduce((a, x) => a + x.lose, 0) }; });
   ui.shell(head(`80 sorudan yaklaşık ${Math.round(miss)} tanesi kaçıyor. Kutu büyüdükçe kaçan puan artar.`) + `<main class="page">${treemap(l)}

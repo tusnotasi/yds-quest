@@ -3,6 +3,7 @@ import { N, save, boot, rescue, connect, onRemote, sync, dayNo, dayKey, errorsDu
 import { SEC, S, PLAN, RESERVED, examDone, hasPast, hasFull, EXAMS, GUIDE, WORDS, setReader, loadCore, loadBank, draw, drawMini, drawTopic, topicStats, weakTopics, BANK, TRAP, QT, readStats, estimate, priorities, getQ, secAt, isExamId, wordsDue, wordsNew, trend, wordDay, drawOrder, planOrder, LEVEL, levels, mixOf , BAG } from './data.js';
 import { tablePage, round, bagDue, bagKnown } from './baglac.js';
 import { hunt, hunted, lastHunt, rate } from './kanit.js';
+import { mapHTML } from './vmap.js';
 import { climbHTML } from './climb.js';
 import { card as meetCard, wanted as meetWanted, meet, status as meetStatus, touchedToday, STEPS } from './tanisma.js';
 import { $, esc, md, ic, act, app, paint, sheet, closeSheet, toast, pct, num, mmss, dur, dateTR, SITE, standalone, pref, applyPrefs, buzz, miniRing, flow, calm, left, burst, look } from './ui.js';
@@ -292,14 +293,20 @@ let vq = '', vf = 'all';
 function paceHTML(x) { const done = N.plan && N.plan.d === dayKey() && N.plan.done.word; return done ? '<p class="dim wp">Bugünün kelimeleri tamam. Dilersen biraz daha çalış.</p>' : x.rev + x.fresh ? `<p class="dim wp">Bugün ${x.rev} tekrar, ${x.fresh} yeni. ${x.fresh < N.newPerDay ? 'Tekrar birikince yeni kelime azalır.' : 'Önce başladıkların, sonra yeniler.'}</p>` : ''; }
 const recText = () => { const r = N.rec.m; return r && r[0] ? `Rekorun ${r[0]} eşleşme` : 'Öğrendiğin kelimelerle, 90 saniye'; };
 act.game = to => busy(async () => match(() => go(to || 'kelime')));
+// The old pile, with how much of it has melted since it was at its highest.
+function pileCard(bl, wd) {
+  if (bl < 10) { pref('pile', 0); return ''; }
+  const peak = Math.max(+pref('pile') || 0, bl), gone = peak - bl; pref('pile', peak);
+  return `<section class="pile"><header><span>Birikmiş kelime</span><b>${bl}</b></header>${gone ? `<div class="pbar" aria-hidden="true"><i style="width:${gone / peak * 100}%"></i></div>` : ''}<p>${gone ? `${gone} tanesi eridi. ` : ''}${wd.fresh < N.newPerDay ? 'Bunlar beklediği için yeni kelime az geliyor.' : 'Bildiklerini ayır, tekrarların hafiflesin.'}</p><button class="b1" data-a="tri">40 tanesini ayıkla <small>2 dakika, ${Math.ceil(bl / 40)} turda biter</small></button></section>`;
+}
 function vocab() {
-  const s = wordStats(), k = s.topKnown / s.top * 100, m = s.topSeen / s.top * 100;
-  const wd = wordDay(), bl = backlog().length, fresh = s.top - s.topKnown - s.topSeen;
-  shell(hd('Kelime', `Sınavlarda en sık geçen ${s.top} kelimenin durumu`, { art: 'voc', x: `<div class="cover" role="img" aria-label="${s.topKnown} biliniyor, ${s.topSeen} öğreniliyor, ${fresh} yeni"><i style="width:${k}%"></i><i class="m" style="width:${m}%"></i></div><p class="lg"><span><i class="f"></i><b>${s.topKnown}</b> biliniyor</span><span><i class="m"></i><b>${s.topSeen}</b> öğreniliyor</span><span><i class="z"></i><b>${fresh}</b> yeni</span></p>` }) + `<main class="page">
+  const s = wordStats();
+  const wd = wordDay(), bl = backlog().length, un = unsorted().length;
+  shell(hd('Kelime', `Haritan: en sık geçen ${s.top} kelime, önemliler üstte`, { x: mapHTML().replace('</svg>', '</svg><button class="vcap" disabled><span>Bir noktaya dokun, kelimeyi gör.</span></button>') + (un ? `<div class="scn"><button data-a="scan">${ic('layers')}<span><b>Kelime taraması</b><small>${un} sık kelimeye henüz bakmadın</small></span>${ic('next')}</button></div>` : '') }) + `<main class="page">
 <div class="tiles two"><button class="pri" data-a="wrev|due" ${s.due ? '' : 'disabled'}><em>${wd.rev}</em><b>Tekrar et</b><span>${s.due > wd.rev ? 'başladıkların önce' : s.due ? 'bugün sırası gelenler' : 'bugün tekrar yok'}</span></button><button data-a="wrev|new"><em>${wd.fresh || Math.min(5, N.newPerDay)}</em><b>Yeni kelime</b><span>en sık çıkanlardan</span></button></div>${paceHTML(wd)}
-${unsorted().length ? `<div class="box scn">${rw('scan', 'layers', 'Kelime taraması', `${unsorted().length} sık kelimeye henüz bakmadın`)}</div>` : ''}
+${pileCard(bl, wd)}
 <button class="gm" data-a="game"><span class="gi" aria-hidden="true"><i></i><i class="f"></i><i class="f"></i><i></i><i></i><i></i></span><span><b>Eşleştirme oyunu</b><small>${recText()}</small></span><span class="pl">${ic('play')}</span></button>
-${bl >= 10 ? `<div class="box" style="margin-top:12px">${rw('tri', 'layers', 'Birikenleri ayıkla', `${bl} kelime birikmiş. Bildiklerini hızlıca ayır.`)}</div>` : ''}<h2>Kendi turun</h2><section class="set">${sel('cnt', 'Kaç kelime', nums([5, 10, 15, 20, 30]), CNT)}${sel('lvl', 'Zorluk', LV, LVL)}<div class="row"><button class="b1" data-a="wpk">Başla</button></div></section><h2>Kısa kart turları <small>10 kart, 3 dakika</small></h2>${shelfOf(['phr', 'syn', 'kol', 'edat', 'anl'])}
+<h2>Kendi turun</h2><section class="set">${sel('cnt', 'Kaç kelime', nums([5, 10, 15, 20, 30]), CNT)}${sel('lvl', 'Zorluk', LV, LVL)}<div class="row"><button class="b1" data-a="wpk">Başla</button></div></section><h2>Kısa kart turları <small>10 kart, 3 dakika</small></h2>${shelfOf(['phr', 'syn', 'kol', 'edat', 'anl'])}
 <div class="box" style="margin-top:14px">${rw('nav|kelime-liste', 'book', 'Kelime listesi', `${WORDS.length.toLocaleString('tr-TR')} kelime: ara, süz, durumunu gör`)}</div></main>`);
   document.body.dataset.sec = 'voc';
 }

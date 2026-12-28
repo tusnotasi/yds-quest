@@ -2,9 +2,10 @@
 // and three sentences put in order. Grammar: guess first, read the rule beside its examples, tell two sentences
 // apart, build sentences out of pieces, then meet it in exam questions. Word parts: meet the prefixes and roots, work out
 // words one has not learnt from their pieces, then put words together. A finished lesson comes back after a few days
-// without the introduction, at growing distances. N.dr[id] = [at, level, day it is due]; N.drh is one left half way.
+// without the introduction, at growing distances. N.dr[id] = [at, level, day it is due, right, of, first finished at];
+// N.drh is one left half way.
 import { N, save, dayNo, dayKey, tick } from './store.js';
-import { GUIDE, BANK, WORDS, EXS, loadBank, bankQ, held, lastSeen, loadExs } from './data.js';
+import { GUIDE, BANK, WORDS, EXS, loadBank, bankQ, held, lastSeen, loadExs, firsts } from './data.js';
 import { partGroups, cut, piece, blocks, partInfo } from './parca.js';
 import { recalled } from './spots.js';
 import { secArt } from './art.js';
@@ -73,11 +74,13 @@ const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { c
 const low = s => /^I\b/.test(s) ? s : s[0].toLowerCase() + s.slice(1), up = s => s ? s[0].toUpperCase() + s.slice(1) : s;
 export function openLesson(id, onDone, key) {
   const l = byId(id); if (!l) return onDone();
-  const again = !!N.dr[id], h = N.drh && N.drh[0] === id ? N.drh : null;
+  const again = !!N.dr[id], h = N.drh && N.drh[0] === id && N.drh[1].every(s => holds(l, s)) ? N.drh : null;
   const steps = h ? h[1].slice() : l.link ? (again ? [...shuffle([0, 1, 2]).slice(0, 2).map(i => 'q' + i), 'o0'] : ['r', 'q0', 'q1', 'q2', 'o0']) : l.parts ? [...(again ? [] : ['p']), ...pickWords(l, again)] : again ? ['t0', 't1', ...shuffle([0, 1, 2]).slice(0, 2).map(i => 'b' + i)] : ['g0', 'r', 't1', 'b0', 'b1', 'b2'];
   if (l.parts) loadExs().catch(() => {});
   L = { l, again, steps, i: h ? h[2] : 0, res: h ? h[3].slice() : [], key }; home = onDone; awake(true); draw();
 }
+// is there still something behind a saved step?
+const holds = (l, s) => { const k = +s.replace(/\D/g, '') || 0; return s === 'r' ? !l.parts : s === 'p' ? !!l.parts : s[0] === 'd' || s[0] === 'k' ? !!(l.w && l.w[k]) : s[0] === 'q' ? !!(l.q && l.q[k]) : s[0] === 'o' ? !!l.sira : s[0] === 'b' ? !!(l.kur && l.kur[k]) : !!(l.vs && l.vs[k]); };
 const keep = i => { N.drh = [L.l.id, L.steps, i, L.res]; save(); };
 const count = () => { tick('s'); const k = dayKey(), d = N.days[k] = N.days[k] || [0, 0, 0, 0]; d[3]++; d[2] += Math.min(90, Math.round((Date.now() - L.t0) / 1000)); };
 const sec = () => L.l.parts ? 'voc' : L.l.link ? 'rea' : 'gra';
@@ -174,7 +177,7 @@ function learnLater() {
 // the first guess and the second tries do not count towards how well it sat
 function complete() {
   const g = L.res.filter((r, j) => r != null && L.steps[j][0] !== 'g' && !L.steps[j].endsWith('+')), ok = g.filter(Boolean).length, p = g.length ? ok / g.length : 0, old = N.dr[L.l.id];
-  const level = p >= .75 ? Math.min(GAP.length - 1, old ? old[1] + 1 : 1) : 0; N.dr[L.l.id] = [Date.now(), level, dayNo() + GAP[level]]; N.drh = null; L.done = { ok, n: g.length, p, days: GAP[level], added: L.l.parts ? learnLater() : 0, met: L.l.parts ? [...new Set(L.steps.filter(s => s[0] === 'd' || s[0] === 'k').map(s => parseInt(s.slice(1), 10)))].map(i => L.l.w[i]) : [] };
+  const level = p >= .75 ? Math.min(GAP.length - 1, old ? old[1] + 1 : 1) : 0; N.dr[L.l.id] = [Date.now(), level, dayNo() + GAP[level], ok, g.length, old ? old[5] || old[0] : Date.now()]; N.drh = null; L.done = { ok, n: g.length, p, days: GAP[level], added: L.l.parts ? learnLater() : 0, met: L.l.parts ? [...new Set(L.steps.filter(s => s[0] === 'd' || s[0] === 'k').map(s => parseInt(s.slice(1), 10)))].map(i => L.l.w[i]) : [] };
   if (L.key && N.plan) N.plan.done[L.key] = 1; save();
 }
 function end() {
@@ -184,6 +187,23 @@ function end() {
 }
 act.lsdone = () => home();
 act.lstry = async id => { const l = byId(id); if (!l) return; const qs = await practice(l); if (!qs.length) return toast('Bu konuda soru kalmadı'); closeSheet(); start(l.t, qs, home); };
+
+// ---- what the lessons have led to. Only questions seen for the first time count; those answered on the day of the
+// lesson itself are left out, since what was just read proves little. Needs the bank; before it is there, says nothing.
+export function report() {
+  const done = lessons().filter(l => N.dr[l.id]); if (!done.length) return null;
+  const since = l => N.dr[l.id][5] || N.dr[l.id][0], tally = (list, match) => {
+    const b = [0, 0], a = [0, 0]; if (BANK && list.length) for (const e of firsts()) { const q = BANK.by.get(e[3]); if (!q) continue; const hit = list.filter(l => match(l, q)); if (!hit.length) continue; const t = Math.min(...hit.map(since)), into = e[0] < t ? b : dayNo(e[0]) > dayNo(t) ? a : null; if (into) { into[1]++; if (e[2]) into[0]++; } }
+    return { n: list.length, b, a };
+  };
+  const words = [...new Set(done.filter(l => l.parts).flatMap(l => l.w.map(x => x[0])))].map(wordOf).filter(Boolean);
+  return { done: done.length, total: lessons().length, due: lessonDue().length,
+    gram: tally(done.filter(l => kind(l) === 'gram'), (l, q) => fits(l, q)), link: tally(done.filter(l => l.link), (l, q) => q.c === 'par' || q.c === 'irr'),
+    parts: { n: done.filter(l => l.parts).length, words: words.length, known: words.filter(w => N.kn[w.id] || (N.box[w.id] || 0) >= 4).length },
+    weak: done.filter(l => N.dr[l.id][1] === 0 && N.dr[l.id][4]).map(l => `${l.t} (${N.dr[l.id][3]}/${N.dr[l.id][4]})`) };
+}
+const side = ([ok, n]) => n >= 8 ? `${ok} / ${n} doğru` : n ? `az soru (${ok} / ${n})` : 'henüz soru yok';
+export const reportLines = r => [r.gram.n && ['Gramer konuları', `ders öncesi ${side(r.gram.b)} · sonrası ${side(r.gram.a)}`], r.link.n && ['Paragraf tamamlama ve akış', `ders öncesi ${side(r.link.b)} · sonrası ${side(r.link.a)}`], r.parts.n && ['Kelime parçaları', `derslerdeki ${r.parts.words} kelimenin ${r.parts.known} tanesi öğrenildi`]].filter(Boolean);
 
 // ---- the list of lessons, by what each is worth
 export function lessonList(k) {

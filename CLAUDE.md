@@ -143,7 +143,8 @@ Düğmeler `data-a="ad|değer"` ile çalışır, karşılığı `act.ad`. Bölü
 - Sınıf adı eklemeden önce `app.css` içinde ara; kısa adlar birkaç kez çakıştı.
 - Fotoğrafa bakmadan “tamam” deme: taşan düğme, kaybolan renk gibi hatalar yalnız fotoğrafta göründü.
 - Testi yeşile çevirmek için gevşetme. Önce hatanın uygulamada mı testte mi olduğunu bul.
-- WebKit (`webkit.js`) Chromium'dan farklı taşar; ikisi de geçmeli.
+- WebKit (`webkit.js`, ders ekranları `webkit2.js`) Chromium'dan farklı taşar; ikisi de geçmeli.
+- Ders içeriğini değiştirirken telefonda yarıda kalmış ders olabilir: kaydedilen adım yeni içerikte yoksa ders baştan başlar (`holds`).
 - Sayfa sekmeleri yeniden çizilirken rengi `hue()` korur; sayfa işlevini doğrudan çağırmak yetmeyebilir.
 - `git checkout <dosya>` kaydedilmemiş işi siler. Denemeden önce commit et.
 - Ana ekrana ekleme: Claude sayfası değil uygulamanın adresi eklenir ve “Web Uygulaması Olarak Aç” açık olur. Simge dosyalarının eski adlarını kaldırma (`build-site.js`), telefon eski sayfayı hatırlayabilir.

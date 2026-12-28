@@ -44,7 +44,7 @@ Amaç yalnızca verilen komutları yerine getirmek değil, uygulamayı proaktif 
 ## Değişmez kurallar
 
 - **İlerleme kutsaldır.** Tek kopyası telefondadır. `yds2:state` alanlarını silme, yeniden adlandırma. Yeni alan `store.js` içindeki `blank()`e eklenir, `merge()` onu bilmelidir, eski kayıt yeni kodla açılmalıdır. Kullanıcıya yedek almadan ana ekran simgesini silmesini asla söyleme: simge silinince ilerleme de silinir.
-- **Yarıda bırakılan çalışma görünür.** Uygulama her an kapatılabilir: her cevap hemen kaydedilir, plan ve sayfalar yapılanı düşerek gösterir, aynı işe dönünce kaldığı yerden sürer. Plan yazıları veya parçaları değişirse `PLANV` yükseltilir.
+- **Yarıda bırakılan çalışma görünür.** Uygulama her an kapatılabilir: her cevap hemen kaydedilir, plan ve sayfalar yapılanı düşerek gösterir, aynı işe dönünce kaldığı yerden sürer. Plan yazıları veya parçaları değişirse `PLANV` yükseltilir. **Yeni bir tur türü eklersen** her cevapta yerini `half.js` ile sakla (yalnız plan sayacı yetmez), aynı girişten dönünce kaldığı yerden aç ve `tools/p79.js` içine ekle. Süreli oyunlar (45-90 sn) bunun dışındadır.
 - **İçerik anahtarı değişmez.** Telefondaki uygulama aynı anahtarla açılır; değişirse kullanıcı kendi içeriğine giremez. `build-site.js` bu yüzden anahtar yoksa durur.
 - **Yayına yalnız özgün içerik girer.** Başkasına ait sınav metni ne uygulamaya ne depoya konur. `tools/overlap.js` altı kelimelik ortaklığı yakalar, `tools/scan.js` yayındaki bütün metinleri tarar (beklenen: “marked as past paper 0”).
 - **Kişisel bilgi yayınlanmaz:** ad, e-posta, puanlar, ilerleme, anahtar. Kodda, commit mesajında, bu dosyada ve dış isteklerde de geçmez. `deploy.sh` denetler ve bulursa durur.
@@ -101,6 +101,7 @@ Testler `site/` çıktısını dener: **önce derle.** Tek test 58 saniyede bite
 | `vmap.js` | kelime haritası: sık kelimelerin nokta haritası (Kelime sayfası, tarama ve ayıklama sonu) |
 | `climb.js` | bugünün planı dağa tırmanış olarak (Bugün sayfası ve tur sonu) |
 | `ders.js` | kısa dersler, sırayla üç tür: gramer (tahmin, kural, cümle kurma), paragraf bağları (neyi gösteriyor, hangisi devam eder, sıralama) ve kelime parçaları; aralıklı tekrar (`dr`, `drh`; içerik `tools/dersler.json`, `tools/akis.json`, `tools/parcalar.json`) |
+| `half.js` | yarım kalan turlar (`yds2:half`): her tür için bir kayıt; “Yarım kalanlar” kutusu buradan okur |
 | `parca.js` | kelimeyi ön ek, kök, son ek olarak gösteren bloklar (ders, kelime kartı, sözlük penceresi) |
 | `buz.js` | buz tırmanışı oyunu (kelime, 3 anlam, ipler, rekor `rec.c`) |
 | `zirve.js` | uzun tırmanış: cevaplar metre, dokuz gerçek dağ, uçan metreler, zirve kutlaması (hepsi `N.days`’ten okunur) |

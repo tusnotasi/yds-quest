@@ -1,4 +1,5 @@
 // Evidence hunt: answer a reading question, then touch the sentence that settles it. Being right without the proof is told apart from knowing.
+import { getHalf, saveHalf, dropHalf } from './half.js';
 import { N, save, logAnswer } from './store.js';
 import { BANK, bankQ, held, firsts, loadBank } from './data.js';
 import { $, esc, md, ic, act, paint, bar, barMark, goBtn, awake, ring, burst, combo, buzz, toast } from './ui.js';
@@ -29,8 +30,8 @@ export const lastHunt = () => Math.max(0, ...Object.values(N.kv).map(v => v[2]))
 export const rate = () => { const l = Object.values(N.kv).sort((a, b) => b[2] - a[2]).slice(0, 30); return l.length >= 5 ? Math.round(l.filter(v => v[1]).length / l.length * 100) : null; };
 let D = null, home = () => {};
 export async function hunt(onDone) {
-  await loadBank(); const t = choose(); if (!t) return toast('Şu an avlanacak metin yok'); home = onDone;
-  const passage = BANK.passages[t.p]; D = { t, passage, qs: t.q.map(b => ({ b, q: bankQ(b), proof: proof(b, passage) })), i: 0, res: [], title: BANK.titles && BANK.titles[t.q[0].id] }; awake(true); draw();
+  await loadBank(); const h = getHalf('kv'), was = h && texts().find(x => x.q[0].id === h.s.id && x.q.length > h.n), t = was || choose(); if (!t) return toast('Şu an avlanacak metin yok'); home = onDone;
+  const passage = BANK.passages[t.p]; D = { t, passage, qs: t.q.map(b => ({ b, q: bankQ(b), proof: proof(b, passage) })), i: was ? h.n : 0, res: was ? h.s.res : [], title: BANK.titles && BANK.titles[t.q[0].id] }; awake(true); draw(); if (was) toast(`Kaldığın yerden: ${D.i + 1} / ${D.qs.length}`);
 }
 const textHTML = c => { let k = 0; return sentences(D.passage).map(l => `<p>${l.map(s => `<span class="ks" data-a="ks|${k++}">${under(esc(s), c.q)}</span>`).join(' ')}</p>`).join(''); };
 function draw() {
@@ -47,7 +48,7 @@ act.ks = k => { if (!D || D.done) return; if (D.sel < 0) return toast('Önce cev
 act.kgive = () => { if (D && !D.done && D.sel >= 0) grade(-1); };
 function grade(k) {
   D.done = true; const c = D.qs[D.i], a = D.sel === c.q.a, p = c.proof.includes(k), secs = (Date.now() - D.t0) / 1000;
-  D.res.push({ a, p }); logAnswer('rea', a, c.q.id, secs, 5, c.b.d); markTrap(c.q, D.sel); N.kv[c.q.id] = [a ? 1 : 0, p ? 1 : 0, Date.now()]; save(); buzz(a && p ? 1 : 2); combo(a && p); barMark(D.i, a && p);
+  D.res.push({ a, p }); if (D.i + 1 < D.qs.length) saveHalf('kv', 'Kanıt avı', D.i + 1, D.qs.length, { id: D.t.q[0].id, res: D.res }); else dropHalf('kv'); logAnswer('rea', a, c.q.id, secs, 5, c.b.d); markTrap(c.q, D.sel); N.kv[c.q.id] = [a ? 1 : 0, p ? 1 : 0, Date.now()]; save(); buzz(a && p ? 1 : 2); combo(a && p); barMark(D.i, a && p);
   const sp = [...document.querySelectorAll('#kp .ks')]; c.proof.forEach(i => sp[i] && sp[i].classList.add('ok')); if (k >= 0 && !p) sp[k].classList.add('bad');
   sp.forEach(e => e.removeAttribute('data-a')); const kp = $('#kp'); kp.classList.remove('hunt'); kp.classList.add('en'); kp.lang = 'en';
   document.querySelectorAll('#kopts .opt').forEach((b, j) => { b.disabled = true; b.classList.remove('sel'); b.classList.add('done'); if (j === c.q.a) b.classList.add('ok'); else if (j === D.sel) b.classList.add('no'); });
@@ -59,7 +60,7 @@ function grade(k) {
 act.knext = () => { if (!D || !D.done) return; D.i++; if (D.i < D.qs.length) draw(); else end(); };
 act.kexit = () => { awake(false); D = null; home(); };
 function end() {
-  awake(false); const d = D; D = null; if (N.plan && N.plan.items.some(x => x.k === 'kv')) { N.plan.done.kv = 1; save(); }
+  awake(false); const d = D; D = null; dropHalf('kv'); if (N.plan && N.plan.items.some(x => x.k === 'kv')) { N.plan.done.kv = 1; save(); }
   const n = d.res.length, A = d.res.filter(r => r.a).length, P = d.res.filter(r => r.p).length, lucky = d.res.filter(r => r.a && !r.p).length, misread = d.res.filter(r => !r.a && r.p).length, r = rate();
   paint(`<main class="end"><header class="hd ar">${secArt('rea')}${A === n && P === n ? burst() : ''}<p class="kick">Kanıt avı${d.title ? ', ' + esc(d.title[1]) : ''}</p>${ring(P / n, '%' + Math.round(P / n * 100), `data-up="${Math.round(P / n * 100)}" data-pre="%"`)}<h1>${P} / ${n} kanıt</h1><p class="lead">${A} / ${n} soruyu doğru cevapladın.</p></header><div class="page"><div class="box kres">${lucky ? `<p><b>${lucky}</b> soruyu doğru bildin ama kanıtı bulamadın: şansa bağlı kalmış olabilir.</p>` : ''}${misread ? `<p><b>${misread}</b> soruda doğru cümleyi buldun ama yanlış okudun: kelime ya da cümle yapısı engel olmuş olabilir.</p>` : ''}${!lucky && !misread && A === n ? '<p>Her doğrunun metinde bir dayanağı vardı. Sınavda aradığın tam olarak bu.</p>' : ''}${r != null ? `<p class="dim">Son sorularında kanıtı bulma oranın: <b>%${r}</b>.</p>` : ''}</div><div class="row"><button class="b1" data-a="kmorego">Yeni metin</button><button class="b2" data-a="kback">Paragrafa dön</button></div></div></main>`, 'plain'); document.body.dataset.sec = 'rea';
   act.kmorego = () => hunt(home); act.kback = () => home();

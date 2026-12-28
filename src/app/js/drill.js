@@ -13,6 +13,7 @@ const slug = t => t.toLocaleLowerCase('tr').replace(/[^a-zçğıöşü0-9]+/g, '
 const synDeck = () => PAT.syn || (PAT.syn = GUIDE.syn.map(([t, g], i) => ({ id: 's:' + slug(t), k: 'syn', i, t, g, m: t + ': ' + g.join(', ') })));
 const any = a => a[Math.random() * a.length | 0];
 import { secArt } from './art.js';
+import { getHalf, saveHalf, dropHalf } from './half.js';
 import { noteCards } from './notes.js';
 let D = null, tm = 0;
 const mix = a => a.map(x => [Math.random(), x]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
@@ -34,8 +35,21 @@ const synCard = x => {
 // what a phrasal verb in the options means, found through the card that teaches it
 let PH = null; const phMean = o => { const keys = s => { const [v, ...r] = s.toLowerCase().split(' '); return stems(v).map(x => [x, ...r].join(' ')); }; if (!PH) { PH = {}; PAT.phr.forEach(x => keys(x.a).forEach(k => PH[k] = PH[k] || x.m)); } return keys(o).map(k => PH[k]).find(Boolean) || ''; };
 const card = x => { if (x.k === 'isk') return { x }; if (x.k === 'syn') return synCard(x); const wrong = x.d || mix(PREP.filter(p => p !== x.a && !(x.x || []).includes(p))).slice(0, 4); return { x, a: x.a, o: mix([x.a, ...wrong.slice(0, 4)]) }; };
+// where this round stands, so that leaving it loses nothing; the plan is ticked with its last card even if "next" is never touched
+const titleOf = d => d === 'mix' ? 'Kalıp kartları' : NAME[d];
+function keep() {
+  const k = 'd:' + D.deck, next = D.i + 1; if (next >= D.q.length) { if (D.key && N.plan) { N.plan.done[D.key] = 1; save(); } return dropHalf(k); }
+  saveHalf(k, titleOf(D.deck), next, D.q.length, { q: D.q.map(c => [c.x.id, c.again || 0, c.r ?? null]), ok: D.ok, got: D.got, n: D.n, bad: D.bad.map(x => x.id), key: D.key || null, day: dayKey() });
+}
+// the round left half way, if every card of it is still there; the plan's cards only on their own day
+function takeUp(deck, onDone, key) {
+  const h = getHalf('d:' + deck); if (!h || (h.s.key === 'pat' && h.s.day !== dayKey())) return false;
+  const all = new Map(Object.values(PAT).flat().map(x => [x.id, x])), q = h.s.q.map(([id, again, r]) => { const x = all.get(id); return x && { ...card(x), ...(again ? { again } : {}), ...(r != null ? { r } : {}) }; });
+  if (!q.every(Boolean) || h.n >= q.length) { dropHalf('d:' + deck); return false; }
+  D = { deck, q, i: h.n, ok: h.s.ok, got: h.s.got, n: h.s.n, bad: h.s.bad.map(id => all.get(id)).filter(Boolean), onDone, key: key || h.s.key || undefined }; awake(true); draw(); toast(`Kaldığın yerden: ${D.i + 1} / ${q.length}`); return true;
+}
 export async function drill(deck, onDone, key) {
-  await loadPat(); synDeck(); if (deck === 'not') PAT.not = noteCards(); const l = deck === 'mix' ? mix([...pick('edat', 2), ...pick('bag', 1), ...pick('tw', 1), ...pick('phr', 1), ...pick('syn', 1), ...pick('kol', 1), ...pick('isk', 2), ...pick('anl', 1)]) : pick(deck, 10);
+  await loadPat(); synDeck(); if (deck === 'not') PAT.not = noteCards(); if (takeUp(deck, onDone, key)) return; const l = deck === 'mix' ? mix([...pick('edat', 2), ...pick('bag', 1), ...pick('tw', 1), ...pick('phr', 1), ...pick('syn', 1), ...pick('kol', 1), ...pick('isk', 2), ...pick('anl', 1)]) : pick(deck, 10);
   if (key === 'pat') l.splice(Math.max(1, 10 - todays().p)); // the plan's ten cards: only what is left of them
   D = { deck, q: l.map(card), i: 0, ok: 0, got: 0, n: l.length, bad: [], onDone, key }; awake(true); draw();
 }
@@ -69,6 +83,7 @@ function record(x, c, ok) {
   const was = (N.dk[x.id] || [0])[0]; if (!c.again) { if (D.key === 'pat') tick('p'); const o = N.dk[x.id], b = ok ? Math.min(6, (o ? o[0] : 0) + 1) : 0; N.dk[x.id] = [b, dayNo() + STEP[b], Date.now()]; const k = dayKey(), d = N.days[k] = N.days[k] || [0, 0, 0, 0]; d[3]++; if (ok) D.ok++; else D.bad.push(x); save(); }
   const v = N.dk[x.id], n = v[1] - dayNo(), got = was < 3 && v[0] >= 3; if (got) { D.got++; tone(3); } $('#wl4').innerHTML = `${stepsD(x, was)}<span class="${got ? 'got' : ''}">${got ? 'Oturdu! ' : ''}${n <= 1 ? 'yarın yeniden' : n + ' gün sonra yeniden'}</span>`; cardTap(act.dnext, () => clearTimeout(tm));
   if (!ok && !(c.again > 1)) D.q.splice(Math.min(D.q.length, D.i + 4), 0, { ...card(x), again: (c.again || 0) + 1 });
+  keep();
 }
 const gap = (x, h) => esc(x.s).replace('~', h);
 act.dpick = i => {
@@ -82,7 +97,7 @@ const next = () => { clearTimeout(tm); if (!D) return; D.i++; if (D.i < D.q.leng
 act.dnext = () => { if (D && D.lock) next(); };
 act.dexit = () => { clearTimeout(tm); awake(false); const d = D.onDone; D = null; d(); };
 function end() {
-  awake(false); const d = D; D = null; HK = d.deck; if (d.key && N.plan) { N.plan.done[d.key] = 1; save(); }
+  awake(false); const d = D; D = null; HK = d.deck; dropHalf('d:' + d.deck); if (d.key && N.plan) { N.plan.done[d.key] = 1; save(); }
   const p = d.ok / d.n, all = planDone(d.key);
   paint(`<main class="end"><header class="hd ar">${secArt(hueOf())}${all || p >= .9 ? burst() : ''}<p class="kick">${d.deck === 'isk' || d.deck === 'anl' || d.deck === 'tw' || d.deck === 'not' ? NAME[d.deck] : 'Kalıp kartları'}</p>${ring(p, '%' + Math.round(p * 100), `data-up="${Math.round(p * 100)}" data-pre="%"`)}<h1>${d.ok} / ${d.n} doğru</h1><p class="lead">${all ? 'Bugünün planı da bitti. ' : ''}${d.got ? `${d.got} kart oturdu. ` : ''}${d.bad.length ? 'Kaçanlar yarın yeniden gelecek, bildiklerin giderek seyrekleşecek.' : 'Bu kartlar aralıkları uzayarak geri gelecek.'}</p></header><div class="page">${d.bad.length ? `<h2>Kaçanlar</h2><ul class="wl st">${d.bad.map(x => `<li><b class="en" lang="en">${x.k === 'isk' ? `<u>${esc(x.w[0])}</u> <u>${esc(x.w[1])}</u> ${esc(x.w[2])}` : x.k === 'syn' ? esc(x.g.slice(0, 5).join(', ')) : x.k === 'anl' ? `${esc(x.s)} = <u>${esc(x.a)}</u>` : gap(x, `<u>${esc(x.a)}</u>`)}</b><span>${esc(x.k === 'syn' ? x.t : x.k === 'not' ? x.y.replace(/\*\*/g, '') : x.m)}</span></li>`).join('')}</ul>` : ''}<div class="box" ${d.bad.length ? 'style="margin-top:12px"' : ''}><button class="rw" data-a="dmore"><span class="ti">${ic('again')}</span><span><b>10 kart daha</b><small>${d.deck === 'mix' ? 'Karışık' : NAME[d.deck]}</small></span>${ic('next')}</button></div></div>${fin('ddone', d.key)}</main>`, 'plain');
   act.dmore = () => drill(d.deck, d.onDone); act.ddone = () => d.onDone();

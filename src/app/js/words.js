@@ -6,6 +6,7 @@ import { $, esc, ic, act, paint as plain, toast, speak, buzz, bar, barMark, goBt
 const paint = (...a) => { plain(...a); document.body.dataset.sec = 'voc'; }; // the colour of these pages
 import { secArt } from './art.js';
 import { mapHTML } from './vmap.js';
+import { getHalf, saveHalf, dropHalf } from './half.js';
 let W = null;
 const exOf = w => w.own ? null : EXS && EXS[w.i];
 // A round of one's own: words of the chosen difficulty; those that are due first, then those being learnt, then new ones.
@@ -14,10 +15,25 @@ function pick(n, lvl) {
   const on = mix(WORDS.filter(w => ok(w) && N.box[w.id] != null && N.box[w.id] < 4 && !N.kn[w.id] && !has.has(w.id))), fresh = wordsNew().filter(w => ok(w) && w.p), rest = wordsNew().filter(w => ok(w) && !w.p);
   return [...due.map(w => ({ w })), ...on.map(w => ({ w, free: 1 })), ...fresh.map(w => ({ w, intro: 1 })), ...rest.map(w => ({ w, intro: 1 }))].slice(0, n);
 }
+// where a word round stands, saved with every answer; it goes on the same day, the day's plan being made anew each morning
+const TITLE = { mix: 'Günün kelimeleri', due: 'Kelime tekrarı', new: 'Yeni kelimeler', pick: 'Kendi kelime turun' };
+const wid = w => w.own ? 'own:' + w.w : w.id;
+function keepW(next) {
+  if (!W) return; const k = 'w:' + W.kind; if (next >= W.q.length) { if (W.key && N.plan) { N.plan.done[W.key] = 1; save(); } return dropHalf(k); }
+  saveHalf(k, TITLE[W.kind], next, W.q.length, { q: W.q.map(c => [wid(c.w), c.intro || 0, c.again || 0, c.free || 0, c.r ?? null]), ok: W.ok, rev: W.rev, seen: W.seen, n0: W.n, bad: W.bad.map(wid), got: W.got.map(wid), key: W.key || null, num: W.num, lvl: W.lvl, day: dayKey() });
+}
+function takeUp(kind, onDone, key, n, lvl) {
+  const h = getHalf('w:' + kind); if (!h) return false; const s = h.s;
+  if (s.day !== dayKey() || (kind === 'pick' && (s.num !== n || s.lvl !== lvl))) return false;
+  const by = new Map(WORDS.map(w => [w.id, w])), word = id => id.startsWith('own:') ? (N.own[id.slice(4)] ? { id, w: id.slice(4), m: N.own[id.slice(4)].m, rank: 40, own: 1 } : null) : by.get(id);
+  const q = s.q.map(([id, intro, again, free, r]) => { const w = word(id); return w && { w, ...(intro ? { intro } : {}), ...(again ? { again } : {}), ...(free ? { free } : {}), ...(r != null ? { r } : {}) }; });
+  if (!q.every(Boolean) || h.n >= q.length) { dropHalf('w:' + kind); return false; }
+  W = { kind, q, i: h.n, ok: s.ok, rev: s.rev, seen: s.seen, n: s.n0, bad: s.bad.map(word).filter(Boolean), got: s.got.map(word).filter(Boolean), onDone, key: key || s.key || undefined, num: s.num, lvl: s.lvl }; draw(); toast(`Kaldığın yerden: ${W.i + 1} / ${q.length}`); return true;
+}
 export async function review(kind, onDone, key, n, lvl) {
-  await loadExs().catch(() => {}); const due = wordsDue(), nw = wordsNew(), wd = wordDay();
+  await loadExs().catch(() => {}); if (takeUp(kind, onDone, key, n, lvl)) return; const due = wordsDue(), nw = wordsNew(), wd = wordDay();
   const q = kind === 'pick' ? pick(n, lvl) : kind === 'new' ? nw.slice(0, wd.fresh || Math.min(5, N.newPerDay)).map(w => ({ w, intro: 1 })) : kind === 'due' ? due.slice(0, wd.rev || 10).map(w => ({ w })) /* the day is done: ten more if asked for */ : [...due.slice(0, wd.rev).map(w => ({ w })), ...nw.slice(0, wd.fresh).map(w => ({ w, intro: 1 }))];
-  if (!q.length) return toast('Bugün için kelime kalmadı'); W = { q, i: 0, ok: 0, rev: 0, seen: 0, bad: [], got: [], onDone, key, n: q.length }; draw();
+  if (!q.length) return toast('Bugün için kelime kalmadı'); W = { kind, q, i: 0, ok: 0, rev: 0, seen: 0, bad: [], got: [], onDone, key, n: q.length, num: n, lvl }; draw();
 }
 const hl = (s, w) => { let h = esc(s); const b = w.toLowerCase().replace(/[^a-z ]/g, '').slice(0, Math.max(4, w.length - 2)); return h.replace(new RegExp('\\b(' + b + '[a-z]*)', 'i'), '<b>$1</b>'); };
 // ---- testing: five choices instead of "I knew it". New words are recognised first, later recalled inside their sentence.
@@ -89,13 +105,13 @@ function drag(c, show) {
 const step = () => { W.i++; if (W.i < W.q.length) draw(); else end(); };
 const count = (as = 'r') => { tick(as); /* before the day's total: the first count takes that over */ const k = dayKey(), d = N.days[k] = N.days[k] || [0, 0, 0, 0]; d[3]++; W.seen++; save(); };
 act.wopen = () => { buzz(); W.q[W.i].open = 1; draw(); };
-const mark = g => { const c = W.q[W.i]; if ((!c.again && !(c.free && g)) || g === 0) grade(c.w.id, g); /* before its day, a right answer changes nothing */ if (!c.again) { count(); W.rev++; if (g) W.ok++; else W.bad.push(c.w); } if (g === 0 && !(c.again > 2)) W.q.splice(Math.min(W.q.length, W.i + 5), 0, { w: c.w, again: (c.again || 0) + 1 }); save(); };
+const mark = g => { const c = W.q[W.i]; if ((!c.again && !(c.free && g)) || g === 0) grade(c.w.id, g); /* before its day, a right answer changes nothing */ if (!c.again) { count(); W.rev++; if (g) W.ok++; else W.bad.push(c.w); } if (g === 0 && !(c.again > 2)) W.q.splice(Math.min(W.q.length, W.i + 5), 0, { w: c.w, again: (c.again || 0) + 1 }); save(); keepW(W.i + 1); };
 act.wg = g => { g = +g; W.q[W.i].r = g ? 1 : 0; buzz(g ? 1 : 2); const w = W.q[W.i].w, was = boxOf(w); mark(g); if (was < 4 && boxOf(w) >= 4) { W.got.push(w); tone(3); } const go = liftCard($('.card')); step(); go(g ? 1 : -1); };
-act.wlearn = () => { const c = W.q[W.i]; c.r = 1; grade(c.w.id, 0); W.q.splice(Math.min(W.q.length, W.i + 4), 0, { w: c.w, again: 1 }); count('f'); step(); };
-act.wknow = () => { W.q[W.i].r = 1; N.kn[W.q[W.i].w.id] = 1; count(); step(); };
+act.wlearn = () => { const c = W.q[W.i]; c.r = 1; grade(c.w.id, 0); W.q.splice(Math.min(W.q.length, W.i + 4), 0, { w: c.w, again: 1 }); count('f'); keepW(W.i + 1); step(); };
+act.wknow = () => { W.q[W.i].r = 1; N.kn[W.q[W.i].w.id] = 1; count(); keepW(W.i + 1); step(); };
 act.wexit = () => { clearTimeout(W.tm); const d = W.onDone; W = null; d(); };
 function end() {
-  const w = W; W = null; if (w.key && N.plan) { N.plan.done[w.key] = 1; save(); } const all = planDone(w.key), p = w.rev ? w.ok / w.rev : 1;
+  const w = W; W = null; dropHalf('w:' + w.kind); if (w.key && N.plan) { N.plan.done[w.key] = 1; save(); } const all = planDone(w.key), p = w.rev ? w.ok / w.rev : 1;
   paint(`<main class="end"><header class="hd ar">${secArt('voc')}${all || p >= .9 ? burst() : ''}<p class="kick">Kelime</p>${w.rev ? ring(p, '%' + Math.round(p * 100), `data-up="${Math.round(p * 100)}" data-pre="%"`) : ring(1, ic('check'))}<h1>${w.seen} kelime tamam</h1><p class="lead">${all ? 'Bugünün planı da bitti. ' : ''}${w.bad.length ? `${w.bad.length} tanesi yarın yeniden gelecek.` : 'Bildiklerin aralıkları uzayarak geri gelecek.'}</p></header><div class="page">${w.got.length ? `<h2>Bugün öğrendiklerin <small>${w.got.length}</small></h2><ul class="wl gt">${w.got.map(b => `<li><b lang="en">${esc(b.w)}</b><span>${esc(brief(b.m))}</span></li>`).join('')}</ul>` : ''}${w.bad.length ? `<h2>Yarın tekrar</h2><ul class="wl">${w.bad.map(b => `<li><b lang="en">${esc(b.w)}</b><span>${esc(b.m)}</span></li>`).join('')}</ul>` : '<p class="dim" style="text-align:center;padding:24px">Kaçan kelime yok.</p>'}</div>${fin('wdone', w.key)}</main>`, 'plain'); act.wdone = () => w.onDone();
 }
 
@@ -106,8 +122,13 @@ export const backlog = () => wordsDue().filter(w => !w.own && (N.due[w.id] || 0)
 const unmet = w => (w.p || 0) >= 3 && N.box[w.id] == null && !N.kn[w.id] && !N.star[w.id];
 export const unsorted = () => WORDS.filter(unmet).sort((a, b) => b.rank - a.rank);
 export const waiting = () => WORDS.filter(w => N.star[w.id] && N.box[w.id] == null && !N.kn[w.id]).length;
-export async function scan(onDone, key) { const q = unsorted().slice(0, 40); if (!q.length) return toast('Sık kelimelerin hepsine baktın'); T = { q, i: 0, k: 0, onDone, key, scan: 1 }; drawT(); }
-export async function triage(onDone, key) { const q = backlog().slice(0, 40); if (!q.length) return toast('Birikmiş kelime yok'); T = { q, i: 0, k: 0, onDone, key }; drawT(); }
+// a sorting half done goes on with the same forty
+function takeSort(k, onDone, key, scan) {
+  const h = getHalf(k); if (!h) return false; const by = new Map(WORDS.map(w => [w.id, w])), q = h.s.ids.map(id => by.get(id)); if (!q.every(Boolean) || h.n >= q.length) { dropHalf(k); return false; }
+  T = { q, i: h.n, k: h.s.k, onDone, key: key || h.s.key || undefined, ...(scan ? { scan: 1 } : {}) }; drawT(); toast(`Kaldığın yerden: ${T.i + 1} / ${q.length}`); return true;
+}
+export async function scan(onDone, key) { if (takeSort('t:scan', onDone, key, 1)) return; const q = unsorted().slice(0, 40); if (!q.length) return toast('Sık kelimelerin hepsine baktın'); T = { q, i: 0, k: 0, onDone, key, scan: 1 }; drawT(); }
+export async function triage(onDone, key) { if (takeSort('t:tri', onDone, key)) return; const q = backlog().slice(0, 40); if (!q.length) return toast('Birikmiş kelime yok'); T = { q, i: 0, k: 0, onDone, key }; drawT(); }
 function drawT(anim = 'stk') {
   const w = T.q[T.i], l = T.last;
   paint(`<header class="bar"><button class="rb" data-a="texit" aria-label="Çık">${ic('x')}</button><div class="prog one"><i style="width:${T.i / T.q.length * 100}%"></i></div><span class="cnt">${T.i + 1} / ${T.q.length}</span></header>
@@ -129,7 +150,7 @@ function scanEnd(d) {
   paint(`<main class="end"><header class="hd"><p class="kick">Kelime taraması</p>${ring(d.k / d.q.length, `${d.k}`, `data-up="${d.k}"`)}<h1>${d.k} / ${d.q.length} tanıdık</h1><p class="lead">${d.q.length - d.k ? `Bilmediğin ${d.q.length - d.k} kelime yeni kelimelerin en önüne geçti.` : 'Hepsini biliyorsun.'}</p></header><div class="page">${mapCard()}<div class="box kres"><p>Sırada bekleyen bilmediğin kelime: <b>${wait}</b>. ${!wait ? '' : pace ? `Bugünkü hızla, günde ${pace} yeni kelimeyle, yaklaşık <b>${days} günde</b> biter${exam > 0 ? days <= exam ? `; sınava ${exam} gün var.` : `; sınava ${exam} gün var, çalışma süreni artırmayı düşün.` : '.'}` : 'Tekrarlar yığıldığı için şu an yeni kelime gelmiyor. Yığın eridikçe önce bunlar gelecek.'}</p>${left ? `<p class="dim">Henüz bakmadığın sık kelime: ${left}.</p>` : '<p class="dim">Sınavlarda sık geçen kelimelerin hepsine baktın.</p>'}</div>${!pace && old >= 10 ? `<div class="box"><button class="rw" data-a="ttri"><span class="ti">${ic('layers')}</span><span><b>Birikenleri ayıkla</b><small>${old} kelime birikmiş</small></span>${ic('next')}</button></div>` : ''}${left ? `<div class="box"><button class="rw" data-a="tmore"><span class="ti">${ic('layers')}</span><span><b>${Math.min(40, left)} kelime daha tara</b><small>Yaklaşık 2 dakika</small></span>${ic('next')}</button></div>` : ''}</div>${fin('tdone', d.key)}</main>`, 'plain'); act.tmore = () => scan(d.onDone); act.ttri = () => triage(d.onDone); act.tdone = () => d.onDone();
 }
 const away = id => { N.box[id] = Math.max(4, N.box[id] || 0); N.due[id] = dayNo() + 14 + (Math.random() * 22 | 0); }, stay = id => { N.box[id] = Math.min(1, N.box[id] || 0); N.due[id] = dayNo(); };
-act.tk = k => { const w = T.q[T.i]; k = +k; buzz(); if (k) T.k++; if (T.scan) sortOut(w.id, k); else if (k) away(w.id); else stay(w.id); T.last = { w, k }; save(); T.i++; if (T.i < T.q.length) { const go = liftCard($('.stk .dtop')); drawT(); return go(k ? 1 : -1); } const d = T; T = null; if (d.key && N.plan) { N.plan.done[d.key] = 1; save(); } if (d.scan) return scanEnd(d); const left = backlog().length; paint(`<main class="end"><header class="hd"><p class="kick">Hızlı ayıklama</p>${ring(d.k / d.q.length, `${d.k}`, `data-up="${d.k}"`)}<h1>${d.k} kelime ayıklandı</h1><p class="lead">Bunlar 2-5 hafta sonra bir testle geri gelecek. ${d.q.length - d.k} tanesi çalışma listende kaldı.</p></header><div class="page">${mapCard()}${left ? `<div class="box"><button class="rw" data-a="tmore"><span class="ti">${ic('layers')}</span><span><b>${Math.min(40, left)} kelime daha ayıkla</b><small>Birikmiş ${left} kelime var</small></span>${ic('next')}</button></div>` : '<p class="dim" style="text-align:center;padding:24px">Birikmiş kelime kalmadı.</p>'}</div>${fin('tdone', d.key)}</main>`, 'plain'); act.tmore = () => triage(d.onDone); act.tdone = () => d.onDone(); };
+act.tk = k => { const w = T.q[T.i]; k = +k; buzz(); if (k) T.k++; if (T.scan) sortOut(w.id, k); else if (k) away(w.id); else stay(w.id); T.last = { w, k }; save(); T.i++; { const id = T.scan ? 't:scan' : 't:tri'; if (T.i < T.q.length) saveHalf(id, T.scan ? 'Kelime taraması' : 'Hızlı ayıklama', T.i, T.q.length, { ids: T.q.map(x => x.id), k: T.k, key: T.key || null }); else dropHalf(id); } if (T.i < T.q.length) { const go = liftCard($('.stk .dtop')); drawT(); return go(k ? 1 : -1); } const d = T; T = null; if (d.key && N.plan) { N.plan.done[d.key] = 1; save(); } if (d.scan) return scanEnd(d); const left = backlog().length; paint(`<main class="end"><header class="hd"><p class="kick">Hızlı ayıklama</p>${ring(d.k / d.q.length, `${d.k}`, `data-up="${d.k}"`)}<h1>${d.k} kelime ayıklandı</h1><p class="lead">Bunlar 2-5 hafta sonra bir testle geri gelecek. ${d.q.length - d.k} tanesi çalışma listende kaldı.</p></header><div class="page">${mapCard()}${left ? `<div class="box"><button class="rw" data-a="tmore"><span class="ti">${ic('layers')}</span><span><b>${Math.min(40, left)} kelime daha ayıkla</b><small>Birikmiş ${left} kelime var</small></span>${ic('next')}</button></div>` : '<p class="dim" style="text-align:center;padding:24px">Birikmiş kelime kalmadı.</p>'}</div>${fin('tdone', d.key)}</main>`, 'plain'); act.tmore = () => triage(d.onDone); act.tdone = () => d.onDone(); };
 act.tundo = () => { if (!T || !T.last || !T.last.k) return; if (T.scan) sortOut(T.last.w.id, 0); else stay(T.last.w.id); T.last.k = 0; T.k--; save(); drawT(''); toast(T.scan ? 'Öncelikli listeye alındı' : 'Çalışma listesine alındı'); };
 act.texit = () => { const d = T.onDone; T = null; d(); };
 export function wordStats() { const top = WORDS.filter(w => (w.p || 0) >= 3); return { due: wordsDue().length, fresh: wordsNew().length, top: top.length, topKnown: top.filter(w => learnt(w.id)).length, topSeen: top.filter(w => !learnt(w.id) && N.box[w.id] != null).length }; }

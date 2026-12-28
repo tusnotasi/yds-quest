@@ -1,4 +1,5 @@
 // Practice runner: one question at a time, feedback straight away.
+import { saveHalf, dropHalf, halves } from './half.js';
 import { N, save, logAnswer, dayKey, dayNo } from './store.js';
 import { S, getQ, isExamId, TRAP, BANK, GUIDE, PLAN, mixOf, loadCev } from './data.js';
 import { art } from './books.js';
@@ -14,12 +15,25 @@ import { lessonFor } from './ders.js';
 
 const SHORT = { kel: 'Kelime', gra: 'Kural', oku: 'Anlama', cel: 'Çeldirici', hiz: 'Acele' };
 export const REASON = { kel: 'Kelimeyi bilmiyordum', gra: 'Kuralı bilmiyordum', oku: 'Metni yanlış anladım', cel: 'Çeldiriciye kandım', hiz: 'Acele ettim' };
-const RK = 'yds2:run'; let R = null;
-const keep = () => { try { R ? localStorage.setItem(RK, JSON.stringify({ title: R.title, ids: R.qs.map(q => q.id), i: R.i, res: R.res, done: R.doneKey, foc: R.foc, fit: R.fit, at: Date.now(), t: R.timed && { left: R.timed.left, all: R.timed.all, tm: R.timed.tm, a: R.timed.a.map((x, i) => x < 0 ? null : R.qs[i].o[x]) } })) : localStorage.removeItem(RK); } catch (e) {} };
-export const pending = () => { try { const r = JSON.parse(localStorage.getItem(RK)); return r && Date.now() - r.at < 864e5 * 2 && r.res.length < r.ids.length ? { ...r, n: r.t ? r.t.a.filter(Boolean).length : r.res.length } : null; } catch (e) { return null; } };
-export const dropPending = () => { try { localStorage.removeItem(RK); } catch (e) {} };
+const RK = 'yds2:run'; let R = null; // the last round, as before; every kind of round also has its own record (half.js)
+const slot = r => 'q:' + (r.done || r.title);
+const answered = r => r.t ? r.t.a.filter(x => x != null).length : r.res.length;
+const keep = () => {
+  if (!R) return; const o = { title: R.title, ids: R.qs.map(q => q.id), i: R.i, res: R.res, done: R.doneKey, foc: R.foc, fit: R.fit, at: Date.now(), sec: R.qs.every(q => q.sec === R.qs[0].sec) ? R.qs[0].sec : '', t: R.timed && { left: R.timed.left, all: R.timed.all, tm: R.timed.tm, a: R.timed.a.map((x, i) => x < 0 ? null : R.qs[i].o[x]) } };
+  try { localStorage.setItem(RK, JSON.stringify(o)); } catch (e) {} saveHalf(slot(o), o.title, answered(o), o.ids.length, o);
+};
+const last = () => { try { const r = JSON.parse(localStorage.getItem(RK)); return r && r.ids ? r : null; } catch (e) { return null; } };
+// the rounds that wait, newest first
+export const pendings = () => {
+  // the last round is also kept on its own (as it always was); of two records of one round the newer counts
+  let l = halves().filter(([k]) => k.startsWith('q:')).map(([, h]) => h.s); const o = last(); if (o && Date.now() - o.at < 864e5 * 2 && !l.some(r => slot(r) === slot(o) && r.at >= o.at)) l = [...l.filter(r => slot(r) !== slot(o)), o];
+  return l.filter(r => r.res.length < r.ids.length).sort((a, b) => b.at - a.at).map(r => ({ ...r, slot: slot(r), n: answered(r) }));
+};
+// the newest one, or the one of the plan's part that is asked for
+export const pending = k => (k ? pendings().find(r => r.slot === 'q:' + k) : pendings()[0]) || null;
+export const dropPending = k => { const s = k || (pending() || {}).slot; if (!s) return; dropHalf(s); const o = last(); if (o && slot(o) === s) try { localStorage.removeItem(RK); } catch (e) {} };
 export function start(title, qs, onDone, doneKey, secs, foc) { if (!qs.length) return toast('Bu seçimde soru kalmadı'); R = { title, qs, i: 0, res: [], onDone, doneKey, foc, fit: qs.fit }; if (qs.some(q => q.sec === 'rea')) loadCev().catch(() => {}); if (secs) R.timed = { left: secs, all: secs, a: qs.map(() => -1), tm: qs.map(() => 0) }; keep(); secs ? drawTimed() : draw(); }
-export async function resume(onDone) { const p = pending(); if (!p) return; const qs = (await Promise.all(p.ids.map(getQ))); if (qs.some(q => !q)) return dropPending(); R = { title: p.title, qs, i: p.res.length, res: p.res, onDone, doneKey: p.done, foc: p.foc, fit: p.fit }; if (p.t) { R.i = p.i; R.timed = { left: p.t.left, all: p.t.all || qs.reduce((t, q) => t + S[q.sec].t, 0), tm: p.t.tm, a: p.t.a.map((x, i) => x == null ? -1 : qs[i].o.indexOf(x)) }; return drawTimed(); } draw(); }
+export async function resume(onDone, k) { const p = k ? pendings().find(r => r.slot === k) : pending(); if (!p) return onDone && onDone(); const qs = (await Promise.all(p.ids.map(getQ))); if (qs.some(q => !q)) return dropPending(p.slot); R = { title: p.title, qs, i: p.res.length, res: p.res, onDone, doneKey: p.done, foc: p.foc, fit: p.fit }; if (p.t) { R.i = p.i; R.timed = { left: p.t.left, all: p.t.all || qs.reduce((t, q) => t + S[q.sec].t, 0), tm: p.t.tm, a: p.t.a.map((x, i) => x == null ? -1 : qs[i].o.indexOf(x)) }; return drawTimed(); } draw(); }
 export const running = () => !!R;
 
 const markBlank = (t, n) => { let h = esc(t); h = h.replace(/\[\[____\]\]/g, '<mark class="gap now">&nbsp;</mark>'); h = h.replace(/\((\d\d)\)\s*____/g, (m, k) => `<mark class="gap${+k === n ? ' now' : ''}">${k}</mark>`); return h.replace(/____/g, '<mark class="gap">&nbsp;</mark>'); };
@@ -113,7 +127,7 @@ function markLinks(els) {
 }
 function answer(i) {
   if (!R || R.lock) return; R.lock = true; const q = R.qs[R.i], ok = i === q.a, secs = (Date.now() - R.t0) / 1000 + (R.rd && R.rd[q.pk] || 0);
-  R.res.push([q.id, ok ? 1 : 0, i, Math.round(secs)]); logAnswer(q.sec, ok, q.id, secs, q.o.length, q.d); markTrap(q, i); const back = q.sec === 'voc' && !ok ? missed(q, i) : '', les = ok ? null : lessonFor(q), later = !ok && q.sec === 'rea' ? missedText(q) : 0; save(); keep(); buzz(ok ? 1 : 2); combo(ok);
+  R.res.push([q.id, ok ? 1 : 0, i, Math.round(secs)]); logAnswer(q.sec, ok, q.id, secs, q.o.length, q.d); markTrap(q, i); if (R.res.length === R.qs.length) { if (R.doneKey && N.plan) N.plan.done[R.doneKey] = 1; dropHalf(slot({ done: R.doneKey, title: R.title })); } /* the plan is ticked with the last answer, finished or not */ const back = q.sec === 'voc' && !ok ? missed(q, i) : '', les = ok ? null : lessonFor(q), later = !ok && q.sec === 'rea' ? missedText(q) : 0; save(); if (R.res.length < R.qs.length) keep(); else try { localStorage.setItem(RK, JSON.stringify({ title: R.title, ids: R.qs.map(q => q.id), i: R.i, res: R.res, done: R.doneKey, at: Date.now() })); } catch (e) {} buzz(ok ? 1 : 2); combo(ok);
   $('#opts').innerHTML = q.o.map((o, j) => optHTML(q, o, j, 'done ' + (j === q.a ? ok ? 'ok hit' : 'ok' : j === i ? 'no' : ''), noteFor(q, j))).join('');
   $('#opts').querySelectorAll('button').forEach(b => { b.disabled = true; });
   const linked = (q.sec === 'par' || q.sec === 'irr') && markLinks([$('#app .quiz .stem'), $('#opts .opt.ok span')]);
@@ -165,7 +179,7 @@ act.qnote = (x, b) => { noteOf(R.qs[R.i]); b.disabled = true; };
 act.qnext = () => { if (R.i + 1 < R.qs.length) { R.i++; keep(); draw(); } else finish(); };
 act.qexit = () => { if (!R.res.length && !R.timed) return leave(); sheet(`<h2>Seansı bırak</h2><p>${R.timed ? 'Süre durur, cevapların saklanır.' : R.res.length + ' soru çözdün.'} Ana sayfadan kaldığın yerden devam edebilirsin.</p><div class="row"><button class="b1" data-a="qleave">Bırak</button><button class="b2" data-a="close">Devam et</button></div>`); };
 act.qleave = () => { closeSheet(); leave(); };
-function leave() { awake(false); clearInterval(tk); const d = R.onDone; if (R.timed) keep(); else if (!R.res.length) dropPending(); R = null; d(null); }
+function leave() { awake(false); clearInterval(tk); const d = R.onDone; if (R.timed) keep(); else if (!R.res.length) dropPending(slot({ done: R.doneKey, title: R.title })); R = null; d(null); }
 // ---- timed set: no feedback until the end, answers can be changed
 let tk = 0;
 function drawTimed(anim = 'in') {
@@ -212,7 +226,7 @@ function nextLevel(r, k, t0) {
 }
 function finish() {
   awake(false);
-  const r = R, ok = r.res.filter(x => x[1]).length, n = r.res.length, bad = r.res.map((x, i) => [x, r.qs[i]]).filter(x => !x[0][1]), avg = r.res.reduce((a, x) => a + x[3], 0) / n; LAST = bad; dropPending(); R = null; const moved = focHTML(r); remember(); if (r.doneKey && N.plan) { N.plan.done[r.doneKey] = 1; save(); }
+  const r = R, ok = r.res.filter(x => x[1]).length, n = r.res.length, bad = r.res.map((x, i) => [x, r.qs[i]]).filter(x => !x[0][1]), avg = r.res.reduce((a, x) => a + x[3], 0) / n; LAST = bad; dropPending(slot({ done: R.doneKey, title: R.title })); R = null; const moved = focHTML(r); remember(); if (r.doneKey && N.plan) { N.plan.done[r.doneKey] = 1; save(); }
   const by = {}; r.res.forEach((x, i) => { const k = r.qs[i].sec; by[k] = by[k] || [0, 0]; by[k][0] += x[1]; by[k][1]++; });
   const p = ok / n, all = planDone(r.doneKey), shut = r.res.filter(x => x[1] && r.title === 'Eski yanlışların' && N.er[x[0]] && N.er[x[0]].b === 4).length;
   const tt = BANK && BANK.titles && BANK.titles[r.qs[0].id], cov = tt && tt[1] === r.title, one = !cov && Object.keys(by).length === 1 ? Object.keys(by)[0] : '', sole = Object.keys(by).length === 1 ? Object.keys(by)[0] : '', mine = new Set(r.res.map(x => x[0])), t0 = (N.ev.filter(e => mine.has(e[3])).slice(-n)[0] || [Date.now()])[0] - 1, soft = r.qs.slice(0, n).filter(q => q.d && q.d < (q.sec === 'rea' ? 2 : 3)).length;

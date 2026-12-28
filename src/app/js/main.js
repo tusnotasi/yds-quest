@@ -1,7 +1,7 @@
 // Pages, navigation, daily plan.
 import { N, save, boot, rescue, connect, onRemote, sync, dayNo, dayKey, errorsDue, errorsOpen, errorsDay, streak, mins, worked, hasOld, startOver, bringBack, todays } from './store.js';
 import { SEC, S, PLAN, RESERVED, examDone, hasPast, hasFull, EXAMS, GUIDE, WORDS, setReader, loadCore, loadBank, draw, drawMini, drawTopic, topicStats, weakTopics, BANK, TRAP, QT, readStats, estimate, priorities, getQ, secAt, isExamId, wordsDue, wordsNew, trend, wordDay, drawOrder, planOrder, LEVEL, levels, mixOf , BAG, drawWords } from './data.js';
-import { tablePage, round, bagDue, bagKnown } from './baglac.js';
+import { tablePage, round, bagDue, bagKnown, takeUp } from './baglac.js';
 import { hunt, hunted, lastHunt, rate } from './kanit.js';
 import { sentences, sentenceDue, sentenceAll } from './cumle.js';
 import { mapHTML } from './vmap.js';
@@ -12,7 +12,8 @@ import { iceClimb, iceRecord } from './buz.js';
 import { card as meetCard, wanted as meetWanted, meet, status as meetStatus, touchedToday, STEPS } from './tanisma.js';
 import { $, esc, md, ic, act, app, paint, sheet, closeSheet, toast, pct, num, mmss, dur, dateTR, SITE, standalone, pref, applyPrefs, buzz, miniRing, flow, calm, left, burst, look } from './ui.js';
 import { pack, unpack, take } from './carry.js';
-import { start, resume, pending, dropPending, REASON } from './quiz.js';
+import { start, resume, pending, pendings, dropPending, REASON } from './quiz.js';
+import { getHalf, dropHalf, halves } from './half.js';
 import { openExam, result, resultText, setHome } from './exam.js';
 import { drill, knownPat, patDue, patTotal, dueOfDeck, DHUE } from './drill.js';
 import { review, triage, backlog, wordStats, list, stateOf, scan, unsorted } from './words.js';
@@ -95,9 +96,9 @@ function live(i, p) {
   if (p.done[i.k]) return i;
   if (i.k === 'word') { const w = wordDay(), n = w.rev + w.fresh; if (w.done && !n) { p.done.word = 1; save(); return i; } return w.done ? { ...i, s: `${w.done} tamam, ${n} kaldı`, sec: n * 14 } : { ...i, s: `${w.rev} tekrar, ${w.fresh} yeni`, sec: n * 14 }; }
   if (i.k === 'pat') { const x = todays().p; if (x >= 10) { p.done.pat = 1; save(); return i; } return x ? { ...i, s: `${x} kart tamam, ${10 - x} kaldı`, sec: (10 - x) * 18 } : i; }
-  if (i.k === 'ders') { const h = N.drh; return h && h[0] === i.id && h[2] ? { ...i, s: `${h[2]} / ${h[1].length} adım, kaldığın yerden` } : i; }
+  if (i.k === 'ders') { const g = getHalf('l:' + i.id), h = g ? [i.id, g.s.steps, g.n] : N.drh; return h && h[0] === i.id && h[2] ? { ...i, s: `${h[2]} / ${h[1].length} adım, kaldığın yerden` } : i; }
   if (i.k === 'cum') { const n = sentenceDue(); if (!n) { p.done.cum = 1; save(); return i; } return { ...i, s: `${Math.min(8, n)} cümle, Türkçesini hatırla` }; }
-  const h = pending(); return h && h.done === i.k && h.n ? { ...i, s: `${h.n} / ${h.ids.length} çözüldü, kaldığın yerden`, sec: Math.round(i.sec * (h.ids.length - h.n) / h.ids.length) } : i;
+  const h = pending(i.k); return h && h.n ? { ...i, s: `${h.n} / ${h.ids.length} çözüldü, kaldığın yerden`, sec: Math.round(i.sec * (h.ids.length - h.n) / h.ids.length) } : i;
 }
 function plan() {
   const d = dayKey(), M = mins(); if (N.plan && N.plan.d === d && N.plan.min === M && N.plan.v === PLANV) return N.plan;
@@ -120,7 +121,7 @@ function plan() {
 }
 // the round of this part that was left half way goes on; anything else starts
 act.plan = async k => {
-  const it = plan().items.find(x => x.k === k), h = pending(); if (h && h.done === k && h.n) return act.res();
+  const it = plan().items.find(x => x.k === k), h = pending(k); if (h && h.n) return busy(() => resume(() => go('bugun'), h.slot));
   if (k === 'ders') return openLesson(it.id, () => go('bugun'), 'ders');
   if (k === 'word') return review('mix', () => go('bugun'), 'word');
   if (k === 'cum') return busy(() => sentences(() => go('bugun'), 'cum')); if (k === 'pat') return busy(() => drill('mix', () => go('bugun'), 'pat')); if (k === 'tri') return busy(() => triage(() => go('bugun'), 'tri')); if (k === 'scan') return busy(() => scan(() => go('bugun'), 'scan')); if (k === 'kv') return busy(() => hunt(() => go('bugun'))); if (k === 'bg') return round(() => go('bugun'), null, 'bg'); if (k === 'foc') return busy(() => focus(it.foc, it.n, () => go('bugun'), 'foc')); if (k === 'exam') return go('denemeler'); if (k === 'mini') return act.mini(); if (k === 'err') return errRun(it.n, 'err');
@@ -153,6 +154,25 @@ function week() { const t = new Date(), off = (t.getDay() + 6) % 7, st = streak(
 function bkNudge() { if (!SITE) return ''; if (!pref('first')) pref('first', dayKey()); const d = pref('bk') || pref('first'), n = dayNo() - dayNo(new Date(d + 'T12:00')), since = N.ev.length - (+pref('bkn') || 0); return n < 7 && since < (pref('bk') ? 200 : 40) ? '' : `<div class="cont"><p>${pref('bk') ? (n ? `Son yedeğin ${n} gün önce.` : `Yedekten beri ${since} soru çözdün.`) : since >= 40 ? `${since} cevabın yalnız bu telefonda. Simge silinirse gider.` : 'Henüz yedek almadın.'}</p><button class="b1 sm" data-a="bkup">Yedek al</button></div>`; }
 const badge = k => `<i class="pb" data-sec="${k}">${secArt(k)}</i>`, PB = { ders: ['gra', 'bolt'], cum: ['rea', 'text'], scan: ['voc', 'layers'], kv: ['tra', 'aim'], bg: ['com', 'link'], foc: ['tra', 'aim'], tri: ['voc', 'layers'], err: ['tra', 'again'], pat: ['com', 'link'], mini: ['gra', 'clock'], exam: ['gra', 'sheet'] };
 const planBadge = k => k === 'word' ? badge('voc') : PB[k] ? `<i class="pb" data-sec="${PB[k][0]}">${ic(PB[k][1])}</i>` : badge(k.slice(4));
+// Everything left half way, wherever it was begun: one touch goes on from there. Timed games start afresh, they last a minute or so.
+function halfHTML(keys, skip, max = 12) {
+  const all = halves().filter(([k, h]) => k !== skip && h.n > 0 && (!keys || keys(k, h)) && (!k.startsWith('q:') || h.s.res.length < h.s.ids.length)), l = all.slice(0, max), more = all.length - l.length;
+  return l.length ? `<section class="yrm"><h2>Yarım kalanlar</h2><div class="box">${l.map(([k, h]) => `<div class="yr"><button class="rw" data-a="half|${esc(k)}"><span class="ti">${ic('again')}</span><span><b>${esc(h.t)}</b><small>${h.n} / ${h.of} tamam, kaldığın yerden</small></span></button><button class="yrx" data-a="halfx|${esc(k)}" aria-label="${esc(h.t)}: yarım turu sil">${ic('x')}</button></div>`).join('')}${more ? `<button class="yrm-more" data-a="nav|calis">${more} tane daha, hepsi Çalış’ta</button>` : ''}</div></section>` : '';
+}
+act.half = k => {
+  const from = page, back = () => go(from), h = getHalf(k); if (!h) return go(from);
+  const at = k.indexOf(':'), kind = at < 0 ? k : k.slice(0, at), id = k.slice(at + 1), s = h.s, key = s.key || undefined;
+  if (kind === 'q') return busy(() => resume(back, k));
+  if (kind === 'd') return busy(() => drill(id, back, key));
+  if (kind === 'w') return review(id, back, key, s.num, s.lvl);
+  if (kind === 't') return busy(() => (id === 'scan' ? scan : triage)(back, key));
+  if (kind === 'l') return openLesson(id, back, (plan().items.find(i => i.k === 'ders' && i.id === id) || {}).k);
+  if (kind === 'kv') return busy(() => hunt(back));
+  if (kind === 'c') return busy(() => sentences(back, key));
+  if (kind === 'bg' || kind === 'bg1') return busy(async () => { await loadBank(); if (!takeUp(kind, back, key)) go(from); });
+};
+act.halfx = k => { if (k.startsWith('q:')) dropPending(k); else dropHalf(k); if (k.startsWith('l:') && N.drh && 'l:' + N.drh[0] === k) { N.drh = null; save(); } buzz(); const y = scrollY; route(); scrollTo(0, y); };
+
 // The plan is done: what the day brought, and what tomorrow already holds.
 function doneHTML(h) { const st = streak(); return `<div class="hs dn"><div><b data-up="${h[0]}">${h[0]}</b><span>soru</span></div><div><b>${h[0] ? pct(h[1] / h[0]) : '-'}</b><span>doğru</span></div><div><b data-up="${h[3]}">${h[3]}</b><span>kelime</span></div><div><b>${dur(h[2])}</b><span>çalışma</span></div></div>`; }
 function tomorrowHTML() { const t = dayNo() + 1, w = Math.min(Math.max(20, Math.round(N.min * .75)), WORDS.filter(x => N.box[x.id] != null && !N.kn[x.id] && (N.due[x.id] || 0) <= t).length), r = Math.min(12, errorsOpen().filter(k => N.er[k].due <= t).length); return `<section class="tmr"><i>${ic('check')}</i><p><b>Bugünlük bu kadar yeter</b><small>Yarın seni ${[w ? w + ' kelime' : '', r ? r + ' eski yanlış' : '', 'yeni bir metin'].filter(Boolean).join(', ')} bekliyor.</small></p></section>`; }
@@ -162,7 +182,7 @@ function today() {
   const tn = meetWanted() && !touchedToday() ? meetStatus().i : -1; // the first days: getting to know the person comes first
   const cta = pend ? ['res', 'Kaldığın yerden devam et', `${pend.title}, ${pend.n} / ${pend.ids.length}`] : tn >= 0 ? ['tn', `Başla: Tanışma ${tn + 1} / 4`, `${STEPS[tn][0]}, ${STEPS[tn][1]} dk`] : nx ? ['plan|' + nx.k, `${done ? 'Sıradaki' : 'Başla'}: ${nx.t}`, `${nx.s}, ${dur(nx.sec)}`] : ['quick', 'Hızlı 5 soru daha', 'Zayıf bölümlerinden, 6 dk'];
   shell(`<header class="hero${all ? ' fin1' : ''}">${homeArt(look()[1])}${all && pref('cel') !== dayKey() ? (pref('cel', dayKey()), burst()) : ''}<div class="ht"><div class="when">${dl == null ? '<button class="lnk" data-a="nav|ayarlar">Sınav tarihini seç</button>' : dl > 0 ? `<span>Sınava ${dl} gün</span>` : dl === 0 ? '<span>Sınav bugün. Başarılar.</span>' : '<button class="lnk" data-a="nav|ayarlar">Yeni sınav tarihi seç</button>'}<button class="rb gear" data-a="nav|ayarlar" aria-label="Ayarlar">${ic('gear')}</button></div><h1>${all ? 'Bugün tamam' : gap > 0 ? `${N.target} için ${gap} doğru daha` : `${N.target} hedefinin üzerindesin`}</h1><button class="cta" data-a="${cta[0]}"><i>${ic('play')}</i><span><b>${esc(cta[1])}</b><small>${esc(cta[2])}</small></span></button></div>${all ? doneHTML(h) : dots(net, e.need)}</header>
-<main class="page">${bkNudge() || logoNudge()}${meetCard()}${week()}${weekCard(all)}${all ? tomorrowHTML() : ''}
+<main class="page">${bkNudge() || logoNudge()}${halfHTML(null, pend && pend.slot, 3)}${meetCard()}${week()}${weekCard(all)}${all ? tomorrowHTML() : ''}
 <section class="cols"><div><div class="ph"><h2>Bugünün planı <small>${done} / ${must.length}</small></h2><button data-a="tms" aria-label="Bugünün süresini değiştir">${ic('clock')}${dur(must.reduce((a, i) => a + i.sec, 0))}</button></div>${climbHTML(done, must.length)}<ol class="plan">${items.map(i => `<li class="${p.done[i.k] ? 'done' : i === nx ? 'nx' : ''}"><button data-a="plan|${i.k}">${p.done[i.k] ? `<i class="pb ok">${ic('check')}</i>` : planBadge(i.k)}<span><b>${i.t}</b><small>${i.s}${i.opt ? ', isteğe bağlı' : ''}</small></span>${p.done[i.k] ? '' : `<em>${dur(i.sec)}</em>`}</button></li>`).join('')}</ol>${pend ? '<p class="dim" style="margin:12px 4px">Yarım kalan seans var. <button class="lnk in" data-a="resx">Sil</button></p>' : ''}<div id="bkt">${bookHTML()}</div></div>
 <div><h2>En çok puan buradan gelir</h2><ul class="gain">${recalled().length ? recalled().slice().sort((a, b) => b[1] - a[1]).slice(0, 3).map(([id, v]) => `<li><button data-a="spot|${id}">${badge(id.slice(0, 3))}<span><b>${SPOT[id][0]}</b><small>${num(v)} soru kaçıyor</small></span><span class="pill" style="flex:none">+${num(v * 1.25)} puan</span></button></li>`).join('') + `<li><button data-a="nav|gelisim-harita"><i class="pb" data-sec="tra">${ic('aim')}</i><span><b>Haritanın tamamı</b><small>Puanların nereden kaçıyor</small></span>${ic('next')}</button></li>` : priorities().slice(0, 3).map(x => `<li><button data-a="nav|calis-${x.k}">${badge(x.k)}<span><b>${S[x.k].n}</b><small>${num(x.lose)} soru kaçıyor</small></span><span class="pill" style="flex:none">+${num(x.lose * 1.25)} puan</span></button></li>`).join('')}</ul><div class="quk"><button data-a="quick"><i>${ic('bolt')}</i><b>Hızlı 5</b><small>6 dk</small></button><button data-a="setb"><i>${ic('tune')}</i><b>Kendi setin</b><small>sen seç</small></button><button data-a="ice|bugun"><i>${ic('up')}</i><b>Buz oyunu</b><small>${iceRecord() ? `${iceRecord()} m` : '45 sn'}</small></button><button data-a="game|bugun"><i>${ic('swap')}</i><b>Eşleştir</b><small>${(N.rec.m || [0])[0] ? `rekor ${N.rec.m[0]}` : '90 sn'}</small></button></div></div></section></main>`);
 }
@@ -184,7 +204,7 @@ act.lsopen = id => openLesson(id, () => go('calis-ders'), (plan().items.find(i =
 // ---- practice
 function practice() {
   const e = estimate(), due = errorsDue().length, open = errorsOpen().length;
-  shell(hd('Çalış', 'Kendi setin, kısa kart turları, bölümler', { art: 'rea' }) + `<main class="page">
+  shell(hd('Çalış', 'Kendi setin, kısa kart turları, bölümler', { art: 'rea' }) + `<main class="page">${halfHTML()}
 <button class="gm sbx" data-a="setb"><span class="ti">${ic('tune')}</span><span><b>Kendi setini kur</b><small>Bölümü, sayıyı ve zorluğu sen seç</small></span><span class="pl">${ic('play')}</span></button><button class="gm sbx lsgo" data-a="nav|calis-ders"><span class="ti">${ic('bolt')}</span><span><b>Kısa dersler</b><small>Gramer, paragraf bağları, kelime parçaları · ${lessonsKnown()} / ${lessons().length}</small></span>${ic('next')}</button><div class="box erb">${sentenceRow()}${rw('err', 'again', 'Eski yanlışların', open ? `${due} soru bugün hazır, toplam ${open}` : 'Yanlış yaptıkça burada birikir', due ? `<span class="pill">${due}</span>` : '', !open)}</div>
 <div class="box erb">${rw('nav|calis-baglac', 'link', 'Bağlaç tablosu', `${bagKnown()} / ${BAG.length} oturdu · sınavda yaklaşık 19 soru`, miniRing(bagKnown() / BAG.length))}</div><h2>Kısa kart turları <small>10 kart, 3 dakika</small></h2>${shelfOf(['isk', 'anl', 'edat', 'bag', 'phr', 'kol', 'tw', 'syn'])}
 <h2>Bölümler</h2><p class="dim">Çubuk beklenen doğruluğunu, çizgi 90 puan için gereken yeri gösterir.</p><div class="sts">${SEC.map(s => { const x = e.secs[s.k], az = x.n < 10; return `<button class="sct" data-sec="${s.k}" data-a="nav|calis-${s.k}">${secArt(s.k)}<span><b>${s.n}</b><small>${s.from}-${s.to}. sorular</small></span><span class="stp1"><i class="tr ${az ? 'az' : ''}"><i style="width:${x.p * 100}%"></i><u></u></i><em class="${az ? 'az' : ''}">${az ? 'az veri' : pct(x.p)}</em></span></button>`; }).join('')}</div>
@@ -197,7 +217,7 @@ const rw = (a, i, t, d, x = '', off = false) => `<button class="rw" data-a="${a}
 // The shelf: every kind of card with a glimpse of what it asks.
 const GLIMPSE = { isk: '<u>The bridge</u> … <b>collapsed</b>', anl: 'anything but safe <i>=</i> ?', edat: 'depend <s></s>', bag: '<s></s> it rained', phr: 'call <s></s>', kol: '<s></s> a role', tw: 'affect <i>/</i> effect', syn: 'huge <i>=</i> ?' };
 const SHORT = { isk: 'Cümle iskeleti', anl: 'Başka sözle', edat: 'Edat', bag: 'Bağlaç', phr: 'Phrasal verb', kol: 'Kolokasyon', tw: 'Karıştırılan', syn: 'Eş anlam' };
-function shelfOf(l) { return `<div class="bkr dkr">${l.map(d => { const k = knownPat(d), n = GUIDE.pn[d], u = dueOfDeck(d); return `<button class="dk" data-sec="${DHUE[d]}" data-a="drill|${d}"><em lang="en" aria-hidden="true">${GLIMPSE[d]}</em><b>${SHORT[d]}</b><small>${u ? `${u} tekrar hazır` : `${n} kart`}</small><span class="dkp" role="img" aria-label="${n} karttan ${k} tanesi oturdu"><i style="width:${k / n * 100}%"></i></span></button>`; }).join('')}</div>`; }
+function shelfOf(l) { return `<div class="bkr dkr">${l.map(d => { const k = knownPat(d), n = GUIDE.pn[d], u = dueOfDeck(d), h = getHalf('d:' + d); return `<button class="dk" data-sec="${DHUE[d]}" data-a="drill|${d}"><em lang="en" aria-hidden="true">${GLIMPSE[d]}</em><b>${SHORT[d]}</b><small>${h && h.n ? `${h.n} / ${h.of} yarıda` : u ? `${u} tekrar hazır` : `${n} kart`}</small><span class="dkp" role="img" aria-label="${n} karttan ${k} tanesi oturdu"><i style="width:${k / n * 100}%"></i></span></button>`; }).join('')}</div>`; }
 function decks(l) { return l.map(d => { const k = knownPat(d), n = GUIDE.pn[d]; return rw('drill|' + d, DI[d], DECK[d], `${n} karttan ${k} tanesi oturdu`, miniRing(k / n)); }).join(''); }
 let SRC = 'mix', CNT = +pref('cnt') || 10, LVL = +pref('lvl') || 0;
 const sel = (id, name, l, cur) => `<div><p id="l${id}">${name}</p><div class="seg" role="group" aria-labelledby="l${id}">${l.map(([v, n]) => `<button data-a="${id}|${v}" aria-pressed="${cur === v}">${n}</button>`).join('')}</div></div>`, LV = LEVEL.map((n, i) => [i, n]), LQ = LEVEL.map((n, i) => [i, i ? n : 'Bana göre']), nums = l => l.map(v => [v, v]);
@@ -256,6 +276,7 @@ function section(k) {
   const cs = k === 'rea' ? hasPast() ? [4, 8, 12, 20] : [5, 10, 15, 20] : [5, 10, 15, 20, 30]; if (!cs.includes(CNT)) CNT = cs[1];
   const goal = k === 'rea' ? 18 : Math.ceil(s.c * .9 - .01);
   shell(hd(s.n, `Sınavda ${s.from}-${s.to} arası, ${s.c} soru`, { back: 'calis', art: k, x: `<div class="hs"><div><b>${x.n ? num(x.exp) : '-'}</b><span>beklenen doğru</span></div><div><b>${goal}</b><span>90 için hedef</span></div><div><b>${mmss(med || s.t)}</b><span>${med ? `hedef ${mmss(s.t)}` : 'soru başına hedef'}</span></div></div>` }) + `<main class="page">
+${halfHTML((x, h) => x.startsWith('q:') && h.s.sec === k)}
 <section class="set">${hasPast() ? `<div><p id="lsrc">Kaynak</p><div class="seg" role="group" aria-labelledby="lsrc">${[['mix', 'Karışık'], ['real', 'Yalnız çıkmış'], ['bank', 'Alıştırma']].map(([v, n]) => `<button data-a="src|${v}" aria-pressed="${SRC === v}">${n}</button>`).join('')}</div></div>` : ''}${sel('cnt', 'Kaç soru', nums(cs), CNT)}${sel('lvl', 'Zorluk', LQ, LVL)}<p class="dim lvn">${lvlLine(k, CNT, LVL)}</p><div class="row"><button class="b1" data-a="sgo|${k}">Başla</button><button class="b2" data-a="stime|${k}">Süreli çöz</button></div></section>${['rea', 'par', 'irr'].includes(k) ? `<div class="box lsrow">${rw('lslink|' + k, 'link', 'Cümle bağları dersi', `this, such, however · ${knownOf('link').join(' / ')} ders`)}</div>` : ''}${k === 'rea' ? `<div class="box erb">${rw('khunt', 'aim', 'Kanıt avı', rate() == null ? 'Cevapla, sonra cevabı veren cümleye dokun' : `Kanıtı bulma oranın %${rate()}`)}</div><div id="bkr">${rowHTML()}</div><div class="box">${rw('nav|calis-kitaplik', 'book', 'Bütün metinler', 'Doğa, tarih, insan, keşif, gündelik hayat')}</div>${readHTML()}` : ''}${k === 'voc' ? `<h2>Hangi soruda ne çıkar</h2><p class="dim">Sayılan 19 sınavdan 2019 ve sonrasına ait 13 tanesinde sıra hep aynı.</p>${ordHTML('voc', 1, ['isim', 'isim', 'sıfat', 'zarf', 'fiil', 'phrasal verb'], 5)}<h2>Kartlarla</h2><div class="box">${decks(['phr', 'kol', 'syn'])}</div>` : ''}${k === 'gra' ? `<h2>Hangi soruda ne çıkar</h2><p class="dim">2019 ve sonrasına ait 13 sınavın hepsinde 10-11 edat, 12-14 bağlaçtı. 15 ve 16 yalnız birer kez değişti. 7-9 arası çift boşluklu.</p>${ordHTML('gra', 7, ['zaman', 'modal', '-ing, to, V3', 'edat', 'edat', 'bağlaç', 'bağlaç', 'bağlaç', 'ikili bağlaç', 'due to, despite'])}<h2>Kartlar ve konular</h2><div class="box">${rw('nav|calis-baglac', 'link', 'Bağlaç tablosu', `${bagKnown()} / ${BAG.length} oturdu`)}${rw('nav|calis-konu', 'book', 'Gramer konuları', `${GUIDE.topics.length} konu, örnek çözümlü`)}${decks(['edat', 'bag'])}</div>` : ''}${['rea', 'com', 'tra', 'res'].includes(k) ? `<h2>Cümle kartları</h2><div class="box">${decks(k === 'com' || k === 'tra' ? ['isk'] : ['isk', 'anl'])}${k === 'com' ? rw('nav|calis-baglac', 'link', 'Bağlaç tablosu', `${bagKnown()} / ${BAG.length} oturdu`) : ''}</div>` : ''}
 ${k === 'rea' && sentenceAll() ? `<div class="box" style="margin-top:12px">${sentenceRow()}</div>` : ''}<h2>Nasıl çözülür</h2><ul class="tips">${PLAN[k].map(t => `<li>${md(t)}</li>`).join('')}</ul></main>`); document.body.dataset.sec = k;
 }
@@ -340,7 +361,7 @@ function vocab() {
   const s = wordStats();
   const wd = wordDay(), bl = backlog().length, un = unsorted().length;
   shell(hd('Kelime', `En sık geçen ${s.top} kelime, önemliler üstte. Noktaya dokun.`, { x: mapHTML().replace('</svg>', '</svg><button class="vcap" hidden></button>') + (un ? `<div class="scn"><button data-a="scan">${ic('layers')}<span><b>Kelime taraması</b><small>${un} sık kelimeye henüz bakmadın</small></span>${ic('next')}</button></div>` : '') }) + `<main class="page">
-<div class="tiles two"><button class="pri" data-a="wrev|due" ${s.due ? '' : 'disabled'}><em>${wd.rev || Math.min(10, s.due)}</em><b>Tekrar et</b><span>${!wd.rev && s.due ? 'bugünkü tamam, fazladan' : s.due > wd.rev ? 'başladıkların önce' : s.due ? 'bugün sırası gelenler' : 'bugün tekrar yok'}</span></button><button data-a="wrev|new"><em>${wd.fresh || Math.min(5, N.newPerDay)}</em><b>Yeni kelime</b><span>en sık çıkanlardan</span></button></div>${paceHTML(wd)}
+${halfHTML(k => k.startsWith('w:') || k.startsWith('t:') || k.startsWith('d:'))}<div class="tiles two"><button class="pri" data-a="wrev|due" ${s.due ? '' : 'disabled'}><em>${wd.rev || Math.min(10, s.due)}</em><b>Tekrar et</b><span>${!wd.rev && s.due ? 'bugünkü tamam, fazladan' : s.due > wd.rev ? 'başladıkların önce' : s.due ? 'bugün sırası gelenler' : 'bugün tekrar yok'}</span></button><button data-a="wrev|new"><em>${wd.fresh || Math.min(5, N.newPerDay)}</em><b>Yeni kelime</b><span>en sık çıkanlardan</span></button></div>${paceHTML(wd)}
 <div class="box vqb">${rw('lsparts', 'layers', 'Kelime parçaları', `Bilmediğin kelimeyi parçalarından çöz · ${knownOf('parts').join(' / ')} ders`)}${rw('vq', 'sheet', 'Sınav gibi 6 soru', 'Çalıştığın kelimeler, cümle içinde')}</div>
 ${pileCard(bl, wd)}
 <div class="games"><button class="gbz" data-a="ice">${iceThumb}<span><b>Buz tırmanışı</b><small>${iceRecord() ? `Rekorun ${iceRecord()} m` : 'Anlamı seç, tırman'}</small></span></button><button class="gm" data-a="game"><span class="gi" aria-hidden="true"><i></i><i class="f"></i><i class="f"></i><i></i><i></i><i></i></span><span><b>Eşleştirme</b><small>${recText()}</small></span></button></div>

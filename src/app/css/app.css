@@ -482,3 +482,6 @@ mark.lk{background:color-mix(in srgb,#e8a33d 30%,transparent);color:inherit;bord
 /* once a sentence or a word has been put together, the pieces left over go: the explanation needs the room */
 .ls:has(.dans.ok,.dans.no) .dpool{display:none}
 .krn ul{list-style:none;margin:0;padding:4px 16px 0}.krn li{padding:11px 0;border-bottom:1px solid var(--line);line-height:1.35}.krn li b{display:block;font-weight:650}.krn li span{display:block;font-size:.91rem;color:var(--dim)}.krn>p{margin:10px 16px;font-size:.84rem;color:var(--dim);line-height:1.4}
+/* what was left half way */
+.yrm{margin-bottom:14px}.yrm h2{margin-top:0}.yr{display:flex;align-items:stretch}.yr+.yr{border-top:1px solid var(--line)}.yr .rw{flex:1;min-width:0;border:0}.yrx{flex:none;width:52px;display:grid;place-items:center;color:var(--dim)}.yrx .ic{width:18px;height:18px}
+.yrm-more{display:block;width:100%;min-height:44px;border-top:1px solid var(--line);color:var(--rose);font-weight:600;font-size:.92rem}

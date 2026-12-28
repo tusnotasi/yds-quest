@@ -1,7 +1,8 @@
 // The connector table: what relation, followed by what. Every connector has its own step, and a round asks both questions one after the other.
+import { getHalf, saveHalf, dropHalf } from './half.js';
 import { N, save, dayKey, dayNo } from './store.js';
 import { BAG } from './data.js';
-import { $, esc, md, ic, act, paint, sheet, closeSheet, bar, barMark, goBtn, linger, cardTap, awake, ring, burst, combo, buzz, pref } from './ui.js';
+import { $, esc, md, ic, act, paint, sheet, closeSheet, bar, barMark, goBtn, linger, cardTap, awake, ring, burst, combo, buzz, pref, toast } from './ui.js';
 import { secArt } from './art.js';
 export const REL = {
   zit: ['Zıtlık', 'İki taraf birbirine ters: beklenmeyen bir sonuç ya da karşıtlık.'], neden: ['Neden', 'Bir taraf öbürünün sebebi.'], kosul: ['Koşul', 'Biri olmazsa öbürü de olmaz.'], zaman: ['Zaman', 'Olayların sırası.'],
@@ -41,7 +42,17 @@ export function pick(n, first) {
 let D = null, tm = 0, home = () => {};
 export const fill = (s, w) => s.replace('~', s.trim()[0] === '~' ? w[0].toUpperCase() + w.slice(1) : w);
 const card = e => { const seen = (N.cn[e.id] || [])[5] || 0, cur = e.x[seen % e.x.length]; return { e: { ...e, cur: cur.split('~')[1] }, k: e, s: cur }; };
-export function round(onDone, first, key) { const l = pick(10, first); D = { q: l.map(card), i: 0, ok: 0, n: l.length, miss: [], mm: 0, ms: 0, onDone, key }; awake(true); draw(); }
+// a connector round saves where it stands; one opened from a single connector keeps its own record
+function keep() {
+  const next = D.i + 1; if (next >= D.q.length) { if (D.key && N.plan) { N.plan.done[D.key] = 1; save(); } return dropHalf(D.slot); }
+  saveHalf(D.slot, D.slot === 'bg' ? 'Bağlaç turu' : 'Bağlaç: benzerleri', next, D.q.length, { q: D.q.map(c => [c.k.id, c.s, c.again || 0, c.r ?? null]), ok: D.ok, n: D.n, miss: D.miss.map(e => e.id), mm: D.mm, ms: D.ms, key: D.key || null });
+}
+export function takeUp(slot, onDone, key) {
+  const h = getHalf(slot); if (!h || !BAG) return false; const q = h.s.q.map(([id, s, again, r]) => { const e = byId(id); return e && { e: { ...e, cur: s.split('~')[1] }, k: e, s, ...(again ? { again } : {}), ...(r != null ? { r } : {}) }; });
+  if (!q.every(Boolean) || h.n >= q.length) { dropHalf(slot); return false; }
+  D = { slot, q, i: h.n, ok: h.s.ok, n: h.s.n, miss: h.s.miss.map(byId).filter(Boolean), mm: h.s.mm, ms: h.s.ms, onDone, key: key || h.s.key || undefined }; awake(true); draw(); toast(`Kaldığın yerden: ${D.i + 1} / ${q.length}`); return true;
+}
+export function round(onDone, first, key) { if (!first && takeUp('bg', onDone, key)) return; const l = pick(10, first); D = { slot: first ? 'bg1' : 'bg', q: l.map(card), i: 0, ok: 0, n: l.length, miss: [], mm: 0, ms: 0, onDone, key }; awake(true); draw(); }
 const stem = (s, g) => esc(s).replace('~', g);
 const top = c => `<p class="src"><b>Bağlaç</b>${c.again ? '<span>yeniden</span>' : ''}</p><p class="dq en ${c.s.length > 74 ? 'lg' : ''}" lang="en" id="bq">${stem(c.s, '<mark class="gap now">&nbsp;</mark>')}</p>`;
 function draw() {
@@ -75,12 +86,13 @@ function record(e, ok, m) {
     const k = dayKey(), d = N.days[k] = N.days[k] || [0, 0, 0, 0]; d[3]++; if (ok) D.ok++; else { D.miss.push(e); if (m === 'm') D.mm++; else D.ms++; } save();
   }
   if (!ok && !c.again) D.q.splice(Math.min(D.q.length, D.i + 4), 0, { ...card(c.k), s: c.s, again: 1 });
+  keep();
 }
 const next = () => { clearTimeout(tm); if (!D) return; D.i++; if (D.i < D.q.length) draw(); else end(); };
 act.bnext = () => { if (D && D.lock && D.step === 2) next(); };
 act.bexit = () => { clearTimeout(tm); awake(false); const d = D.onDone; D = null; d(); };
 function end() {
-  awake(false); const d = D; D = null; if (d.key && N.plan) { N.plan.done[d.key] = 1; save(); }
+  awake(false); const d = D; D = null; dropHalf(d.slot); if (d.key && N.plan) { N.plan.done[d.key] = 1; save(); }
   const p = d.ok / d.n;
   paint(`<main class="end"><header class="hd ar">${secArt('com')}${p >= .9 ? burst() : ''}<p class="kick">Bağlaç turu</p>${ring(p, '%' + Math.round(p * 100), `data-up="${Math.round(p * 100)}" data-pre="%"`)}<h1>${d.ok} / ${d.n} doğru</h1><p class="lead">${d.miss.length ? `${d.mm ? `${d.mm} tanesinde ilişki karıştı. ` : ''}${d.ms ? `${d.ms} tanesinde arkasındaki yapı karıştı.` : ''}` : 'Hem ilişkiyi hem yapıyı bildin.'}</p></header><div class="page">${d.miss.length ? `<h2>Kaçanlar</h2><div class="box">${d.miss.map(e => `<button class="rw" data-a="bg|${e.id}"><i class="pb" data-sec="com">${secArt('com')}</i><span><b lang="en">${esc(e.id)}</b><small>${esc(e.tr)}, ${STR[e.s]}</small></span>${ic('next')}</button>`).join('')}</div>` : ''}<div class="row"><button class="b1" data-a="bmore">Yeni tur</button><button class="b2" data-a="bdone">Tabloya dön</button></div></div></main>`, 'plain'); document.body.dataset.sec = 'com';
   act.bmore = () => round(d.onDone); act.bdone = () => d.onDone();

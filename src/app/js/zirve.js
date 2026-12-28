@@ -87,7 +87,7 @@ act.zses = (x, b) => { pref('ses', pref('ses') === '1' ? '0' : '1'); const on = 
 let seen = null;
 document.addEventListener('click', e => {
   const before = metres(), at = e.clientX || e.clientY ? [e.clientX, e.clientY] : (r => r && r.width ? [r.left + r.width / 2, r.top + r.height / 2] : null)(e.target.getBoundingClientRect && e.target.getBoundingClientRect());
-  setTimeout(() => { const d = metres() - before; if (d <= 0 || d > 60 || !at || calm() || document.body.classList.contains('exam') || document.querySelector('#opts .opt.no, #dopts button.no')) return; /* nothing to celebrate on a miss */ const o = document.createElement('span'); o.className = 'mtr' + (d >= PER.right ? ' big' : ''); o.setAttribute('aria-hidden', 'true'); o.textContent = `+${d} m`; o.style.left = innerWidth - 58 + 'px'; /* at the right edge, clear of the words */ o.style.top = Math.max(90, at[1] - 20) + 'px'; document.body.append(o); setTimeout(() => o.remove(), 1000); }, 40);
+  setTimeout(() => { const d = metres() - before; if (d <= 0 || d > 60 || !at || calm() || document.body.classList.contains('exam') || document.querySelector('#opts .opt.no, #dopts button.no, .dans.no')) return; /* nothing to celebrate on a miss */ const o = document.createElement('span'); o.className = 'mtr' + (d >= PER.right ? ' big' : ''); o.setAttribute('aria-hidden', 'true'); o.textContent = `+${d} m`; o.style.left = innerWidth - 58 + 'px'; /* at the right edge, clear of the words */ o.style.top = Math.max(90, at[1] - 20) + 'px'; document.body.append(o); setTimeout(() => o.remove(), 1000); }, 40);
 }, true);
 // ---- a summit reached is celebrated once; it waits for the end of the round
 export function summitCheck() {

@@ -100,6 +100,7 @@ Testler `site/` çıktısını dener: **önce derle.** Tek test 58 saniyede bite
 | `kanit.js` | Kanıt avı: paragrafta cevabı veren cümleyi bulma (kanıt, açıklamadaki tırnaklı alıntıdan) |
 | `vmap.js` | kelime haritası: sık kelimelerin nokta haritası (Kelime sayfası, tarama ve ayıklama sonu) |
 | `climb.js` | bugünün planı dağa tırmanış olarak (Bugün sayfası ve tur sonu) |
+| `ders.js` | kısa dersler: tahmin, kural, cümle kurma, aralıklı tekrar (`dr`, `drh`; içerik `tools/dersler.json`) |
 | `buz.js` | buz tırmanışı oyunu (kelime, 3 anlam, ipler, rekor `rec.c`) |
 | `zirve.js` | uzun tırmanış: cevaplar metre, dokuz gerçek dağ, uçan metreler, zirve kutlaması (hepsi `N.days`’ten okunur) |
 | `tanisma.js` | geçmişi olmayan kişiye 4 adımlık tanışma turu |
@@ -122,6 +123,7 @@ Düğmeler `data-a="ad|değer"` ile çalışır, karşılığı `act.ad`. Bölü
 - `tools/baglac.txt` içine cümle eklerken her cümleyi sunulabilecek **bütün** yanlışlarla oku; uyabileceği bağlacı `!` satırına, güvenli tuzağı `+` satırına yaz.
 - Paragraf açıklamasında metinden tırnak içinde birebir alıntı ver (bir ya da iki cümleyi gösterecek kadar): Kanıt avı ve “Metinde göster” bunu kullanır.
 - Uzun okuma metni eklersen `tools/ceviri/` altına her cümleye bir Türkçe satır yaz; bölme kuralı `tools/split.js` (uygulamadaki kopyası `cumle.js`), sayı tutmazsa derleme durur.
+- `tools/dersler.json` (kısa dersler): `vs` cümlelerinden yalnız biri doğru olmalı; `kur` içindeki fazla parçayla ikinci bir doğru cümle kurulamamalı, aynı parçalarla kurulabilen her doğru sıralama listeye yazılmalı.
 - `tools/karisan.txt` (benzer kelimeler): yanlış seçenek cümleye dil bilgisiyle ya da anlamca açıkça uymamalı; iki kullanımı örtüşen çiftleri (historic/historical gibi) koyma.
 - Açıklamada “ikinci şık, son şık” yazma: şıklar karışır. Şıkkı sözüyle an (`build-bank.js` durdurur).
 - Zorluk sınırları `tools/cuts.json` içinde sabittir; yeni soru eskilerin düzeyini kaydırmaz.

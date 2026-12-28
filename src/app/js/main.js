@@ -5,6 +5,7 @@ import { tablePage, round, bagDue, bagKnown } from './baglac.js';
 import { hunt, hunted, lastHunt, rate } from './kanit.js';
 import { sentences, sentenceDue, sentenceAll } from './cumle.js';
 import { mapHTML } from './vmap.js';
+import { openLesson, nextLesson, lessonList, lessons, lessonsKnown } from './ders.js';
 import { climbHTML } from './climb.js';
 import { journeyPage, standing, peakArt, PEAKS } from './zirve.js';
 import { iceClimb, iceRecord } from './buz.js';
@@ -59,7 +60,7 @@ act.nav = (p, b) => { if (p !== page) buzz(); morph(p, b); }; setHome(go);
 addEventListener('hashchange', () => { const h = location.hash.slice(1); if (h && h !== page && document.body.classList.contains('home')) { page = h; route(); } });
 const hue = () => { const h = page.startsWith('calis-') && HUE[page.slice(6).split('.')[0]]; if (h && document.body.classList.contains('home')) document.body.dataset.sec = h; };
 const HUE = { konu: 'gra', okuma: 'rea', kitaplik: 'rea', yontem: 'clo', defter: 'com' };
-function route() { if (N.look && N.look !== pref('look')) { pref('look', N.look); applyPrefs(); } /* the look travels with the progress */ const [a, b] = page.split('-'); (({ bugun: today, calis: () => b === 'konu' ? topics() : b && b.startsWith('konu.') ? topicPage(+b.slice(5)) : b === 'defter' ? notebook() : b === 'baglac' ? tablePage({ shell, hd }, () => go('calis-baglac')) : b === 'yontem' ? methods() : b === 'okuma' ? reading() : b === 'kitaplik' ? shelf() : S[b] ? section(b) : practice(), kelime: () => a === 'kelime' && b === 'liste' ? wordList() : vocab(), denemeler: exams, gelisim: () => b === 'zirve' ? journeyPage({ shell, hd }) : b === 'harita' ? mapPage({ shell, hd, badge }, () => { if (page === 'gelisim-harita') route(); }) : progress(), ayarlar: () => b === 'gorunum' ? looks() : settings() })[a] || today)(); hue(); }
+function route() { if (N.look && N.look !== pref('look')) { pref('look', N.look); applyPrefs(); } /* the look travels with the progress */ const [a, b] = page.split('-'); (({ bugun: today, calis: () => b === 'ders' ? lessonPage() : b === 'konu' ? topics() : b && b.startsWith('konu.') ? topicPage(+b.slice(5)) : b === 'defter' ? notebook() : b === 'baglac' ? tablePage({ shell, hd }, () => go('calis-baglac')) : b === 'yontem' ? methods() : b === 'okuma' ? reading() : b === 'kitaplik' ? shelf() : S[b] ? section(b) : practice(), kelime: () => a === 'kelime' && b === 'liste' ? wordList() : vocab(), denemeler: exams, gelisim: () => b === 'zirve' ? journeyPage({ shell, hd }) : b === 'harita' ? mapPage({ shell, hd, badge }, () => { if (page === 'gelisim-harita') route(); }) : progress(), ayarlar: () => b === 'gorunum' ? looks() : settings() })[a] || today)(); hue(); }
 const daysLeft = () => N.exam ? Math.round((new Date(N.exam + 'T12:00') - new Date(dayKey() + 'T12:00')) / 864e5) : null;
 
 // ---- calendar: full mocks spread evenly over the weeks left, mini mocks in between; it rebuilds itself every week
@@ -88,19 +89,22 @@ const lastExam = () => Object.values(N.ex).filter(a => a.done).sort((a, b) => a.
 flow.climb = key => { const p = plan(), must = p.items.filter(i => !i.opt); return must.some(i => i.k === key) ? `<div class="endc">${climbHTML(must.filter(i => p.done[i.k]).length, must.length)}</div>` : ''; }; // a finished part is seen at once, on the way up
 flow.next = () => { const p = plan(), n = p.items.map(i => live(i, p)).find(i => !p.done[i.k] && !i.opt); return n ? { a: 'plan|' + n.k, t: n.t } : null; };
 // Raised when the plan's parts or wording change: a plan made by an older version is made again (what is done stays done).
-const PLANV = 2;
+const PLANV = 3;
 // Each part of the plan as it stands now: what was done of it today comes off, and one that is used up is ticked.
 function live(i, p) {
   if (p.done[i.k]) return i;
   if (i.k === 'word') { const w = wordDay(), n = w.rev + w.fresh; if (w.done && !n) { p.done.word = 1; save(); return i; } return w.done ? { ...i, s: `${w.done} tamam, ${n} kaldı`, sec: n * 14 } : { ...i, s: `${w.rev} tekrar, ${w.fresh} yeni`, sec: n * 14 }; }
   if (i.k === 'pat') { const x = todays().p; if (x >= 10) { p.done.pat = 1; save(); return i; } return x ? { ...i, s: `${x} kart tamam, ${10 - x} kaldı`, sec: (10 - x) * 18 } : i; }
+  if (i.k === 'ders') { const h = N.drh; return h && h[0] === i.id && h[2] ? { ...i, s: `${h[2]} / ${h[1].length} adım, kaldığın yerden` } : i; }
   if (i.k === 'cum') { const n = sentenceDue(); if (!n) { p.done.cum = 1; save(); return i; } return { ...i, s: `${Math.min(8, n)} cümle, Türkçesini hatırla` }; }
   const h = pending(); return h && h.done === i.k && h.n ? { ...i, s: `${h.n} / ${h.ids.length} çözüldü, kaldığın yerden`, sec: Math.round(i.sec * (h.ids.length - h.n) / h.ids.length) } : i;
 }
 function plan() {
   const d = dayKey(), M = mins(); if (N.plan && N.plan.d === d && N.plan.min === M && N.plan.v === PLANV) return N.plan;
-  const keepDone = N.plan && N.plan.d === d ? N.plan.done : {}, was = N.plan && N.plan.d === d ? N.plan.items.filter(i => keepDone[i.k] && (i.sec1 || i.foc)) : []; let left = M * 60 - was.reduce((a, i) => a + i.sec, 0); const items = [], le = lastExam(), days = le ? dayNo(new Date(le.day + 'T12:00')) : 0;
+  const keepDone = N.plan && N.plan.d === d ? N.plan.done : {}, was = N.plan && N.plan.d === d ? N.plan.items.filter(i => keepDone[i.k] && (i.sec1 || i.foc || i.k === 'ders')) : []; let left = M * 60 - was.reduce((a, i) => a + i.sec, 0); const items = [], le = lastExam(), days = le ? dayNo(new Date(le.day + 'T12:00')) : 0;
   const wd = wordDay(), w = wd.rev + wd.fresh; items.push({ k: 'word', t: 'Kelime', s: `${wd.rev} tekrar, ${wd.fresh} yeni`, sec: w * 14 }); left -= w * 14;
+  // one lesson a day: the one that comes back, or the next new one
+  const ls = M >= 30 && !was.some(i => i.k === 'ders') ? nextLesson() : null; if (ls) { const sec = ls.again ? 120 : 300; items.push({ k: 'ders', t: ls.again ? 'Ders tekrarı' : 'Günün dersi', s: ls.l.t, sec, id: ls.l.id }); left -= sec; }
   if (backlog().length >= 40) items.push({ k: 'tri', t: 'Birikmiş kelimeleri ayıkla', s: '40 kelime, 2 dakika', sec: 90, opt: 1 });
   if (!items.some(i => i.k === 'tri') && unsorted().length >= 40) items.push({ k: 'scan', t: 'Kelime taraması', s: '40 sık kelime, bildiklerini ele', sec: 120, opt: 1 });
   if (hunted() && Date.now() - lastHunt() > 2 * 864e5) items.push({ k: 'kv', t: 'Kanıt avı', s: '1 metin, cevabın cümlesini bul', sec: 480, opt: 1 }); // only for somebody who has tried it
@@ -109,12 +113,15 @@ function plan() {
   const sd = sentenceDue(); if (sd) items.push({ k: 'cum', t: 'Zor cümlelerin', s: `${Math.min(8, sd)} cümle, Türkçesini hatırla`, sec: Math.min(8, sd) * 20, opt: 1 });
   if (patDue() || Object.keys(N.dk).filter(k => k[0] !== 'c' && k[0] !== 'n').length < patTotal()) { items.push({ k: 'pat', t: 'Kalıp kartları', s: '10 kart, sekiz türden karışık', sec: 180 }); left -= 180; }
   items.push(...was, ...daySections(left, M, was));
+  // if the lesson has stretched the day past its time, the pattern cards give way: they can still be done
+  const pt = items.find(i => i.k === 'pat'); if (ls && pt && items.filter(i => !i.opt).reduce((a, i) => a + i.sec, 0) > M * 60 + 150) { pt.opt = 1; pt.s = '10 kart, bugün isteğe bağlı'; }
   if (isWeekend() && !examWeek()) { const c = calendar(), r = c && c[0]; if (r && !r.fin && !r.e && !r.mini) items.push({ k: 'mini', t: 'Mini deneme', s: '20 soru, 45 dakika', sec: 2700, opt: 1 }); else if (r ? r.e : !le || dayNo() - days >= 6) items.push({ k: 'exam', t: r ? 'Haftalık deneme: ' + r.e.name : 'Haftalık deneme', s: '80 soru, 180 dakika', sec: 10800, opt: 1 }); }
   N.plan = { d, min: M, items, done: keepDone, v: PLANV }; save(); return N.plan;
 }
 // the round of this part that was left half way goes on; anything else starts
 act.plan = async k => {
   const it = plan().items.find(x => x.k === k), h = pending(); if (h && h.done === k && h.n) return act.res();
+  if (k === 'ders') return openLesson(it.id, () => go('bugun'), 'ders');
   if (k === 'word') return review('mix', () => go('bugun'), 'word');
   if (k === 'cum') return busy(() => sentences(() => go('bugun'), 'cum')); if (k === 'pat') return busy(() => drill('mix', () => go('bugun'), 'pat')); if (k === 'tri') return busy(() => triage(() => go('bugun'), 'tri')); if (k === 'scan') return busy(() => scan(() => go('bugun'), 'scan')); if (k === 'kv') return busy(() => hunt(() => go('bugun'))); if (k === 'bg') return round(() => go('bugun'), null, 'bg'); if (k === 'foc') return busy(() => focus(it.foc, it.n, () => go('bugun'), 'foc')); if (k === 'exam') return go('denemeler'); if (k === 'mini') return act.mini(); if (k === 'err') return errRun(it.n, 'err');
   busy(async () => start(it.t, await draw(it.sec1, it.n), () => go('bugun'), k));
@@ -144,7 +151,7 @@ const DAY = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
 function week() { const t = new Date(), off = (t.getDay() + 6) % 7, st = streak(); return `<section class="wk"><div>${DAY.map((n, i) => { const k = dayKey(Date.now() + (i - off) * 864e5), d = N.days[k], on = d && d[0] + d[3] > 0; return `<span class="${on ? 'f' : ''} ${i === off ? 'td' : ''} ${i > off ? 'nx' : ''}"><i>${on ? ic('check') : ''}</i>${n}</span>`; }).join('')}</div><p>${st ? ic('flame') : ''}<span>${st > 1 ? `<b>${st} gün</b> üst üste` : st === 1 ? 'Seri başladı' : 'Bugün başla'}</span></p></section>`; }
 // The phone keeps the only copy, so a stale backup is worth a line.
 function bkNudge() { if (!SITE) return ''; if (!pref('first')) pref('first', dayKey()); const d = pref('bk') || pref('first'), n = dayNo() - dayNo(new Date(d + 'T12:00')), since = N.ev.length - (+pref('bkn') || 0); return n < 7 && since < (pref('bk') ? 200 : 40) ? '' : `<div class="cont"><p>${pref('bk') ? (n ? `Son yedeğin ${n} gün önce.` : `Yedekten beri ${since} soru çözdün.`) : since >= 40 ? `${since} cevabın yalnız bu telefonda. Simge silinirse gider.` : 'Henüz yedek almadın.'}</p><button class="b1 sm" data-a="bkup">Yedek al</button></div>`; }
-const badge = k => `<i class="pb" data-sec="${k}">${secArt(k)}</i>`, PB = { cum: ['rea', 'text'], scan: ['voc', 'layers'], kv: ['tra', 'aim'], bg: ['com', 'link'], foc: ['tra', 'aim'], tri: ['voc', 'layers'], err: ['tra', 'again'], pat: ['com', 'link'], mini: ['gra', 'clock'], exam: ['gra', 'sheet'] };
+const badge = k => `<i class="pb" data-sec="${k}">${secArt(k)}</i>`, PB = { ders: ['gra', 'bolt'], cum: ['rea', 'text'], scan: ['voc', 'layers'], kv: ['tra', 'aim'], bg: ['com', 'link'], foc: ['tra', 'aim'], tri: ['voc', 'layers'], err: ['tra', 'again'], pat: ['com', 'link'], mini: ['gra', 'clock'], exam: ['gra', 'sheet'] };
 const planBadge = k => k === 'word' ? badge('voc') : PB[k] ? `<i class="pb" data-sec="${PB[k][0]}">${ic(PB[k][1])}</i>` : badge(k.slice(4));
 // The plan is done: what the day brought, and what tomorrow already holds.
 function doneHTML(h) { const st = streak(); return `<div class="hs dn"><div><b data-up="${h[0]}">${h[0]}</b><span>soru</span></div><div><b>${h[0] ? pct(h[1] / h[0]) : '-'}</b><span>doğru</span></div><div><b data-up="${h[3]}">${h[3]}</b><span>kelime</span></div><div><b>${dur(h[2])}</b><span>çalışma</span></div></div>`; }
@@ -166,11 +173,17 @@ act.quick = () => busy(async () => { const top = priorities().map(x => x.k).filt
 act.wkgo = p => weekly(() => go(p));
 act.res = () => busy(() => resume(() => go('bugun'))); act.resx = () => { dropPending(); go('bugun'); };
 
+// ---- the lessons
+function lessonPage() {
+  shell(`${hd('Kısa dersler', 'Her biri 5 dakika. Biten ders birkaç gün sonra kısaca yeniden sorulur.', { back: 'calis', art: 'gra' })}<main class="page"><ul class="lsls">${lessonList()}</ul></main>`);
+}
+act.lsopen = id => openLesson(id, () => go('calis-ders'), (plan().items.find(i => i.k === 'ders' && i.id === id) || {}).k);
+
 // ---- practice
 function practice() {
   const e = estimate(), due = errorsDue().length, open = errorsOpen().length;
   shell(hd('Çalış', 'Kendi setin, kısa kart turları, bölümler', { art: 'rea' }) + `<main class="page">
-<button class="gm sbx" data-a="setb"><span class="ti">${ic('tune')}</span><span><b>Kendi setini kur</b><small>Bölümü, sayıyı ve zorluğu sen seç</small></span><span class="pl">${ic('play')}</span></button><div class="box erb">${sentenceRow()}${rw('err', 'again', 'Eski yanlışların', open ? `${due} soru bugün hazır, toplam ${open}` : 'Yanlış yaptıkça burada birikir', due ? `<span class="pill">${due}</span>` : '', !open)}</div>
+<button class="gm sbx" data-a="setb"><span class="ti">${ic('tune')}</span><span><b>Kendi setini kur</b><small>Bölümü, sayıyı ve zorluğu sen seç</small></span><span class="pl">${ic('play')}</span></button><button class="gm sbx lsgo" data-a="nav|calis-ders"><span class="ti">${ic('bolt')}</span><span><b>Kısa dersler</b><small>Tahmin et, kuralı gör, cümle kur · ${lessonsKnown()} / ${lessons().length}</small></span>${ic('next')}</button><div class="box erb">${sentenceRow()}${rw('err', 'again', 'Eski yanlışların', open ? `${due} soru bugün hazır, toplam ${open}` : 'Yanlış yaptıkça burada birikir', due ? `<span class="pill">${due}</span>` : '', !open)}</div>
 <div class="box erb">${rw('nav|calis-baglac', 'link', 'Bağlaç tablosu', `${bagKnown()} / ${BAG.length} oturdu · sınavda yaklaşık 19 soru`, miniRing(bagKnown() / BAG.length))}</div><h2>Kısa kart turları <small>10 kart, 3 dakika</small></h2>${shelfOf(['isk', 'anl', 'edat', 'bag', 'phr', 'kol', 'tw', 'syn'])}
 <h2>Bölümler</h2><p class="dim">Çubuk beklenen doğruluğunu, çizgi 90 puan için gereken yeri gösterir.</p><div class="sts">${SEC.map(s => { const x = e.secs[s.k], az = x.n < 10; return `<button class="sct" data-sec="${s.k}" data-a="nav|calis-${s.k}">${secArt(s.k)}<span><b>${s.n}</b><small>${s.from}-${s.to}. sorular</small></span><span class="stp1"><i class="tr ${az ? 'az' : ''}"><i style="width:${x.p * 100}%"></i><u></u></i><em class="${az ? 'az' : ''}">${az ? 'az veri' : pct(x.p)}</em></span></button>`; }).join('')}</div>
 <h2>Başvuru</h2><div class="box">${rw('nav|calis-konu', 'book', 'Gramer konuları', `${GUIDE.topics.length} konu: ipucu, kalıp, tuzak, örnek çözüm`)}${rw('nav|calis-okuma', 'text', 'Paragraf rehberi', '6 soru tipi, 5 tuzak')}${rw('nav|calis-yontem', 'bulb', 'Yöntem ve notlar', 'Sınav günü planı, özetler, eş anlam kümeleri')}${rw('nav|calis-defter', 'note', 'Defterin', `${N.notes.length} not`)}</div></main>`);

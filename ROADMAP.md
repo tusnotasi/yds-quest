@@ -29,6 +29,10 @@ Sınavda en az 72 doğru. Her iş şu soruyla tartılır: **bu, kaç doğru kaza
 3. **İçerik denetimi bağımsız değil.** Anahtarsız çözme yöntemi hataları azaltıyor ama yazanla çözen aynı.
 4. **Gerçek iPhone'da deneme yok.** Ses, titreşim, ana ekran davranışı yalnız kullanıcının sözüyle doğrulanıyor.
 
+## Bilinen sınır
+
+Zayıflık haritası iki haftalık cevapla, yaklaşık beş durumdan birinde asıl zayıf noktaların çoğunu henüz gösteremiyor (benzetim, `plan.mjs`); nokta başına cevap azlığından. Deneme sonuçlarını haritaya daha ağır katmak denenebilir.
+
 ## Sıradaki (öncelik sırasıyla)
 
 ### 1. Tahmini kendi denemeleriyle düzeltme
@@ -70,7 +74,8 @@ Neye soru yazılacağını sınavdaki ağırlık belirler (`node tools/units.mjs
 - **Zayıflık haritası (27.12):** sınav 42 noktaya bölündü, her noktanın ağırlığı gerçek sınavlardan ölçüldü. Kutulu harita, dört ana beceri, nokta ayrıntısı, “Tam bana göre 10 soru”, tur sonunda önce/sonra, günlük plana bağlantı. Zayıf yeri önceden bilinen yapay öğrencide 30 gün, 24 ayrı şansla benzetildi: üç ölçütün her biri yalnız bir kez saptı; hiçbir bölüm unutulmadı.
 - **Yakın anlam ve cloze (28.12):** 30 yakın anlamlı cümle, 8 cloze metni (40 soru).
 - **Sıfırdan başlama (28.12):** kullanıcı uygulamayı sıfırdan kullanmak istedi. İlk kurulumda kod yapıştırınca “İlerlememi getir / Sıfırdan başla”; Ayarlar → Yedek altında “Sıfırdan başla”. Sınav tarihi, hedef, süre, görünüm kalır; eski ilerlemenin kopyası `yds2:once` ayarında, “Eski ilerlememi geri getir” ile döner.
-- **İçerik: en ince iki bölüm (28.12):** 57 sınav uzunluğunda cümle tamamlama (görülmemiş stok 39’dan 96’ya, yaklaşık 9 deneme; karşıtlık ve neden-sonuç ağırlıklı) ve 8 cloze metni (40 soru, 11’i bağlaç). Kaynak `tools/pool/z-tamlama.txt`. Sırada: çeviri (görülmemiş 44) ve diyalog (36); yeni cloze metinlerine cümle çevirisi yok, gerekmiyor.
+- **İçerik: çeviri ve diyalog (28.12):** 40 çeviri (yarısı İngilizce→Türkçe) ve 38 diyalog, sınav uzunluğunda; görülmemiş stok çeviride 44’ten 84’e, diyalogda 36’dan 74’e. Kaynak `tools/pool/z-yeni.txt` (bütün harfler dolu: yeni sorular da bu dosyaya eklenir). Sırada en ince: paragraf tamamlama ve akışı bozan (41’er).
+- **İçerik: en ince iki bölüm (28.12):** 57 sınav uzunluğunda cümle tamamlama (görülmemiş stok 39’dan 96’ya, yaklaşık 9 deneme; karşıtlık ve neden-sonuç ağırlıklı) ve 8 cloze metni (40 soru, 11’i bağlaç). Yeni cloze metinlerine cümle çevirisi yok, gerekmiyor.
 - **Buz tırmanışı (28.12):** 45 saniyelik kelime oyunu: üç anlamdan doğrusu tırmanıcıyı 5 m çıkarır, her üçüncüde 15 m; yanlışta ip kayar (3 ip). Önce tekrarı gelen kelimeler sorulur; kaçanlar bugünkü tekrara girer, bilinenler `days[3]`e (yolculuk metresi) yazılır, tekrar basamağını ilerletmez. Rekor `rec.c`. Kelime sayfasında eşleştirmenin yanında ve Bugün’de.
 - **Zirve yolculuğu (28.12):** cevaplar metre olur (doğru 10, yanlış 3, kart/kelime 3), Uludağ’dan Everest’e dokuz dağ; her birinin kendi manzarası, kazanılan metre parmağın olduğu yerden uçar, tur sonunda eklenir, zirve bir kez kutlanır. `N.days`’ten okunur: yeni alan yok, eski emek sayılır. Toplam 49.000 m; günde yaklaşık 450 m ile sınava kadar Everest’e yetişir. Kullanıcıdan izlenecek: hoşuna gidiyor mu, uçan metreler dikkat dağıtıyor mu.
 - **Zor cümleler geri geliyor (28.12):** uzun metinde yanlış yapılan sorunun cevap cümlesi (en çok 2) ve elle işaretlenen cümle 2 gün sonra sorulur: önce İngilizcesi, istenince Türkçesi, kişi anlayıp anlamadığını söyler, aralık buna göre açılır. Planda isteğe bağlı, Çalış ve Paragraf sayfasında. Kayıt kart kayıtlarıyla birlikte (`dk`, kimlik `c:<soru>.<cümle>`); metindeki cümle sırası değişirse kart başka cümleyi gösterir, uzun metinleri düzeltirken dikkat.

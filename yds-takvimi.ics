@@ -136,17 +136,17 @@ UID:y1-gec@yds-quest
 DTSTAMP:20261229T000000Z
 DTSTART;VALUE=DATE:20270218
 DTEND;VALUE=DATE:20270219
-SUMMARY:YDS 2027/1: geç başvuru günü
+SUMMARY:YDS 2027/1: geç başvuru günü (ücreti daha yüksek)
 DESCRIPTION:Tarihleri ÖSYM değiştirebilir. Başvuru: ais.osym.gov.tr
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:YDS 2027/1: geç başvuru günü
+DESCRIPTION:YDS 2027/1: geç başvuru günü (ücreti daha yüksek)
 TRIGGER:-PT15H
 END:VALARM
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:YDS 2027/1: geç başvuru günü
+DESCRIPTION:YDS 2027/1: geç başvuru günü (ücreti daha yüksek)
 TRIGGER:PT9H
 END:VALARM
 END:VEVENT
@@ -451,17 +451,17 @@ UID:y2-gec@yds-quest
 DTSTAMP:20261229T000000Z
 DTSTART;VALUE=DATE:20271020
 DTEND;VALUE=DATE:20271021
-SUMMARY:YDS 2027/2: geç başvuru günü
+SUMMARY:YDS 2027/2: geç başvuru günü (ücreti daha yüksek)
 DESCRIPTION:Tarihleri ÖSYM değiştirebilir. Başvuru: ais.osym.gov.tr
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:YDS 2027/2: geç başvuru günü
+DESCRIPTION:YDS 2027/2: geç başvuru günü (ücreti daha yüksek)
 TRIGGER:-PT15H
 END:VALARM
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:YDS 2027/2: geç başvuru günü
+DESCRIPTION:YDS 2027/2: geç başvuru günü (ücreti daha yüksek)
 TRIGGER:PT9H
 END:VALARM
 END:VEVENT

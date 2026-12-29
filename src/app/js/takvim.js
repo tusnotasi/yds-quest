@@ -17,7 +17,7 @@ export function stand(s, today = dayKey()) {
 const left = n => n === 0 ? 'bugün' : n === 1 ? 'yarın' : `${n} gün sonra`;
 const line = (s, t) => t.k === 'soon' ? `Başvuru ${trDay(s.from)} günü açılıyor (${left(t.n)}), son gün ${trDay(s.to)}.`
   : t.k === 'open' ? (t.n === 0 ? 'Son gün BUGÜN.' : `Son gün ${trDay(s.to)} (${left(t.n)}).`)
-  : `Normal başvuru kapandı. Geç başvuru yalnız ${trDay(s.late)} günü (${left(t.n)}).`;
+  : `Normal başvuru kapandı. Geç başvuru yalnız ${trDay(s.late)} günü (${left(t.n)}), ücreti daha yüksek.`;
 // what deserves a word today: open applications, late days, and those opening within ten days; the chosen exam first
 export function reminders(today = dayKey()) {
   return SINAVLAR.filter(s => !said(s) && (s.kind === 'y' || eyds() || s.day === N.exam)).map(s => ({ s, t: stand(s, today) })).filter(x => x.t.k === 'open' || x.t.k === 'late' || (x.t.k === 'soon' && x.t.n <= 10))
@@ -37,7 +37,7 @@ export function calendarPage({ shell, hd }) {
 <section class="tka"><h2>Telefonun hatırlatsın</h2><p>Uygulama kapalıyken sana haber veremez. Tarihleri telefonunun takvimine eklersen başvuru açılınca, son günden bir gün önce ve son gün sabah 9’da telefon uyarır.</p><a class="b1" href="webcal://${LINK}" data-tk="sub">Takvimime abone ol</a><button class="b2" data-a="tkfile">Takvim dosyasını al</button><p class="dim">Telefon sorarsa <b>Abone Ol</b> de; “Uyarıları kaldır” kapalı kalsın. Sonra takvim uygulamasında 4 Ocak’a bakıp eklendiğini kontrol et.</p></section>
 <div class="box fg"><div class="sg"><p>e-YDS hatırlatmaları (bu sayfada ve Bugün’de)</p><div class="seg" role="group">${[['1', 'Açık'], ['0', 'Kapalı']].map(([v, n]) => `<button type="button" data-a="tkeyds|${v}" aria-pressed="${(eyds() ? '1' : '0') === v}">${n}</button>`).join('')}</div></div></div>
 <ul class="tkl">${l.map(card).join('')}${old.map(card).join('')}</ul>
-<p class="dim">ÖSYM’nin 2027 sınav takviminden, ${trDay(CHECKED)} ${CHECKED.slice(0, 4)}’da bakıldı (resmî siteye doğrudan erişilemediği için arama sonuçlarından). ÖSYM değiştirebilir: başvurmadan önce <a class="lnk" href="https://ais.osym.gov.tr" target="_blank" rel="noopener">ais.osym.gov.tr</a> adresinden kontrol et.</p></main>`);
+<p class="dim">ÖSYM’nin resmî 2027 sınav takvimiyle ${trDay(CHECKED)} ${CHECKED.slice(0, 4)}’da karşılaştırıldı. Geç başvurunun ücreti daha yüksektir. ÖSYM takvimi yenileyebilir: başvurmadan önce <a class="lnk" href="https://ais.osym.gov.tr" target="_blank" rel="noopener">ais.osym.gov.tr</a> adresinden kontrol et.</p></main>`);
 }
 let redraw = () => {};
 export const onCalendar = f => { redraw = f; };

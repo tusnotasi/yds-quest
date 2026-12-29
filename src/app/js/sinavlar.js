@@ -1,6 +1,7 @@
 // Exam and application dates, and the file that puts them into a calendar. No imports: the build reads this file too.
-// From the ÖSYM calendar for 2027 (dokuman.osym.gov.tr, published October 2026), looked up through search and other
-// sites on 29 December 2026 because osym.gov.tr could not be opened. Change dates here only.
+// From the official ÖSYM calendar for 2027, read on 29 December 2026 and every session below compared with it:
+// https://dokuman.osym.gov.tr/web/2026/10/osym-2027-yili-sinav-takvimi-7d09wi-28090734.pdf
+// ÖSYM says it may publish it anew. Change dates here only.
 export const CHECKED = '2026-12-29';
 export const LINK = 'tusnotasi.github.io/yds-quest/yds-takvimi.ics';
 const e = (n, from, to, day, note) => ({ id: 'e' + n, kind: 'e', name: 'e-YDS 2027/' + n, from, to, day, ...(note ? { note } : {}) });
@@ -34,7 +35,7 @@ export function ics(list = SINAVLAR) {
   const ev = list.flatMap(s => [
     ...event(s.id + '-ac', s.from, `${s.name}: başvuru açıldı (son gün ${trDay(s.to)})`, [MORNING]),
     ...event(s.id + '-son', s.to, `${s.name}: BAŞVURUNUN SON GÜNÜ`, [EVE, MORNING]),
-    ...(s.late ? event(s.id + '-gec', s.late, `${s.name}: geç başvuru günü`, [EVE, MORNING]) : []),
+    ...(s.late ? event(s.id + '-gec', s.late, `${s.name}: geç başvuru günü (ücreti daha yüksek)`, [EVE, MORNING]) : []),
     ...event(s.id + '-sinav', s.day, `${s.name} sınavı`, [EVE]),
     ...(s.result ? event(s.id + '-sonuc', s.result, `${s.name} sonuçları`, [MORNING]) : [])
   ]);

@@ -7,11 +7,23 @@ import { $, esc, md, ic, act, paint, bar, barMark, buzz, combo, ring, burst, awa
 import { getHalf, saveHalf, dropHalf } from './half.js';
 import { byWord, STR } from './baglac.js';
 import { stemHTML } from './quiz.js';
-import { form, feats, why, clue, WHEN } from './yapi.js';
+import { form, feats, why, clue, lone, shaky, WHEN } from './yapi.js';
 import { termsIn } from './terim.js';
 
 const CON = new Set(['gra', 'clo', 'com']);
+// words with more than one job (since: -den beri, or -diği için): one sense from the table would often be the wrong one
+const MANY = /^(since|as|while|until|till|for|so|yet|after|before|once)$/i;
+// the sentence the blank stands in; a cloze blank stands in the passage
+export function around(q) {
+  if (q.sec !== 'clo' || !q.passage) return q.s || '';
+  const t = String(q.passage), n = (String(q.s).match(/^(\d+) numaralı/) || [])[1], at = n ? t.indexOf(`(${n})`) : t.indexOf('____'); if (at < 0) return t;
+  const a = Math.max(t.lastIndexOf('. ', at), t.lastIndexOf('? ', at), t.lastIndexOf('! ', at), -2) + 2, e = t.slice(at).search(/[.?!](\s|$)/);
+  return t.slice(a, e < 0 ? t.length : at + e + 1);
+}
+// may anything be said about the verb form of choice i here?
+const unsure = (q, i) => (q.sec === 'gra' || q.sec === 'clo') && !!feats(q.o[i]) && (shaky(around(q), q.o[q.a]) || (lone(q.o[i]) && (!feats(q.o[q.a]) || lone(q.o[q.a]))));
 function part(sec, p) {
+  if (MANY.test(p)) return '';
   if (sec !== 'voc' && CON.has(sec)) {
     const c = BAG && byWord(p); if (c) return `${c.tr} · ${STR[c.s]}`;
     if (sec !== 'com') { const f = form(p); if (f) return `${f.label}: ${f.use}`; }
@@ -30,9 +42,9 @@ const line = (cls, f) => `<i class="sdg-l ${cls}" style="left:${AT[f.t][0]}%;wid
 const plainOf = f => `${WHEN[f.t]} · ${f.p ? 'özneye yapılıyor' : 'özne yapıyor'}${f.c ? ' · sürüyor' : ''}`;
 // for two verb forms: the two questions, the time line, and why each of the other choices falls
 function tenseHTML(q, i) {
-  const a = feats(q.o[i]), b = feats(q.o[q.a]); if (!a || !b) return ''; const reasons = why(q.o[i], q.o[q.a]); if (!reasons.length) return '';
-  const c = clue(q.s, q.o[q.a]), row = (cls, head, o, f) => `<div class="frk-r ${cls}"><em>${head}</em><b lang="en">${esc(o)}</b><span>${plainOf(f)} <small>${esc(f.label.split(' (')[0])}</small></span></div>`;
-  const others = q.o.map((o, j) => [o, j, why(o, q.o[q.a])]).filter(([, j, w]) => j !== q.a && j !== i && w.length);
+  const a = feats(q.o[i]), b = feats(q.o[q.a]); if (!a || !b) return ''; const s = around(q), reasons = why(q.o[i], q.o[q.a], s); if (!reasons.length) return '';
+  const c = clue(s, q.o[q.a]), row = (cls, head, o, f) => `<div class="frk-r ${cls}"><em>${head}</em><b lang="en">${esc(o)}</b><span>${plainOf(f)} <small>${esc(f.label.split(' (')[0])}</small></span></div>`;
+  const others = q.o.map((o, j) => [o, j, why(o, q.o[q.a], s)]).filter(([, j, w]) => j !== q.a && j !== i && w.length);
   return `<div class="frk sdg"><p class="frk-h">Zaman çizgisinde fark</p>${c ? `<p class="sdg-c">Cümledeki ipucu: <b lang="en">${esc(c.word)}</b> → ${WHEN[c.t]}.</p>` : ''}
 <div class="sdg-line" role="img" aria-label="Seçtiğin: ${WHEN[a.t]}. Doğrusu: ${WHEN[b.t]}."><div>${line('no', a)}</div><div>${line('ok', b)}</div><p><span>önce</span><span>geçmiş</span><span>şimdi</span><span>gelecek</span></p></div>
 ${row('no', 'Seçtiğin', q.o[i], a)}${row('ok', 'Doğrusu', q.o[q.a], b)}${others.length ? `<details class="sdg-all"><summary>Öteki şıklar neden olmaz?</summary>${others.map(([o, , w]) => `<p><b lang="en">${esc(o)}</b> ${w.map(x => x.k.toLocaleLowerCase('tr')).join(' ve ')}: ${w.map(x => x.t).join(' ')}</p>`).join('')}</details>` : ''}</div>`;
@@ -40,17 +52,17 @@ ${row('no', 'Seçtiğin', q.o[i], a)}${row('ok', 'Doğrusu', q.o[q.a], b)}${othe
 // one line that goes right under the explanation; the whole comparison stands further down
 export function gistHTML(q, i) {
   if (i < 0 || i === q.a || (q.sec !== 'gra' && q.sec !== 'clo')) return ''; const a = feats(q.o[i]), b = feats(q.o[q.a]); if (!a || !b) return '';
-  return why(q.o[i], q.o[q.a]).map(r => `<p class="sdg-g"><b>${r.k}:</b> ${r.k === 'Zaman tutmuyor' ? `seçtiğin “${WHEN[a.t]}” diyor, cümle “${WHEN[b.t]}” istiyor.` : r.k === 'Süreklilik tutmuyor' ? (b.c ? 'cümledeki iş o sırada sürüyor.' : 'cümledeki iş bitmiş.') : b.p ? 'cümlede iş özneye yapılıyor.' : 'cümlede işi özne yapıyor.'}</p>`).join('');
+  return why(q.o[i], q.o[q.a], around(q)).map(r => `<p class="sdg-g"><b>${r.k}:</b> ${r.k === 'Zaman tutmuyor' ? `seçtiğin “${WHEN[a.t]}” diyor, cümle “${WHEN[b.t]}” istiyor.` : r.k === 'Süreklilik tutmuyor' ? (b.c ? 'cümledeki iş o sırada sürüyor.' : 'cümledeki iş bitmiş.') : b.p ? 'cümlede iş özneye yapılıyor.' : 'cümlede işi özne yapıyor.'}</p>`).join('');
 }
 export function compareHTML(q, i) {
-  if (i < 0 || i === q.a) return '';
+  if (i < 0 || i === q.a || unsure(q, i) || (feats(q.o[i]) && unsure(q, q.a))) return '';
   if (q.sec === 'gra' || q.sec === 'clo') { const t = tenseHTML(q, i); if (t) return t; }
   const a = explain(q.sec, q.o[i]), b = explain(q.sec, q.o[q.a]); if (!a || !b || a === b) return '';
   const row = (cls, head, o, t) => `<div class="frk-r ${cls}"><em>${head}</em><b lang="en">${esc(o)}</b><span>${t}</span></div>`;
   return `<div class="frk"><p class="frk-h">Fark ne?</p>${row('no', 'Seçtiğin', q.o[i], a)}${row('ok', 'Doğrusu', q.o[q.a], b)}</div>`;
 }
 // for a second chance: only what the chosen one is, which gives nothing away
-export const chosenHTML = (q, i) => { const f = (q.sec === 'gra' || q.sec === 'clo') && feats(q.o[i]); const t = f ? `“${plainOf(f)}” anlatır.` : explain(q.sec, q.o[i]); return t ? `<p class="frk-one"><b lang="en">${esc(q.o[i])}</b> ${t}</p>` : ''; };
+export const chosenHTML = (q, i) => { if (unsure(q, i)) return ''; const f = (q.sec === 'gra' || q.sec === 'clo') && feats(q.o[i]); const t = f ? `“${plainOf(f)}” anlatır.` : explain(q.sec, q.o[i]); return t ? `<p class="frk-one"><b lang="en">${esc(q.o[i])}</b> ${t}</p>` : ''; };
 
 // ---- the confusions, kept and asked again
 const fit = q => q && !q.passage && q.sec !== 'irr';

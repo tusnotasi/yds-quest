@@ -2,7 +2,7 @@
 // of one's own), then recalled by meaning and put together letter by letter. N.mn[id] = [hook, at]; N.lp[id] counts slips.
 import { N, save, dayNo, dayKey, tick } from './store.js';
 import { WORDS, GUIDE, EXS, STORIES, loadExs, loadStories, grade } from './data.js';
-import { $, esc, ic, act, paint, bar, barMark, buzz, combo, ring, burst, awake, fin, toast } from './ui.js';
+import { $, esc, ic, act, paint, bar, barMark, buzz, combo, ring, burst, awake, fin, toast, pref } from './ui.js';
 import { getHalf, saveHalf, dropHalf } from './half.js';
 import { partsHTML, mineHTML } from './parca.js';
 import { wrongs, brief, formRe } from './words.js';
@@ -10,7 +10,8 @@ import { wrongs, brief, formRe } from './words.js';
 const ROUND = 5;
 // on the lowest step and not newly taken up today: it has been met and has not stayed
 const stuck = w => !N.kn[w.id] && N.box[w.id] === 0 && ((N.due[w.id] || 0) <= dayNo() || (N.lp[w.id] || 0) > 0) && /^[a-z]{3,}$/i.test(w.w);
-export const stubborn = () => WORDS.filter(stuck).sort((a, b) => (N.lp[b.id] || 0) - (N.lp[a.id] || 0) || b.rank - a.rank);
+const served = () => { const [d, ...ids] = String(pref('knk-done') || '').split(' '); return d === dayKey() ? ids : []; };
+export const stubborn = () => { const had = new Set(served()); return WORDS.filter(w => stuck(w) && !had.has(w.id)).sort((a, b) => (N.lp[b.id] || 0) - (N.lp[a.id] || 0) || b.rank - a.rank); };
 const byId = id => WORDS.find(w => w.id === id);
 const shuffle = a => a.map(x => [Math.random(), x]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
 
@@ -95,6 +96,7 @@ act.kncheck = () => judge(false); act.kngive = () => judge(true);
 function complete() {
   const passed = K.ids.map((_, i) => K.steps.every((c, j) => c[0] === 't' || +c.slice(1) !== i || K.res[j] === 1));
   K.ids.forEach((id, i) => { if (passed[i]) grade(id, 2); else { N.lp[id] = (N.lp[id] || 0) + 1; grade(id, 0); } });
+  pref('knk-done', [dayKey(), ...new Set([...served(), ...K.ids])].join(' '));
   K.done = { passed, ids: K.ids, left: stubborn().length }; if (K.key && N.plan) N.plan.done[K.key] = 1; dropHalf('knk');
 }
 function end() {

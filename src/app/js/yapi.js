@@ -13,6 +13,7 @@ const MODAL_HAVE = {
 // words that are not verbs, whatever stands before them
 const NOVERB = /^(which|whom|whose|what|that|the|this|these|those|a|an|its|their|his|her|it|them|whether|how|where|when|as|such|each|every|some|any|no|be)$/;
 const SKIP = /^(not|never|already|also|just|ever|still|yet|long|since|always|now|then|soon|even|only|both|all|[a-z]+ly)$/;
+const NOT_VERB = /^(during|nothing|anything|everything|something|morning|evening|according|regarding|concerning|considering|including|following|notwithstanding|pending)$/;
 export function form(text) {
   const said = String(text).toLowerCase().replace(/[’]/g, "'").replace(/won't/g, 'will not').replace(/\bcan't\b/g, 'cannot').replace(/(\w+)n't\b/g, '$1 not').trim().split(/\s+/), neg = said.includes('not') || said.includes('never'), w = said.filter(x => !SKIP.test(x));
   if (!w.length || w.length > 4) return null;
@@ -64,22 +65,32 @@ export function form(text) {
     return p3(b) && !c ? F('geçmiş zaman edilgen (was/were + V3)', 'geçmişte yapıldı; yapan değil yapılan önemli') : null;
   }
   if (!b) {
-    if (ing(a)) return F('V-ing', 'isim gibi (edattan sonra da) ya da aynı anda süren iş');
-    if (PAST.has(a)) return F('past simple', 'bitmiş geçmiş: zamanı belli (in 1990, ago, last year)');
+    if (ing(a) && !NOT_VERB.test(a)) return F('V-ing', 'isim gibi (edattan sonra da) ya da aynı anda süren iş');
+    if (PAST.has(a) && !IRR.has(a)) return F('past simple', 'bitmiş geçmiş: zamanı belli (in 1990, ago, last year)');
   }
   return null;
 }
 
 // ---- the two questions that settle most verb choices: when is it, and does the subject do it or is it done to the subject
 export const WHEN = { earlier: 'geçmişteki bir olaydan önce', past: 'geçmişte', untilnow: 'geçmişten şimdiye', now: 'şu an', general: 'her zaman geçerli', future: 'gelecekte', futuredone: 'gelecekte bir ana kadar bitmiş' };
+// one word that may be a past tense or a participle (made, required): which of the two, only the sentence can say
+export const lone = text => { const w = String(text).trim().toLowerCase(); return !/\s/.test(w) && (/^[a-z]{2,}ed$/.test(w) || (PAST.has(w) && IRR.has(w))); };
 export function feats(text) {
-  const f = form(text), l = f ? f.label : /^[a-z]{2,}ed$/i.test(String(text).trim()) ? 'past simple' : ''; if (!l) return null;
+  const f = form(text), l = f ? f.label : lone(text) ? 'past simple' : ''; if (!l) return null;
   const t = /^past perfect/.test(l) ? 'earlier' : /^present perfect/.test(l) ? 'untilnow' : /^present continuous/.test(l) ? 'now' : /^geniş zaman/.test(l) ? 'general' : /^(past|geçmiş)/.test(l) ? 'past' : /^will have/.test(l) ? 'futuredone' : /^will/.test(l) ? 'future' : '';
   return t ? { t, p: /edilgen/.test(l) || /^will (be|have been) \+ V3/.test(l), c: /continuous|V-ing/.test(l), label: l } : null;
 }
 // what is wrong with one form where another is wanted, in everyday words; none if both say the same
-export function why(chosen, right) {
-  const a = feats(chosen), b = feats(right); if (!a || !b) return [];
+// Sentences whose tenses do not mean what they look like: unreal ones (if, wish, high time), a form held by the word
+// before the blank (must ____, to ____), and a clause about the future told in a present tense. Nothing is claimed there.
+const UNREAL = /\b(if|unless|wish(es|ed)?|as if|as though|(high|about) time|would rather|would sooner|suppose|supposing|imagine|otherwise|but for|(would|could|might) have)\b|(^|[.;,]\s*)(had|were) (i|you|he|she|it|we|they|the)\b/i;
+const HELD = /(\b(to|must|may|might|could|should|would|will|shall|can|cannot|can't|needn't|need not|ought to)|n't)(\s+(not|also|never|[a-z]+ly))?\s+(\(\d+\)\s*)?(_{2,}|\[\[____\]\]|----)/i;
+export function shaky(sentence, right) {
+  const s = String(sentence || ''); if (UNREAL.test(s) || HELD.test(s)) return true; const b = feats(right);
+  return !!b && /^(untilnow|general|now)$/.test(b.t) && /\b(will|shall)\b|'ll\b/i.test(s) && /\b(when|after|before|until|till|as soon as|once)\b/i.test(s);
+}
+export function why(chosen, right, sentence) {
+  const a = feats(chosen), b = feats(right); if (!a || !b || lone(right) || shaky(sentence, right)) return [];
   const out = [];
   if (a.t !== b.t) out.push({ k: 'Zaman tutmuyor', t: `Bu şık “${WHEN[a.t]}” diyor; cümle “${WHEN[b.t]}” istiyor.` });
   if (a.p !== b.p) out.push({ k: 'Yapan ile yapılan karışıyor', t: b.p ? 'Bu şık “işi özne yapıyor” diyor; oysa cümlede iş özneye yapılıyor (be + fiilin 3. hâli gerekir).' : 'Bu şık “iş özneye yapılıyor” diyor; oysa cümlede işi özne kendisi yapıyor.' });

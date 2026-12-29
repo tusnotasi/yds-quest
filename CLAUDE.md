@@ -104,7 +104,7 @@ Testler `site/` çıktısını dener: **önce derle.** Tek test 58 saniyede bite
 | `ders.js` | kısa dersler, sırayla üç tür: gramer (tahmin, kural, cümle kurma), paragraf bağları (neyi gösteriyor, hangisi devam eder, sıralama) ve kelime parçaları; aralıklı tekrar (`dr`, `drh`; içerik `tools/dersler.json`, `tools/akis.json`, `tools/parcalar.json`) |
 | `sinavlar.js` / `takvim.js` | sınav ve başvuru tarihleri (tek yer; derleme `yds-takvimi.ics` yazar) / Bugün uyarısı ve takvim sayfası (`bv`). Tarih uydurma: kaynağı ve bakıldığı günü yaz |
 | `hikaye.js` | bölüm bölüm hikâye: işaretli kelimeler, paragraf Türkçesi, sesli okuma, bölüm sonu yoklaması (`hk`; içerik `tools/hikaye.txt`) |
-| `yapi.js` / `fark.js` / `terim.js` | fiil yapısını biçiminden tanıma ve “ne zaman? kim yapıyor?” gerekçesi / yanlışta “Fark ne?” ve “İkisi arasında” turu (`cp`) / dokunulan gramer terimleri. Yapı tanınmıyorsa hiçbir şey söyleme |
+| `yapi.js` / `fark.js` / `terim.js` | fiil yapısını biçiminden tanıma ve “ne zaman? kim yapıyor?” gerekçesi / yanlışta “Fark ne?” ve “İkisi arasında” turu (`cp`) / dokunulan gramer terimleri. Yapı tanınmıyorsa ya da cümle gerçek dışıysa (if, wish, high time), boşluktan önce modal/to varsa, tek kelime hem V2 hem V3 olabiliyorsa **hiçbir şey söyleme** (`shaky`, `lone`) |
 | `klinik.js` | kelime kliniği: en alt basamakta kalan kelimelerden 5’i; tanı, kendi ipucunu yaz, anlamından seç, harflerden kur (`mn` ipucu, `lp` geri düşme sayısı) |
 | `half.js` | yarım kalan turlar (`yds2:half`): her tür için bir kayıt; “Yarım kalanlar” kutusu buradan okur |
 | `parca.js` | kelimeyi ön ek, kök, son ek olarak gösteren bloklar (ders, kelime kartı, sözlük penceresi) |

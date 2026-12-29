@@ -28,6 +28,10 @@ function takeUp(kind, onDone, key, n, lvl) {
   const by = new Map(WORDS.map(w => [w.id, w])), word = id => id.startsWith('own:') ? (N.own[id.slice(4)] ? { id, w: id.slice(4), m: N.own[id.slice(4)].m, rank: 40, own: 1 } : null) : by.get(id);
   const q = s.q.map(([id, intro, again, free, r]) => { const w = word(id); return w && { w, ...(intro ? { intro } : {}), ...(again ? { again } : {}), ...(free ? { free } : {}), ...(r != null ? { r } : {}) }; });
   if (!q.every(Boolean) || h.n >= q.length) { dropHalf('w:' + kind); return false; }
+  // answered in another round since: a right answer changes nothing now, and it is not introduced a second time
+  const rest = q.slice(h.n).filter(c => !(c.intro && (N.box[c.w.id] != null || N.kn[c.w.id])));
+  for (const c of rest) if (!c.intro && !c.again && dueOf(c.w) > 0) c.free = 1;
+  q.length = h.n; q.push(...rest); if (h.n >= q.length) { dropHalf('w:' + kind); return false; }
   W = { kind, q, i: h.n, ok: s.ok, rev: s.rev, seen: s.seen, n: s.n0, bad: s.bad.map(word).filter(Boolean), got: s.got.map(word).filter(Boolean), onDone, key: key || s.key || undefined, num: s.num, lvl: s.lvl }; draw(); toast(`Kaldığın yerden: ${W.i + 1} / ${q.length}`); return true;
 }
 export async function review(kind, onDone, key, n, lvl) {

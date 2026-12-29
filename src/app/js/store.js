@@ -22,10 +22,16 @@ const blank = () => ({
   look: '',      // colour and pattern
   rs: [],        // reading speed: [time, words a minute, words]
   lrn: {},       // word id -> the day it was learnt, for sixty days
-  plan: null, prior: {}, lx: {}, ai0: {}, old: null, tdy: null, dr: {}, drh: null, hk: {}, bv: {}, mn: {}, lp: {}, cp: {}
+  plan: null, prior: {}, lx: {}, ai0: {}, old: null, tdy: null, dr: {}, drh: null, hk: {}, bv: {}, mn: {}, lp: {}, cp: {},
+  wt: {}         // word id -> the minute its standing (box, due, known) last changed, for putting two records together
 });
 
 export let N = blank();
+// Which words have changed is read off the record itself, so no place that changes one can forget to say so.
+let was = null, wasOf = null;
+const standings = () => { const s = new Map(); for (const o of [N.box, N.kn, N.due]) for (const k in o) if (!s.has(k)) s.set(k, `${N.box[k]} ${N.due[k]} ${N.kn[k]}`); return s; };
+const note = () => { was = standings(); wasOf = N; };
+function stamp() { if (wasOf !== N) return note(); const now = standings(), t = Math.floor(Date.now() / 6e4); for (const [k, v] of now) if (was.get(k) !== v) N.wt[k] = t; for (const k of was.keys()) if (!now.has(k)) N.wt[k] = t; was = now; }
 let db = null, uid = null, pushT = 0, changed = false;
 const listeners = new Set();
 export const onRemote = f => listeners.add(f);
@@ -36,7 +42,7 @@ function writeLocal() { const s = JSON.stringify(N); try { localStorage.setItem(
 // A second copy in IndexedDB, in case the browser drops the first one.
 let spareT = 0; const idb = () => new Promise((ok, no) => { const r = indexedDB.open('yds2', 1); r.onupgradeneeded = () => r.result.createObjectStore('s'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
 async function spare(s) { try { const d = await idb(); d.transaction('s', 'readwrite').objectStore('s').put(s, 'n'); } catch (e) {} }
-export async function rescue() { try { const d = await idb(); return await new Promise(ok => { const r = d.transaction('s').objectStore('s').get('n'); r.onsuccess = () => { try { const v = JSON.parse(r.result); if (v && v.v) { N = Object.assign(blank(), v); writeLocal(); return ok(true); } } catch (e) {} ok(false); }; r.onerror = () => ok(false); }); } catch (e) { return false; } }
+export async function rescue() { try { const d = await idb(); return await new Promise(ok => { const r = d.transaction('s').objectStore('s').get('n'); r.onsuccess = () => { try { const v = JSON.parse(r.result); if (v && v.v) { N = Object.assign(blank(), v); note(); writeLocal(); return ok(true); } } catch (e) {} ok(false); }; r.onerror = () => ok(false); }); } catch (e) { return false; } }
 // Starting over: everything that was worked on goes, the choices stay. A copy of what was there is kept on the phone, so that it can be brought back.
 const OLD = 'yds2:once', KEEP = ['exam', 'target', 'last', 'min', 'newPerDay', 'look'];
 export const worked = s => !!s && (Object.keys(s.box || {}).length + Object.keys(s.er || {}).length + Object.keys(s.ex || {}).length + (s.ev || []).length + (s.notes || []).length) > 0;
@@ -44,13 +50,13 @@ export const hasOld = () => { try { return !!localStorage.getItem(OLD); } catch 
 export function startOver(from = N) {
   if (worked(from)) localStorage.setItem(OLD, JSON.stringify(from)); // first of all: if the phone has no room for the copy, nothing is erased
   const o = blank(); for (const k of KEEP) if (from[k] != null) o[k] = from[k]; adopt(o); spare(JSON.stringify(N));
-  for (const k of ['run', 'foc']) try { localStorage.removeItem('yds2:' + k); } catch (e) {}
+  for (const k of ['run', 'foc', 'half']) try { localStorage.removeItem('yds2:' + k); } catch (e) {}
 }
 export function bringBack() { const s = JSON.parse(localStorage.getItem(OLD)); if (!s) return; adopt(merge(s, N)); localStorage.removeItem(OLD); } // what was done since is kept too
-export function adopt(x) { N = Object.assign(blank(), x); N.at = Date.now(); changed = true; writeLocal(); clearTimeout(pushT); pushT = setTimeout(push, 1500); listeners.forEach(f => f('data')); }
+export function adopt(x) { N = Object.assign(blank(), x); note(); N.at = Date.now(); changed = true; writeLocal(); clearTimeout(pushT); pushT = setTimeout(push, 1500); listeners.forEach(f => f('data')); }
 
 // The clock of a running exam only needs this browser; it reaches the account with the next answer.
-export function saveLocal() { N.at = Date.now(); changed = true; writeLocal(); }
+export function saveLocal() { stamp(); N.at = Date.now(); changed = true; writeLocal(); }
 // One stored document may hold 256 KiB.
 function trim() { if (N.ev.length > 2200) N.ev = N.ev.slice(-2200); if (N.ev.length % 50 === 0 && new Blob([JSON.stringify({ s: JSON.stringify(N) })]).size > 235000) { N.ai0 = {}; N.ev = N.ev.slice(-1200); N.notes = N.notes.slice(0, 120); } }
 export function save() {
@@ -77,7 +83,11 @@ export function merge(a, b) {
   for (const e of [...(old.ev || []), ...(neu.ev || [])].sort((x, y) => x[0] - y[0])) { const k = e[0] + e[3]; if (!seen.has(k)) { seen.add(k); o.ev.push(e); } }
   o.due = { ...old.due, ...neu.due }; o.box = { ...old.box, ...neu.box };
   for (const k in old.due) if ((old.due[k] || 0) > (neu.due[k] || 0)) { o.due[k] = old.due[k]; o.box[k] = old.box[k]; }
-  o.kn = { ...old.kn, ...neu.kn }; o.star = { ...old.star, ...neu.star }; o.lx = { ...old.lx, ...neu.lx }; o.lrn = { ...old.lrn, ...neu.lrn }; { const m = {}; for (const x of [...(old.rs || []), ...(neu.rs || [])]) m[x[0]] = x; o.rs = Object.values(m).sort((x, y) => x[0] - y[0]).slice(-60); } o.gone = { ...old.gone, ...neu.gone }; o.flags = { ...old.flags, ...neu.flags };
+  o.kn = { ...old.kn, ...neu.kn };
+  // where one record changed a word later than the other, its standing is taken whole, a removal included
+  o.wt = { ...old.wt }; for (const k in neu.wt || {}) o.wt[k] = Math.max(o.wt[k] || 0, neu.wt[k]);
+  for (const k in o.wt) { const x = (old.wt || {})[k] || 0, y = (neu.wt || {})[k] || 0; if (x === y) continue; const from = x > y ? old : neu; for (const f of ['box', 'due', 'kn']) if (from[f] && from[f][k] != null) o[f][k] = from[f][k]; else delete o[f][k]; }
+  o.star = { ...old.star, ...neu.star }; o.lx = { ...old.lx, ...neu.lx }; o.lrn = { ...old.lrn, ...neu.lrn }; { const m = {}; for (const x of [...(old.rs || []), ...(neu.rs || [])]) m[x[0]] = x; o.rs = Object.values(m).sort((x, y) => x[0] - y[0]).slice(-60); } o.gone = { ...old.gone, ...neu.gone }; o.flags = { ...old.flags, ...neu.flags };
   o.tz = { ...old.tz, ...neu.tz }; o.tn = neu.tn || old.tn || null; o.kv = { ...old.kv }; for (const k in neu.kv || {}) if (!o.kv[k] || o.kv[k][2] <= neu.kv[k][2]) o.kv[k] = neu.kv[k]; o.cn = { ...old.cn }; for (const k in neu.cn || {}) if (!o.cn[k] || o.cn[k][2] <= neu.cn[k][2]) o.cn[k] = neu.cn[k]; o.dk = { ...old.dk }; for (const k in neu.dk || {}) if (!o.dk[k] || o.dk[k][2] <= neu.dk[k][2]) o.dk[k] = neu.dk[k];
   { const m = {}; for (const x of [...(old.minis || []), ...(neu.minis || [])]) m[x.at] = x; o.minis = Object.values(m).sort((x, y) => x.at - y.at).slice(-60); }
   o.rec = {}; for (const g of ['m', 'c']) { const x = (old.rec || {})[g], y = (neu.rec || {})[g]; if (x || y) o.rec[g] = !x ? y : !y ? x : [Math.max(x[0], y[0]), Math.max(x[1], y[1]), x[0] > y[0] ? x[2] : y[2]]; }
@@ -114,7 +124,7 @@ export function importOld(S) {
   return o;
 }
 
-export function boot() { const d = read(); if (d) N = d; return !!d; }
+export function boot() { const d = read(); if (d) N = d; note(); return !!d; }
 
 const val = x => (x && x.exists !== false && typeof x.data === 'function' && x.data()) || null;
 // A cached answer can be older than what another device saved, so only a confirmed one counts.
@@ -134,7 +144,7 @@ export async function connect() {
         if (s.metadata && (s.metadata.fromCache || s.metadata.hasPendingWrites)) return;
         const v = val(s);
         try {
-          if (!first) { if (!v || !v.s || v.at === N.at) return; const before = N.at; N = merge(N, JSON.parse(v.s)); writeLocal(); if (v.at > before) tell('data'); return; }
+          if (!first) { if (!v || !v.s || v.at === N.at) return; const before = N.at; N = merge(N, JSON.parse(v.s)); note(); writeLocal(); if (v.at > before) tell('data'); return; }
           if (starting) return; starting = true; let news = false;
           if (v && v.s) { const c = JSON.parse(v.s); if (c.at !== N.at) { N = N.at ? merge(N, c) : Object.assign(blank(), c); news = true; } }
           else if (!N.old) {
@@ -142,7 +152,7 @@ export async function connect() {
             all.docs.forEach(x => { const o = val(x); if (o && o.s && o.n) try { const S = JSON.parse(o.s); if (!best || (S.xp || 0) > (best.xp || 0)) best = S; } catch (e) {} });
             if (best) { const o = importOld(best), mine = N; N = mine.at ? merge(o, mine) : o; if (N.last == null) N.last = o.last; if (!N.exam) N.exam = o.exam; N.prior = o.prior; N.old = o.old; N.oldWords = o.oldWords; N.plan = null; news = true; }
           }
-          first = false; db = d; sync.state = 'cloud'; writeLocal(); if (N.at) { changed = true; push(); }
+          first = false; db = d; sync.state = 'cloud'; note(); writeLocal(); if (N.at) { changed = true; push(); }
           tell(news ? 'data' : 'sync'); done();
         } catch (e) { starting = false; fail(e); }
       }, fail);

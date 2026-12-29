@@ -53,7 +53,7 @@ ${s.p.map((p, k) => `<section class="hkp"><p class="en" lang="en">${p.map(x => s
 addEventListener('scroll', () => { if (!H || !$('.hkr')) return; const el = [...document.querySelectorAll('.hksn')].find(e => e.getBoundingClientRect().bottom > 110); pref('hky-' + H.s.id, el ? el.dataset.i : 0); }, { passive: true });
 act.hktr = (k, b) => { const x = b.nextElementSibling; x.hidden = !x.hidden; b.setAttribute('aria-expanded', !x.hidden); buzz(); };
 act.hkword = arg => { const [w, i] = arg.split('|'); buzz(); openWord(w, plain(H.s.p.flat()[+i][0])); };
-act.hkexit = () => { stop(); H = null; home(); };
+act.hkexit = () => { stop(); awake(false); H = null; home(); };
 // read aloud, a sentence at a time, the one being read lit
 function stop() { if (!speaking) return; speaking = false; try { speechSynthesis.cancel(); } catch (e) {} document.querySelectorAll('.hksn.on').forEach(e => e.classList.remove('on')); const b = $('[data-a=hkplay] span'); if (b) b.textContent = 'Dinle'; }
 function say(all, i) {
@@ -87,7 +87,7 @@ function ask() {
   paint(`${bar('hkback', H.list.map((_, j) => H.res[j] == null ? {} : { r: H.res[j] }), H.i, 'voc')}<main class="drill ls"><div class="dtop lsd">${top}</div><div class="dopts bag lso lsturk" id="dopts">${opts.map((o, k) => `<button data-a="hkpick|${k}">${esc(o)}</button>`).join('')}</div><div id="lsfb"></div></main>`, 'run', 'next');
   document.body.dataset.sec = 'voc';
 }
-act.hkback = () => { H.list = null; read(); };
+act.hkback = () => { awake(false); H.list = null; read(); };
 act.hkpick = (k, b) => {
   if (!H || H.lock) return; H.lock = true; const x = H.list[H.i], ok = H.opts[+k] === H.right; buzz(ok ? 1 : 2); combo(ok);
   document.querySelectorAll('#dopts button').forEach((o, j) => { o.disabled = true; o.className = H.opts[j] === H.right ? 'ok' : o === b ? 'no' : ''; });
@@ -102,8 +102,9 @@ act.hkpick = (k, b) => {
 };
 // a word met here for the first time joins the word rounds; a known one that was missed comes back
 function keepWord(w, ok) {
-  if (N.box[w.id] == null) { delete N.kn[w.id]; if (ok && N.hk[H.s.id]) return; N.box[w.id] = ok ? 2 : 0; N.star[w.id] = 1; N.due[w.id] = dayNo() + (ok ? 4 : 1); H.added++; }
-  else if (!ok) grade(w.id, 0);
+  if (N.box[w.id] != null) { if (!ok) grade(w.id, 0); return; }
+  if (ok && (N.kn[w.id] || N.hk[H.s.id])) return; // said to be known and shown to be, or met in an earlier reading
+  delete N.kn[w.id]; N.box[w.id] = ok ? 2 : 0; N.star[w.id] = 1; N.due[w.id] = dayNo() + (ok ? 4 : 1); H.added++;
 }
 function finish() {
   const words = H.list.map((x, i) => [x, H.res[i]]).filter(([x]) => x[0] !== '?'), asked = H.list.length - words.length;

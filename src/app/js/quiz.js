@@ -1,8 +1,8 @@
 // Practice runner: one question at a time, feedback straight away.
 import { saveHalf, dropHalf, halves } from './half.js';
-import { compareHTML, gistHTML, chosenHTML, confused, pairs } from './fark.js';
+import { compareHTML, gistHTML, chosenHTML, confused, around } from './fark.js';
 import { termsIn } from './terim.js';
-import { feats } from './yapi.js';
+import { feats, shaky } from './yapi.js';
 import { N, save, logAnswer, dayKey, dayNo } from './store.js';
 import { S, getQ, isExamId, TRAP, BANK, GUIDE, PLAN, mixOf, loadCev } from './data.js';
 import { art } from './books.js';
@@ -22,7 +22,7 @@ const RK = 'yds2:run'; let R = null; // the last round, as before; every kind of
 const slot = r => 'q:' + (r.done || r.title);
 const answered = r => r.t ? r.t.a.filter(x => x != null).length : r.res.length;
 const keep = () => {
-  if (!R) return; const o = { title: R.title, ids: R.qs.map(q => q.id), i: R.i, res: R.res, done: R.doneKey, foc: R.foc, fit: R.fit, at: Date.now(), sec: R.qs.every(q => q.sec === R.qs[0].sec) ? R.qs[0].sec : '', t: R.timed && { left: R.timed.left, all: R.timed.all, tm: R.timed.tm, a: R.timed.a.map((x, i) => x < 0 ? null : R.qs[i].o[x]) } };
+  if (!R) return; const o = { title: R.title, ids: R.qs.map(q => q.id), i: R.i, res: R.res, done: R.doneKey, w: R.res.map((x, i) => R.qs[i].o[x[2]] ?? null), foc: R.foc, fit: R.fit, at: Date.now(), sec: R.qs.every(q => q.sec === R.qs[0].sec) ? R.qs[0].sec : '', t: R.timed && { left: R.timed.left, all: R.timed.all, tm: R.timed.tm, a: R.timed.a.map((x, i) => x < 0 ? null : R.qs[i].o[x]) } };
   try { localStorage.setItem(RK, JSON.stringify(o)); } catch (e) {} saveHalf(slot(o), o.title, answered(o), o.ids.length, o);
 };
 const last = () => { try { const r = JSON.parse(localStorage.getItem(RK)); return r && r.ids ? r : null; } catch (e) { return null; } };
@@ -36,7 +36,7 @@ export const pendings = () => {
 export const pending = k => (k ? pendings().find(r => r.slot === 'q:' + k) : pendings()[0]) || null;
 export const dropPending = k => { const s = k || (pending() || {}).slot; if (!s) return; dropHalf(s); const o = last(); if (o && slot(o) === s) try { localStorage.removeItem(RK); } catch (e) {} };
 export function start(title, qs, onDone, doneKey, secs, foc) { if (!qs.length) return toast('Bu seçimde soru kalmadı'); R = { title, qs, i: 0, res: [], onDone, doneKey, foc, fit: qs.fit }; if (qs.some(q => q.sec === 'rea')) loadCev().catch(() => {}); if (secs) R.timed = { left: secs, all: secs, a: qs.map(() => -1), tm: qs.map(() => 0) }; keep(); secs ? drawTimed() : draw(); }
-export async function resume(onDone, k) { const p = k ? pendings().find(r => r.slot === k) : pending(); if (!p) return onDone && onDone(); const qs = (await Promise.all(p.ids.map(getQ))); if (qs.some(q => !q)) return dropPending(p.slot); R = { title: p.title, qs, i: p.res.length, res: p.res, onDone, doneKey: p.done, foc: p.foc, fit: p.fit }; if (p.t) { R.i = p.i; R.timed = { left: p.t.left, all: p.t.all || qs.reduce((t, q) => t + S[q.sec].t, 0), tm: p.t.tm, a: p.t.a.map((x, i) => x == null ? -1 : qs[i].o.indexOf(x)) }; return drawTimed(); } draw(); }
+export async function resume(onDone, k) { const p = k ? pendings().find(r => r.slot === k) : pending(); if (!p) return onDone && onDone(); const qs = (await Promise.all(p.ids.map(getQ))); if (qs.some(q => !q)) return dropPending(p.slot); p.res.forEach((x, k) => { if (!x[0].includes(':')) x[2] = p.w ? qs[k].o.indexOf(p.w[k]) : x[1] ? qs[k].a : -1; }); R = { title: p.title, qs, i: p.res.length, res: p.res, onDone, doneKey: p.done, foc: p.foc, fit: p.fit }; if (p.t) { R.i = p.i; R.timed = { left: p.t.left, all: p.t.all || qs.reduce((t, q) => t + S[q.sec].t, 0), tm: p.t.tm, a: p.t.a.map((x, i) => x == null ? -1 : qs[i].o.indexOf(x)) }; return drawTimed(); } draw(); }
 export const running = () => !!R;
 
 const markBlank = (t, n) => { let h = esc(t); h = h.replace(/\[\[____\]\]/g, '<mark class="gap now">&nbsp;</mark>'); h = h.replace(/\((\d\d)\)\s*____/g, (m, k) => `<mark class="gap${+k === n ? ' now' : ''}">${k}</mark>`); return h.replace(/____/g, '<mark class="gap">&nbsp;</mark>'); };
@@ -148,7 +148,7 @@ function hintView({ q, i }) {
   const b = $(`#opts [data-a="pick|${i}"]`); b.classList.add('no'); b.disabled = true; const note = noteFor(q, i); if (note) b.insertAdjacentHTML('beforeend', note);
   const what = chosenHTML(q, i);
   const n = q.sec === 'tra' || q.sec === 'rea' || q.sec === 'dia' ? 0 : markLinks([$('#app .quiz .stem')], q.sec === 'par' || q.sec === 'irr' ? LINKS : CLUES);
-  $('#fb').innerHTML = `<div class="fb try" role="status"><h3>${ic('again')}Bu değil. Bir şansın daha var</h3>${what}<p>${(q.sec === 'gra' || q.sec === 'clo') && q.o.filter(o => feats(o)).length > 2 ? 'İki soru sor. Bir: ne zaman? İki: işi özne mi yapıyor, özneye mi yapılıyor?' : TIP[q.sec] || ''}${n ? ' İşaretlediğim sözler yol gösterebilir.' : ''}</p></div><button class="b2 shw" data-a="qshow">Cevabı göster</button>`;
+  $('#fb').innerHTML = `<div class="fb try" role="status"><h3>${ic('again')}Bu değil. Bir şansın daha var</h3>${what}<p>${(q.sec === 'gra' || q.sec === 'clo') && q.o.filter(o => feats(o)).length > 2 && !shaky(around(q), q.o[q.a]) ? 'İki soru sor. Bir: ne zaman? İki: işi özne mi yapıyor, özneye mi yapılıyor?' : TIP[q.sec] || ''}${n ? ' İşaretlediğim sözler yol gösterebilir.' : ''}</p></div><button class="b2 shw" data-a="qshow">Cevabı göster</button>`;
   $('#fb').scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' });
 }
 // the second touch, or giving up on it

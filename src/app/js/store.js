@@ -22,7 +22,7 @@ const blank = () => ({
   look: '',      // colour and pattern
   rs: [],        // reading speed: [time, words a minute, words]
   lrn: {},       // word id -> the day it was learnt, for sixty days
-  plan: null, prior: {}, lx: {}, ai0: {}, old: null, tdy: null, dr: {}, drh: null, hk: {}, bv: {}, mn: {}, lp: {}
+  plan: null, prior: {}, lx: {}, ai0: {}, old: null, tdy: null, dr: {}, drh: null, hk: {}, bv: {}, mn: {}, lp: {}, cp: {}
 });
 
 export let N = blank();
@@ -89,6 +89,7 @@ export function merge(a, b) {
   o.bv = { ...old.bv }; for (const k in neu.bv || {}) if (!o.bv[k] || o.bv[k][1] <= neu.bv[k][1]) o.bv[k] = neu.bv[k];
   o.mn = { ...old.mn }; for (const k in neu.mn || {}) if (!o.mn[k] || o.mn[k][1] <= neu.mn[k][1]) o.mn[k] = neu.mn[k];
   o.lp = { ...old.lp }; for (const k in neu.lp || {}) o.lp[k] = Math.max(o.lp[k] || 0, neu.lp[k]);
+  o.cp = { ...old.cp }; for (const k in neu.cp || {}) if (!o.cp[k] || o.cp[k][1] <= neu.cp[k][1]) o.cp[k] = neu.cp[k];
   o.hk = { ...old.hk }; for (const k in neu.hk || {}) if (!o.hk[k] || o.hk[k][0] <= neu.hk[k][0]) o.hk[k] = neu.hk[k];
   o.dr = { ...old.dr }; for (const k in neu.dr || {}) if (!o.dr[k] || o.dr[k][0] <= neu.dr[k][0]) o.dr[k] = neu.dr[k]; o.drh = neu.drh || null;
   { const a = old.tdy, b = neu.tdy; o.tdy = !a ? b || null : !b ? a : a.d === b.d ? { d: a.d, r: Math.max(a.r, b.r), f: Math.max(a.f, b.f), p: Math.max(a.p, b.p) } : a.d > b.d ? a : b; }

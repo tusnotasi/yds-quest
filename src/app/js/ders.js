@@ -29,14 +29,14 @@ export function nextLesson() {
   const fresh = lessons().filter(l => !N.dr[l.id]); if (!fresh.length) return null;
   const turn = KINDS.filter(k => fresh.some(l => kind(l) === k)).sort((a, b) => knownOf(a)[0] - knownOf(b)[0])[0]; // the kinds take turns
   const m = Object.fromEntries(recalled()), leak = l => (l.spots || []).reduce((a, s) => a + (m[s] || 0), 0);
-  return { l: fresh.filter(l => kind(l) === turn).sort((a, b) => leak(b) - leak(a))[0], again: false };
+  return { l: fresh.filter(l => kind(l) === turn).sort((a, b) => (b.first || 0) - (a.first || 0) || leak(b) - leak(a))[0], again: false }; // the two questions everything rests on come first
 }
 // ---- which questions belong to a lesson
 const fits = (l, b) => !!l.from && l.from.some(([sec, key, v]) => b.c === sec && (key === 'g' ? (b.g || []).includes(v) || (b.u || '').includes(v.toString(36)) : (b.u || '').includes(v)));
 // a missed paragraph completion or odd sentence points to the link its text turns on; the commonest pronouns are asked about last
 const RANK = ['a-sonuc', 'a-karsit', 'a-ekle', 'a-ornek', 'a-sira', 'a-such', 'a-this', 'a-it'];
 const linkFor = b => { const text = b.c === 'par' ? b.o[0] : b.s; return RANK.map(id => byId(id)).find(l => l && new RegExp(l.re, 'i').test(text)) || null; };
-export const lessonFor = q => { const b = BANK && BANK.by.get(q.id); if (!b) return null; if (b.c === 'par' || b.c === 'irr') return linkFor(b); return b.c === 'gra' || b.c === 'com' || b.c === 'clo' ? lessons().find(l => fits(l, b)) || null : null; };
+export const lessonFor = q => { const b = BANK && BANK.by.get(q.id); if (!b) return null; if (b.c === 'par' || b.c === 'irr') return linkFor(b); return b.c === 'gra' || b.c === 'com' || b.c === 'clo' ? lessons().filter(l => fits(l, b)).sort((x, y) => (x.first || 0) - (y.first || 0))[0] || null : null; }; // the lesson of the topic before the general one
 // three single questions of the exam's level, unseen ones first; a question kept for a mock never shows
 async function practice(l) {
   await loadBank(); const wait = held(), seen = lastSeen(), ok = b => !b.ret && !N.flags[b.id] && !wait(b) && !(b.id[0] === 'd' && N.ex['m' + b.id[1]]);

@@ -1,5 +1,5 @@
 // Vocabulary: spaced repetition with recall first, meaning second.
-import { partsHTML } from './parca.js';
+import { partsHTML, mineHTML } from './parca.js';
 import { N, save, dayKey, dayNo, tick } from './store.js';
 import { WORDS, GUIDE, wordsDue, wordsNew, wordDay, grade, learnt, loadExs, EXS, lookup, STEP, LEVEL } from './data.js';
 import { $, esc, ic, act, paint as plain, toast, speak, buzz, bar, barMark, goBtn, linger, cardTap, pref, ring, burst, combo, liftCard, fin, planDone , tone} from './ui.js';
@@ -73,7 +73,7 @@ act.wpick = i => {
   if (!W || W.lock) return; W.lock = true; const c = W.q[W.i], w = c.w, x = exOf(w), en = c.t === 'en', ok = +i >= 0 && c.o[+i] === w; buzz(ok ? 1 : 2); combo(ok); c.r = ok ? 1 : 0; barMark(W.i, ok);
   document.querySelectorAll('#dopts button').forEach((b, j) => { b.disabled = true; b.className = c.o[j] === w ? 'ok' : j === +i ? 'no' : ''; if (!ok) b.insertAdjacentHTML('beforeend', ` <small lang="${en ? 'tr' : 'en'}">${esc(en ? brief(c.o[j].m) : c.o[j].w)}</small>`); });
   if (en) $('.dm').remove(); if (en) $('#wq').innerHTML = esc(x[0]).replace(formRe(w.w), '<b class="fill">$1</b>');
-  $('#wm').innerHTML = `<p class="wm">${en ? `<b lang="en">${esc(w.w)}</b> ` : ''}${esc(w.m)}</p>${partsHTML(w.w)}${x && x[1] ? `<p class="dim">${esc(x[1])}</p>` : ''}`;
+  $('#wm').innerHTML = `<p class="wm">${en ? `<b lang="en">${esc(w.w)}</b> ` : ''}${esc(w.m)}</p>${mineHTML(w.id)}${partsHTML(w.w)}${x && x[1] ? `<p class="dim">${esc(x[1])}</p>` : ''}`;
   const was = boxOf(w); mark(ok ? 2 : 0); const b = boxOf(w), got = was < 4 && b >= 4; if (got) W.got.push(w);
   $('#wl4').innerHTML = `${steps(b, was)}<span class="${got ? 'got' : ''}">${got ? 'Öğrenildi! ' : ''}${inDays(dueOf(w))}</span>`; if (en) hear(w.w); if (got) tone(3);
   const ms = linger(got ? 1900 : 1300); if (ok && ms) W.tm = setTimeout(act.wnext, ms); cardTap(act.wnext, () => clearTimeout(W.tm)); $('#dgo').innerHTML = goBtn('wnext', ok, ms);
@@ -83,7 +83,7 @@ function draw() {
   const c = W.q[W.i], w = c.w; if (!c.intro && pref('wmode') !== 'kart' && setTest(c)) return drawTest(c);
   const x = exOf(w), show = c.intro || c.open;
   paint(`${bar('wexit', W.q, W.i, 'voc')}
-<main class="card"><p class="src"><b>${c.intro ? 'Yeni kelime' : c.again ? 'Yeniden' : 'Tekrar'}</b>${w.p ? ` 19 YDS sınavının ${w.p} tanesinde geçti` : ''}</p><h1 lang="en">${esc(w.w)} <button class="rb" data-a="say|${esc(w.w)}" aria-label="Dinle">${ic('sound')}</button></h1>${x && x[0] ? `<p class="exs" lang="en">${hl(x[0], w.w)}</p>` : ''}${show ? `<div class="mean"><p>${esc(w.m)}</p></div>${partsHTML(w.w)}${x && x[1] ? `<p class="dim">${esc(x[1])}</p>` : ''}${x && x[2] ? `<div class="real"><p lang="en">${hl(x[2], w.w)}</p><small>${esc(x[3])}</small></div>` : ''}` : ''}</main>
+<main class="card"><p class="src"><b>${c.intro ? 'Yeni kelime' : c.again ? 'Yeniden' : 'Tekrar'}</b>${w.p ? ` 19 YDS sınavının ${w.p} tanesinde geçti` : ''}</p><h1 lang="en">${esc(w.w)} <button class="rb" data-a="say|${esc(w.w)}" aria-label="Dinle">${ic('sound')}</button></h1>${x && x[0] ? `<p class="exs" lang="en">${hl(x[0], w.w)}</p>` : ''}${show ? `<div class="mean"><p>${esc(w.m)}</p></div>${mineHTML(w.id)}${partsHTML(w.w)}${x && x[1] ? `<p class="dim">${esc(x[1])}</p>` : ''}${x && x[2] ? `<div class="real"><p lang="en">${hl(x[2], w.w)}</p><small>${esc(x[3])}</small></div>` : ''}` : ''}</main>
 <footer class="wnav">${c.intro ? '<button class="b2" data-a="wknow">Zaten biliyorum</button><button class="b1" data-a="wlearn">Öğrenmeye başla</button>' : show ? '<button class="b2 no" data-a="wg|0">Bilemedim</button><button class="b2" data-a="wg|1">Zorlandım</button><button class="b1" data-a="wg|2">Bildim</button>' : '<button class="b1" data-a="wopen">Anlamı göster</button>'}</footer>`, 'run', c.open ? 'flip' : 'next');
   drag(c, show);
   const f = $('.wnav .b1'); f && f.focus({ preventScroll: true });

@@ -16,6 +16,7 @@ import { start, resume, pending, pendings, dropPending, REASON } from './quiz.js
 import { getHalf, dropHalf, halves } from './half.js';
 import { openStory, storyList, storyCard, nextStory, SERIES } from './hikaye.js';
 import { loadStories, STORIES } from './data.js';
+import { clinic, stubborn } from './klinik.js';
 import { remindHTML, calendarPage, onCalendar, examDays } from './takvim.js';
 import { openExam, result, resultText, setHome } from './exam.js';
 import { drill, knownPat, patDue, patTotal, dueOfDeck, DHUE } from './drill.js';
@@ -93,7 +94,7 @@ const lastExam = () => Object.values(N.ex).filter(a => a.done).sort((a, b) => a.
 flow.climb = key => { const p = plan(), must = p.items.filter(i => !i.opt); return must.some(i => i.k === key) ? `<div class="endc">${climbHTML(must.filter(i => p.done[i.k]).length, must.length)}</div>` : ''; }; // a finished part is seen at once, on the way up
 flow.next = () => { const p = plan(), n = p.items.map(i => live(i, p)).find(i => !p.done[i.k] && !i.opt); return n ? { a: 'plan|' + n.k, t: n.t } : null; };
 // Raised when the plan's parts or wording change: a plan made by an older version is made again (what is done stays done).
-const PLANV = 4;
+const PLANV = 5;
 // Each part of the plan as it stands now: what was done of it today comes off, and one that is used up is ticked.
 function live(i, p) {
   if (p.done[i.k]) return i;
@@ -117,6 +118,7 @@ function plan() {
   const sd = sentenceDue(); if (sd) items.push({ k: 'cum', t: 'Zor cümlelerin', s: `${Math.min(8, sd)} cümle, Türkçesini hatırla`, sec: Math.min(8, sd) * 20, opt: 1 });
   if (patDue() || Object.keys(N.dk).filter(k => k[0] !== 'c' && k[0] !== 'n').length < patTotal()) { items.push({ k: 'pat', t: 'Kalıp kartları', s: '10 kart, sekiz türden karışık', sec: 180 }); left -= 180; }
   items.push(...was, ...daySections(left, M, was));
+  const sk = M >= 30 ? stubborn().length : 0; if (sk >= 10) items.push({ k: 'knk', t: 'Kelime kliniği', s: `${sk} inatçı kelimeden 5’i, isteğe bağlı`, sec: 300, opt: 1 });
   // the story is for pleasure: offered, never owed
   const st = nextStory(); if (st && M >= 30) items.push({ k: 'hk', t: 'Hikâye', s: `${STORIES.indexOf(st) + 1}. bölüm: ${st.tr}, isteğe bağlı`, sec: 360, opt: 1, id: st.id });
   // if the lesson has stretched the day past its time, the pattern cards give way: they can still be done
@@ -127,6 +129,7 @@ function plan() {
 // the round of this part that was left half way goes on; anything else starts
 act.plan = async k => {
   const it = plan().items.find(x => x.k === k), h = pending(k); if (h && h.n) return busy(() => resume(() => go('bugun'), h.slot));
+  if (k === 'knk') return busy(() => clinic(() => go('bugun'), 'knk'));
   if (k === 'hk') return busy(() => openStory(it.id, () => go('bugun'), 'hk'));
   if (k === 'ders') return openLesson(it.id, () => go('bugun'), 'ders');
   if (k === 'word') return review('mix', () => go('bugun'), 'word');
@@ -160,7 +163,7 @@ const DAY = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
 function week() { const t = new Date(), off = (t.getDay() + 6) % 7, st = streak(); return `<section class="wk"><div>${DAY.map((n, i) => { const k = dayKey(Date.now() + (i - off) * 864e5), d = N.days[k], on = d && d[0] + d[3] > 0; return `<span class="${on ? 'f' : ''} ${i === off ? 'td' : ''} ${i > off ? 'nx' : ''}"><i>${on ? ic('check') : ''}</i>${n}</span>`; }).join('')}</div><p>${st ? ic('flame') : ''}<span>${st > 1 ? `<b>${st} gün</b> üst üste` : st === 1 ? 'Seri başladı' : 'Bugün başla'}</span></p></section>`; }
 // The phone keeps the only copy, so a stale backup is worth a line.
 function bkNudge() { if (!SITE) return ''; if (!pref('first')) pref('first', dayKey()); const d = pref('bk') || pref('first'), n = dayNo() - dayNo(new Date(d + 'T12:00')), since = N.ev.length - (+pref('bkn') || 0); return n < 7 && since < (pref('bk') ? 200 : 40) ? '' : `<div class="cont"><p>${pref('bk') ? (n ? `Son yedeğin ${n} gün önce.` : `Yedekten beri ${since} soru çözdün.`) : since >= 40 ? `${since} cevabın yalnız bu telefonda. Simge silinirse gider.` : 'Henüz yedek almadın.'}</p><button class="b1 sm" data-a="bkup">Yedek al</button></div>`; }
-const badge = k => `<i class="pb" data-sec="${k}">${secArt(k)}</i>`, PB = { hk: ['voc', 'text'], ders: ['gra', 'bolt'], cum: ['rea', 'text'], scan: ['voc', 'layers'], kv: ['tra', 'aim'], bg: ['com', 'link'], foc: ['tra', 'aim'], tri: ['voc', 'layers'], err: ['tra', 'again'], pat: ['com', 'link'], mini: ['gra', 'clock'], exam: ['gra', 'sheet'] };
+const badge = k => `<i class="pb" data-sec="${k}">${secArt(k)}</i>`, PB = { knk: ['voc', 'aim'], hk: ['voc', 'text'], ders: ['gra', 'bolt'], cum: ['rea', 'text'], scan: ['voc', 'layers'], kv: ['tra', 'aim'], bg: ['com', 'link'], foc: ['tra', 'aim'], tri: ['voc', 'layers'], err: ['tra', 'again'], pat: ['com', 'link'], mini: ['gra', 'clock'], exam: ['gra', 'sheet'] };
 const planBadge = k => k === 'word' ? badge('voc') : PB[k] ? `<i class="pb" data-sec="${PB[k][0]}">${ic(PB[k][1])}</i>` : badge(k.slice(4));
 // Everything left half way, wherever it was begun: one touch goes on from there. Timed games start afresh, they last a minute or so.
 function halfHTML(keys, skip, max = 12) {
@@ -176,6 +179,7 @@ act.half = k => {
   if (kind === 't') return busy(() => (id === 'scan' ? scan : triage)(back, key));
   if (kind === 'l') return openLesson(id, back, (plan().items.find(i => i.k === 'ders' && i.id === id) || {}).k);
   if (kind === 'kv') return busy(() => hunt(back));
+  if (kind === 'knk') return busy(() => clinic(back, 'knk'));
   if (kind === 'h') return busy(() => openStory(id, back, (plan().items.find(i => i.k === 'hk' && i.id === id) || {}).k));
   if (kind === 'c') return busy(() => sentences(back, key));
   if (kind === 'bg' || kind === 'bg1') return busy(async () => { await loadBank(); if (!takeUp(kind, back, key)) go(from); });
@@ -214,6 +218,7 @@ function lessonPage() {
   shell(`${hd('Kısa dersler', 'Her biri 5 dakika. Biten ders birkaç gün sonra kısaca yeniden sorulur.', { back: 'calis', art: 'gra' })}<main class="page"><h2>Gramer</h2><ul class="lsls">${lessonList('gram')}</ul><h2>Paragraf bağları <small>cümleler nasıl tutunur</small></h2><ul class="lsls">${lessonList('link')}</ul><h2>Kelime parçaları <small>bilmediğin kelimeyi çöz</small></h2><ul class="lsls">${lessonList('parts')}</ul></main>`);
 }
 const lessonNow = (kind, back) => { const l = nextOf(kind); if (!l) return go('calis-ders'); openLesson(l.id, () => go(back), (plan().items.find(i => i.k === 'ders' && i.id === l.id) || {}).k); };
+act.knk = () => busy(() => clinic(() => go('kelime'), (plan().items.find(i => i.k === 'knk') || {}).k));
 act.lsparts = () => lessonNow('parts', 'kelime'); act.lslink = k => lessonNow('link', 'calis-' + k);
 act.lsopen = id => openLesson(id, () => go('calis-ders'), (plan().items.find(i => i.k === 'ders' && i.id === id) || {}).k);
 
@@ -377,8 +382,8 @@ function vocab() {
   const s = wordStats();
   const wd = wordDay(), bl = backlog().length, un = unsorted().length;
   shell(hd('Kelime', `En sık geçen ${s.top} kelime, önemliler üstte. Noktaya dokun.`, { x: mapHTML().replace('</svg>', '</svg><button class="vcap" hidden></button>') + (un ? `<div class="scn"><button data-a="scan">${ic('layers')}<span><b>Kelime taraması</b><small>${un} sık kelimeye henüz bakmadın</small></span>${ic('next')}</button></div>` : '') }) + `<main class="page">
-${halfHTML(k => k.startsWith('w:') || k.startsWith('t:') || k.startsWith('d:') || k.startsWith('h:'))}<div class="tiles two"><button class="pri" data-a="wrev|due" ${s.due ? '' : 'disabled'}><em>${wd.rev || Math.min(10, s.due)}</em><b>Tekrar et</b><span>${!wd.rev && s.due ? 'bugünkü tamam, fazladan' : s.due > wd.rev ? 'başladıkların önce' : s.due ? 'bugün sırası gelenler' : 'bugün tekrar yok'}</span></button><button data-a="wrev|new"><em>${wd.fresh || Math.min(5, N.newPerDay)}</em><b>Yeni kelime</b><span>en sık çıkanlardan</span></button></div>${paceHTML(wd)}${storyCard()}
-<div class="box vqb">${rw('lsparts', 'layers', 'Kelime parçaları', `Bilmediğin kelimeyi parçalarından çöz · ${knownOf('parts').join(' / ')} ders`)}${rw('vq', 'sheet', 'Sınav gibi 6 soru', 'Çalıştığın kelimeler, cümle içinde')}</div>
+${halfHTML(k => k === 'knk' || k.startsWith('w:') || k.startsWith('t:') || k.startsWith('d:') || k.startsWith('h:'))}<div class="tiles two"><button class="pri" data-a="wrev|due" ${s.due ? '' : 'disabled'}><em>${wd.rev || Math.min(10, s.due)}</em><b>Tekrar et</b><span>${!wd.rev && s.due ? 'bugünkü tamam, fazladan' : s.due > wd.rev ? 'başladıkların önce' : s.due ? 'bugün sırası gelenler' : 'bugün tekrar yok'}</span></button><button data-a="wrev|new"><em>${wd.fresh || Math.min(5, N.newPerDay)}</em><b>Yeni kelime</b><span>en sık çıkanlardan</span></button></div>${paceHTML(wd)}${storyCard()}
+<div class="box vqb">${stubborn().length ? rw('knk', 'aim', 'Kelime kliniği', `${stubborn().length} inatçı kelime · 5’ini 5 dakikada oturt`) : ''}${rw('lsparts', 'layers', 'Kelime parçaları', `Bilmediğin kelimeyi parçalarından çöz · ${knownOf('parts').join(' / ')} ders`)}${rw('vq', 'sheet', 'Sınav gibi 6 soru', 'Çalıştığın kelimeler, cümle içinde')}</div>
 ${pileCard(bl, wd)}
 <div class="games"><button class="gbz" data-a="ice">${iceThumb}<span><b>Buz tırmanışı</b><small>${iceRecord() ? `Rekorun ${iceRecord()} m` : 'Anlamı seç, tırman'}</small></span></button><button class="gm" data-a="game"><span class="gi" aria-hidden="true"><i></i><i class="f"></i><i class="f"></i><i></i><i></i><i></i></span><span><b>Eşleştirme</b><small>${recText()}</small></span></button></div>
 <details class="own"><summary><span class="ti">${ic('tune')}</span><span><b>Kendi turunu kur</b><small>Kaç kelime ve hangi zorluk, sen seç</small></span>${ic('next')}</summary><section class="set">${sel('cnt', 'Kaç kelime', nums([5, 10, 15, 20, 30]), CNT)}${sel('lvl', 'Zorluk', LV, LVL)}<div class="row"><button class="b1" data-a="wpk">Başla</button></div></section></details><h2>Kısa kart turları <small>10 kart, 3 dakika</small></h2>${shelfOf(['tw', 'phr', 'syn', 'kol', 'edat', 'anl'])}

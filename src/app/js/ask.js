@@ -1,5 +1,5 @@
 // Claude explanations and the tap-a-word dictionary.
-import { partsHTML } from './parca.js';
+import { partsHTML, mineHTML } from './parca.js';
 import { N, save, aiGet, aiPut, dayNo } from './store.js';
 import { lookup, stems, grade, S } from './data.js';
 import { esc, sheet, act, toast, ic, $, SITE, buzz } from './ui.js';
@@ -38,6 +38,6 @@ export async function openWord(w, ctx = '') {
 }
 function draw() {
   const c = cur, on = c.x ? N.box[c.x.id] != null || N.star[c.x.id] : N.own[c.w];
-  sheet(`<div class="wd"><div><h2 lang="en">${esc(c.w)}</h2><p class="m">${c.m ? esc(c.m) : c.m === '' ? 'Sözlükte bulunamadı.' : '<span class="dim">Bakılıyor…</span>'}</p>${partsHTML(c.w)}${SITE && c.m === '' ? `<p><a class="lnk" target="_blank" rel="noopener" href="https://tureng.com/tr/turkce-ingilizce/${encodeURIComponent(c.w)}">Tureng’de bak</a></p>` : ''}${c.x && c.x.p ? `<p class="dim">19 YDS sınavının ${c.x.p} tanesinde geçti.</p>` : ''}</div><button class="rb" data-a="say|${esc(c.w)}" aria-label="Dinle">${ic('sound')}</button></div><div class="row"><button class="b1" data-a="wadd" ${!c.m || on ? 'disabled' : ''}>${on ? 'Listende' : 'Kelimelerime ekle'}</button><button class="b2" data-a="close">Kapat</button></div>`, 'low');
+  sheet(`<div class="wd"><div><h2 lang="en">${esc(c.w)}</h2><p class="m">${c.m ? esc(c.m) : c.m === '' ? 'Sözlükte bulunamadı.' : '<span class="dim">Bakılıyor…</span>'}</p>${c.x ? mineHTML(c.x.id) : ''}${partsHTML(c.w)}${SITE && c.m === '' ? `<p><a class="lnk" target="_blank" rel="noopener" href="https://tureng.com/tr/turkce-ingilizce/${encodeURIComponent(c.w)}">Tureng’de bak</a></p>` : ''}${c.x && c.x.p ? `<p class="dim">19 YDS sınavının ${c.x.p} tanesinde geçti.</p>` : ''}</div><button class="rb" data-a="say|${esc(c.w)}" aria-label="Dinle">${ic('sound')}</button></div><div class="row"><button class="b1" data-a="wadd" ${!c.m || on ? 'disabled' : ''}>${on ? 'Listende' : 'Kelimelerime ekle'}</button><button class="b2" data-a="close">Kapat</button></div>`, 'low');
 }
 act.wadd = () => { const c = cur; if (c.x) { N.star[c.x.id] = 1; delete N.kn[c.x.id]; N.box[c.x.id] = 0; N.due[c.x.id] = dayNo(); } else N.own[c.w] = { m: c.m, box: 0, due: dayNo(), at: Date.now() }; save(); buzz(); toast('Bugünkü tekrarına eklendi'); document.dispatchEvent(new Event('word')); act.close(); };

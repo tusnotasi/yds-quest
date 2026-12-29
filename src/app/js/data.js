@@ -269,6 +269,7 @@ export function lookup(w) { for (const s of stems(w)) { const x = WBY.get(s); if
 export const STEP = [1, 2, 4, 9, 21, 45, 90];
 export function grade(id, g) { // 0 again, 1 hard, 2 good
   const t = dayNo(), own = id.startsWith('own:') ? N.own[id.slice(4)] : null; let b = own ? own.box : N.box[id] || 0; const was = b;
+  if (g === 0 && was >= 1 && !own) N.lp[id] = (N.lp[id] || 0) + 1; // a slip: it had moved up and fell back
   b = g === 0 ? 0 : g === 1 ? Math.max(1, b) : Math.min(6, b + 1); const due = t + (g === 0 ? 1 : g === 1 ? Math.max(1, Math.round(STEP[b] / 2)) : STEP[b]);
   if (was < 4 && b >= 4) { N.lrn[id] = t; for (const k in N.lrn) if (N.lrn[k] < t - 60) delete N.lrn[k]; } // the day it was learnt, for the look back at the week
   if (own) { own.box = b; own.due = due; own.at = Date.now(); } else { N.box[id] = b; N.due[id] = due; }

@@ -102,6 +102,7 @@ Testler `site/` çıktısını dener: **önce derle.** Tek test 58 saniyede bite
 | `vmap.js` | kelime haritası: sık kelimelerin nokta haritası (Kelime sayfası, tarama ve ayıklama sonu) |
 | `climb.js` | bugünün planı dağa tırmanış olarak (Bugün sayfası ve tur sonu) |
 | `ders.js` | kısa dersler, sırayla üç tür: gramer (tahmin, kural, cümle kurma), paragraf bağları (neyi gösteriyor, hangisi devam eder, sıralama) ve kelime parçaları; aralıklı tekrar (`dr`, `drh`; içerik `tools/dersler.json`, `tools/akis.json`, `tools/parcalar.json`) |
+| `sinavlar.js` / `takvim.js` | sınav ve başvuru tarihleri (tek yer; derleme `yds-takvimi.ics` yazar) / Bugün uyarısı ve takvim sayfası (`bv`). Tarih uydurma: kaynağı ve bakıldığı günü yaz |
 | `hikaye.js` | bölüm bölüm hikâye: işaretli kelimeler, paragraf Türkçesi, sesli okuma, bölüm sonu yoklaması (`hk`; içerik `tools/hikaye.txt`) |
 | `half.js` | yarım kalan turlar (`yds2:half`): her tür için bir kayıt; “Yarım kalanlar” kutusu buradan okur |
 | `parca.js` | kelimeyi ön ek, kök, son ek olarak gösteren bloklar (ders, kelime kartı, sözlük penceresi) |

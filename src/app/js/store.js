@@ -22,7 +22,7 @@ const blank = () => ({
   look: '',      // colour and pattern
   rs: [],        // reading speed: [time, words a minute, words]
   lrn: {},       // word id -> the day it was learnt, for sixty days
-  plan: null, prior: {}, lx: {}, ai0: {}, old: null, tdy: null, dr: {}, drh: null, hk: {}
+  plan: null, prior: {}, lx: {}, ai0: {}, old: null, tdy: null, dr: {}, drh: null, hk: {}, bv: {}
 });
 
 export let N = blank();
@@ -86,6 +86,7 @@ export function merge(a, b) {
   o.notes = Object.values(nb).sort((x, y) => y.d - x.d);
   // what was done today of the day's words (r reviews, f new) and cards (p): a round left half way counts
   // lessons: the later run of each stands; of one left half way, that of the newer record
+  o.bv = { ...old.bv }; for (const k in neu.bv || {}) if (!o.bv[k] || o.bv[k][1] <= neu.bv[k][1]) o.bv[k] = neu.bv[k];
   o.hk = { ...old.hk }; for (const k in neu.hk || {}) if (!o.hk[k] || o.hk[k][0] <= neu.hk[k][0]) o.hk[k] = neu.hk[k];
   o.dr = { ...old.dr }; for (const k in neu.dr || {}) if (!o.dr[k] || o.dr[k][0] <= neu.dr[k][0]) o.dr[k] = neu.dr[k]; o.drh = neu.drh || null;
   { const a = old.tdy, b = neu.tdy; o.tdy = !a ? b || null : !b ? a : a.d === b.d ? { d: a.d, r: Math.max(a.r, b.r), f: Math.max(a.f, b.f), p: Math.max(a.p, b.p) } : a.d > b.d ? a : b; }

@@ -43,6 +43,8 @@ ${splash}
 fs.writeFileSync(out+'/index.html',html);
 fs.writeFileSync(out+'/manifest.webmanifest',JSON.stringify({name:'YDS Quest',short_name:'YDS Quest',lang:'tr',id:'./',start_url:'./',scope:'./',display:'standalone',orientation:'portrait',background_color:'#a81e53',theme_color:'#a81e53',icons:[{src:'i/zirve-192.png',sizes:'192x192',type:'image/png'},{src:'i/zirve-512.png',sizes:'512x512',type:'image/png'},{src:'i/zirve-512.png',sizes:'512x512',type:'image/png',purpose:'maskable'}]}));
 fs.writeFileSync(out+'/.nojekyll','');
+// the exam dates as a calendar one can subscribe to: the same list the app shows
+{const m={};new Function('module','exports',es.buildSync({entryPoints:[root+'/app/js/sinavlar.js'],bundle:true,format:'cjs',write:false}).outputFiles[0].text)(m,m.exports={});fs.writeFileSync(out+'/yds-takvimi.ics',m.exports.ics())}
 const list=walk(out).map(f=>path.relative(out,f)).filter(f=>!/^(index\.html|sw\.js|\.nojekyll|i\/s-|i\/(logo|icon)-|apple-touch-icon)/.test(f));const h=crypto.createHash('sha256');for(const f of ['index.html',...list])h.update(fs.readFileSync(out+'/'+f));
 fs.writeFileSync(out+'/sw.js',fs.readFileSync(root+'/site-src/sw.js','utf8').replace('%V%','yds-'+h.digest('hex').slice(0,10)).replace('%FILES%',JSON.stringify(['./',...list].map(f=>[f,crypto.createHash('sha256').update(fs.readFileSync(out+'/'+(f==='./'?'index.html':f))).digest('hex').slice(0,16)]))));
 const kb=f=>Math.round(fs.statSync(f).size/1024);console.log('left out',cut,'items; index',kb(out+'/index.html'),'KB, js',Math.round(js.length/1024),'KB, content',Math.round(walk(out+'/c').reduce((a,f)=>a+fs.statSync(f).size,0)/1024),'KB, fonts',walk(out+'/f').map(kb).join('+'),'KB');

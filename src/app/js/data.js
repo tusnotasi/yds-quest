@@ -68,7 +68,7 @@ export const examQ = (e, n) => {
 const shuffle = (a, r = Math.random) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = r() * (i + 1) | 0;[a[i], a[j]] = [a[j], a[i]]; } return a; };
 export const bankQ = (b, set) => {
   const fixed = b.o.every(x => /^\(?[\dIV]+\)?$/.test(x)), ix = b.o.map((_, i) => i), ord = fixed ? ix.sort((x, y) => b.o[x].localeCompare(b.o[y])) : Array.isArray(set) ? set : shuffle(ix); // set: a fixed order, for papers; map() passes a number here
-  return { id: b.id, sec: b.c, s: b.s, o: ord.map(i => b.o[i]), a: ord.indexOf(0), passage: b.p != null ? BANK.passages[b.p] : '', pk: b.p != null ? 'B' + b.p : '', tr: b.tr != null ? BANK.tr[b.tr] : '', n: b.no, lv: b.lv || 1, why: b.y || '', whyNot: b.n ? ord.map(i => i ? b.n[i - 1] : '') : null, src: b.d ? LEVEL[b.d] : 'Alıştırma', d: b.d, g: b.g, trap: b.z ? ord.map(i => i ? b.z[i - 1] : '-').join('') : '' };
+  return { id: b.id, sec: b.c, s: b.s, o: ord.map(i => b.o[i]), a: ord.indexOf(0), passage: b.p != null ? BANK.passages[b.p] : '', pk: b.p != null ? 'B' + b.p : '', tr: b.tr != null ? BANK.tr[b.tr] : '', n: b.no, lv: b.lv || 1, why: b.y || '', plain: b.h || '', whyNot: b.n ? ord.map(i => i ? b.n[i - 1] : '') : null, src: b.d ? LEVEL[b.d] : 'Alıştırma', d: b.d, g: b.g, trap: b.z ? ord.map(i => i ? b.z[i - 1] : '-').join('') : '' };
 };
 // ---- papers made from the bank. Their questions wait for the paper (b.m): practice leaves them alone until it is done.
 const unit = b => b.p != null ? 'p' + b.p : b.id; // a text is met as a whole

@@ -47,7 +47,7 @@ function tenseHTML(q, i) {
   const others = q.o.map((o, j) => [o, j, why(o, q.o[q.a], s)]).filter(([, j, w]) => j !== q.a && j !== i && w.length);
   return `<div class="frk sdg"><p class="frk-h">Zaman çizgisinde fark</p>${c ? `<p class="sdg-c">Cümledeki ipucu: <b lang="en">${esc(c.word)}</b> → ${WHEN[c.t]}.</p>` : ''}
 <div class="sdg-line" role="img" aria-label="Seçtiğin: ${WHEN[a.t]}. Doğrusu: ${WHEN[b.t]}."><div>${line('no', a)}</div><div>${line('ok', b)}</div><p><span>önce</span><span>geçmiş</span><span>şimdi</span><span>gelecek</span></p></div>
-${row('no', 'Seçtiğin', q.o[i], a)}${row('ok', 'Doğrusu', q.o[q.a], b)}${others.length ? `<details class="sdg-all"><summary>Öteki şıklar neden olmaz?</summary>${others.map(([o, , w]) => `<p><b lang="en">${esc(o)}</b> ${w.map(x => x.k.toLocaleLowerCase('tr')).join(' ve ')}: ${w.map(x => x.t).join(' ')}</p>`).join('')}</details>` : ''}</div>`;
+${row('no', 'Seçtiğin', q.o[i], a)}${row('ok', 'Doğrusu', q.o[q.a], b)}${others.length && !q.plain /* each has its own written reason */ ? `<details class="sdg-all"><summary>Öteki şıklar neden olmaz?</summary>${others.map(([o, , w]) => `<p><b lang="en">${esc(o)}</b> ${w.map(x => x.k.toLocaleLowerCase('tr')).join(' ve ')}: ${w.map(x => x.t).join(' ')}</p>`).join('')}</details>` : ''}</div>`;
 }
 // one line that goes right under the explanation; the whole comparison stands further down
 export function gistHTML(q, i) {

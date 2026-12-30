@@ -15,7 +15,7 @@ Sınavda en az 72 doğru. Her iş şu soruyla tartılır: **bu, kaç doğru kaza
 | Kelime / kart | 3.485 kelime; 7 türde 605 kart |
 | Okuma metni | 60 uzun metin |
 | Açılış | 0,56 sn (işlemci 4 kat yavaşlatılmış bilgisayarda), cevap 25-50 ms |
-| Test | 129 otomatik koşu, hepsi geçiyor |
+| Test | 135 otomatik koşu, hepsi geçiyor |
 | Kod | 18 modül, 280 KB; en büyüğü `main.js` 86 KB |
 
 **Güçlü yanlar:** içerik geniş ve açıklamalı, günlük plan kendini kuruyor, internetsiz çalışıyor, hızlı, görünüm tutarlı.
@@ -69,6 +69,7 @@ Neye soru yazılacağını sınavdaki ağırlık belirler (`node tools/units.mjs
 
 ## Yapıldı (özet; ayrıntı commit geçmişinde)
 
+- **Her yanlışın nedeni, zor dilbilgisi (30.12):** 249 zor dilbilgisi sorusunun 996 yanlış şıkkından 948’inde “bu neden olmaz” yoktu; kullanıcının “neden o değil de bu” şikâyetinin karşılığı buydu. Hepsine yazıldı (`tools/neden/`), ayrıca doğrunun günlük sözle gerekçesi; eski terimli açıklama altında küçük yazıyla. Yanlışta seçilenin nedeni şıkkın altında, ötekiler “Öteki şıklar neden olmaz?” ile. Bir çift savunulabilir şık düzeltildi (`g164`). Ayrıca: günü gelmemiş orta kelime doğru bilinince 3 hafta uzağa atlıyordu, düzeltildi. **Açık iş:** notları yazan ve denetleyen aynı, bağımsız denetimden geçmedi; etkisi ölçülmedi. **Sıradaki aynı tür:** zor cloze (205 soruda 771 yanlış) ve zor cümle tamamlama (155 soruda 578).
 - **Temel:** ayrı dosyalara bölünmüş yeni uygulama, şifreli ve internetsiz telefon sürümü, aktarım kodu, yedek, iki cihazı birleştirme.
 - **İçerik:** 10 tam deneme, 60 uzun metin, on bölümde sınav uzunluğunda sorular, zor sorular, 41 bağlaçlı cümle tamamlama, 34 zor akışı bozan, diyalog ve paragraf tamamlama, az sorulu gramer konuları, sözlük boşlukları.
 - **Zayıflık haritası (27.12):** sınav 42 noktaya bölündü, her noktanın ağırlığı gerçek sınavlardan ölçüldü. Kutulu harita, dört ana beceri, nokta ayrıntısı, “Tam bana göre 10 soru”, tur sonunda önce/sonra, günlük plana bağlantı. Zayıf yeri önceden bilinen yapay öğrencide 30 gün, 24 ayrı şansla benzetildi: üç ölçütün her biri yalnız bir kez saptı; hiçbir bölüm unutulmadı.

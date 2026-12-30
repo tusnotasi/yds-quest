@@ -7,7 +7,8 @@ import { BANK, CEV, TRAP, bankQ, held, firsts, qType, loadBank, loadCev } from '
 import { split, textOf, openText } from './cumle.js';
 import { under, markTrap } from './quiz.js';
 import { getHalf, saveHalf, dropHalf } from './half.js';
-import { $, esc, md, ic, act, paint, bar, barMark, buzz, combo, ring, burst, awake, fin, toast } from './ui.js';
+import { $, esc, md, ic, act, paint, bar, barMark, buzz, combo, ring, burst, awake, fin, toast, SITE } from './ui.js';
+import { chatHref } from './ask.js';
 
 // the five traps in everyday words
 const PLAIN = {
@@ -56,7 +57,7 @@ export const yolCount = () => Object.keys(N.yl).length;
 
 let A = null, over = () => {};
 const cur = () => A.qs[A.i];
-const fresh = () => Object.assign(A, { phase: 'find', miss: 0, cuts: 0, bad: [], struck: [], clean: true, note: '', tr: false });
+const fresh = () => Object.assign(A, { phase: 'find', miss: 0, cuts: 0, bad: [], struck: [], clean: true, note: '', tr: false, mine: undefined });
 const orderOf = c => c.q.o.map(o => c.b.o.indexOf(o));
 function keep(at = A.i, state = A) {
   saveHalf('yl', 'Paragraf adım adım', at, A.qs.length, { p: A.p, ids: A.qs.map(c => c.b.id), ord: orderOf(A.qs[at]), res: A.res, traps: A.traps, key: A.key || null, phase: state.phase || 'find', miss: state.miss || 0, cuts: state.cuts || 0, bad: state.bad || [], struck: state.struck || [], clean: state.clean !== false });
@@ -90,7 +91,7 @@ function step(first) {
     const extra = String(q.why || '').replace(/"[^"]*"/g, '').replace(/[\s.…:;,-]+/g, ' ').trim().length > 12; // words of its own beside the quotation
     const card = `<div class="yol-c">${A.tr || done ? `<p class="yol-t"><b>Cevap cümlesi:</b> ${c.proof.map(k => esc(CEV[A.p][k])).join(' … ')}</p>` : '<button class="lnk" data-a="yltr">İşaretli cümlenin Türkçesi</button>'}</div>`;
     box.innerHTML = `${done ? `<h3 class="yol-v ${A.res[A.i] ? 'ok' : 'no'}">${ic('check')}${A.res[A.i] ? 'İlk denemede' : 'Doğrusu bu'}</h3>${card}` : `${card}<p class="yol-n"><i>${A.phase === 'cut' ? '2 / 3' : '3 / 3'}</i>${A.phase === 'cut' ? `Yanlış olduğundan emin olduğun bir şıkka dokun (${A.cuts + 1} / 2).` : 'Şimdi kalan üçten doğruyu seç.'}</p>`}${note}${optsHTML(q, done)}
-${done ? `${extra ? `<p class="kwhy">${md(q.why)}</p>` : ''}<button class="b1 go" data-a="ylnext"><span>${A.i + 1 < A.qs.length ? 'Sonraki soru' : 'Sonuç'}</span></button>` : ''}`;
+${done ? `${extra ? `<p class="kwhy">${md(q.why)}</p>` : ''}${SITE ? `<a class="lnk csor" target="_blank" rel="noopener" href="${chatHref(q, A.mine)}">Hâlâ anlamadım: Claude’a sor</a>` : ''}<button class="b1 go" data-a="ylnext"><span>${A.i + 1 < A.qs.length ? 'Sonraki soru' : 'Sonuç'}</span></button>` : ''}`;
   }
   // the sentence in question is brought into view inside the text's own window
   const at = !finding ? sp[c.proof[0]] : A.miss > 1 ? sp[c.proof[0]] : null;
@@ -114,7 +115,7 @@ act.ylx = j => {
   if (A.phase === 'cut') {
     if (j === q.a) { A.clean = false; A.note = 'Bunu eleme: işaretli cümleyle bir daha karşılaştır.'; buzz(2); }
     else { A.struck.push(j); A.cuts++; A.note = ''; buzz(1); if (A.cuts >= 2) A.phase = 'pick'; }
-  } else if (j !== q.a) { A.struck.push(j); A.clean = false; markTrap(q, j); if (q.trap && TRAP[q.trap[j]]) A.traps.push(q.trap[j]); A.note = 'Bu değil. Nedeni şıkkın altında.'; buzz(2); }
+  } else if (j !== q.a) { if (A.mine == null) A.mine = j; A.struck.push(j); A.clean = false; markTrap(q, j); if (q.trap && TRAP[q.trap[j]]) A.traps.push(q.trap[j]); A.note = 'Bu değil. Nedeni şıkkın altında.'; buzz(2); }
   else return solved();
   keep(); step();
 };

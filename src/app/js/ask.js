@@ -7,14 +7,21 @@ import { esc, sheet, act, toast, ic, $, SITE, buzz } from './ui.js';
 const why = e => e && e.code === 'not_granted' ? 'Claude izni verilmediği için açıklama hazırlanamadı.' : e && e.code === 'rate_limited' ? 'Şu an çok istek var, birkaç dakika sonra yeniden dene.' : 'Açıklama hazırlanamadı. Yeniden dene.';
 let cache; const sampler = async () => { try { return window.claude && claude.use ? await claude.use('sample') : null; } catch (e) { return null; } };
 
-const promptOf = q => `Sen YDS'ye hazırlanan, 80 puandan 90 puana çıkmak isteyen Türk bir adaya ders veren uzman bir İngilizce öğretmenisin. Aşağıdaki ${S[q.sec].n} sorusunu Türkçe açıkla.\n\nBiçim: düz metin, markdown yok, kısa paragraflar, en fazla 200 kelime.\n1) Sorunun kilidi: cümledeki ya da metindeki hangi ipucu cevabı veriyor (İngilizce alıntıla).\n2) Doğru şık neden doğru.\n3) Diğer şıkların her biri neden yanlış, birer kısa cümle.\n4) Aynı tür soruda işe yarayacak tek cümlelik kural.\n\n${q.official === false ? 'Not: verilen anahtar resmî değil. Sen farklı bir cevabın doğru olduğunu düşünüyorsan ilk satırda bunu açıkça söyle.\n\n' : ''}${q.passage ? 'METİN:\n' + q.passage + '\n\n' : ''}SORU:\n${q.s}\n\nŞIKLAR:\n${q.o.map((o, i) => 'ABCDE'[i] + ') ' + o).join('\n')}\n\nANAHTAR: ${'ABCDE'[q.a]}`;
-export const aiBtn = (q, a) => SITE && !N.ai0[q.id] ? `<a class="b2" target="_blank" rel="noopener" href="https://claude.ai/new?q=${encodeURIComponent(promptOf(q))}">Claude’a sor</a>` : `<button class="b2" data-a="${a}">Claude açıklasın</button>`;
+// What is sent when the person asks Claude: what they chose, that grammar terms lose them, and a small question to
+// answer at the end. No score, name or anything else about the person goes into it.
+const promptOf = (q, picked, chat) => {
+  const wrong = picked >= 0 && picked !== q.a, mine = picked == null ? '' : picked < 0 ? ' Bu soruyu boş bıraktım.' : wrong ? ` Ben “${q.o[picked]}” şıkkını seçtim; doğrusu “${q.o[q.a]}” imiş.` : ` Doğru şıkkı işaretledim ama nedeninden emin değilim.`;
+  return `YDS'ye hazırlanıyorum. İngilizce gramerim zayıf; açıklamada terim geçince anlamakta zorlanıyorum. Aşağıdaki ${S[q.sec].n} sorusunu bana Türkçe anlat.${mine}\n\nKısa paragraflarla, düz metin (markdown yok), günlük sözlerle anlat. Terim kullanman gerekirse hemen yanında ne demek olduğunu söyle. En fazla 220 kelime.\n1) Bu soruda neyi fark etmem gerekiyordu? Cevabı veren sözü İngilizce alıntıla.\n2) ${wrong ? 'Benim seçtiğim neden olmaz? Onu koysaydık cümle Türkçede ne demek olurdu?' : 'Öteki şıklar neden olmaz? Her biri birer cümle.'}\n3) Doğrusu neden olur?\n4) Aynı mantıkla çok basit bir örnek cümle ver.\n5) ${chat ? 'Sonra bana benzer küçük bir soru sor ve cevabımı bekle; cevabıma göre devam et.' : 'Sonunda kendimi deneyebileceğim küçük bir soru yaz; cevabını en alta ayrıca yaz.'}\n\n${q.official === false ? 'Not: verilen anahtar resmî değil. Sen farklı bir cevabın doğru olduğunu düşünüyorsan ilk satırda bunu açıkça söyle.\n\n' : ''}${q.passage ? 'METİN:\n' + q.passage + '\n\n' : ''}SORU:\n${q.s}\n\nŞIKLAR:\n${q.o.map((o, i) => 'ABCDE'[i] + ') ' + o).join('\n')}\n\nANAHTAR: ${'ABCDE'[q.a]}`;
+};
+// the phone app opens a chat with Claude, where the little question at the end can be answered
+export const chatHref = (q, picked) => `https://claude.ai/new?q=${encodeURIComponent(promptOf(q, picked, true))}`;
+export const aiBtn = (q, a, picked) => SITE && !N.ai0[q.id] ? `<a class="b2" target="_blank" rel="noopener" href="${chatHref(q, picked)}">${picked >= 0 && picked !== q.a ? 'Anlamadım: Claude’a sor' : 'Claude’a sor'}</a>` : `<button class="b2" data-a="${a}">Claude açıklasın</button>`;
 
-export async function explain(q, box, force) {
+export async function explain(q, box, force, picked) {
   box.hidden = false; box.innerHTML = '<p class="dim">Açıklama hazırlanıyor…</p>';
   const old = !force && await aiGet(q.id); if (old) { box.textContent = ''; const p = document.createElement('div'); p.className = 'ai'; p.textContent = old; box.append(p); return; }
   const smp = await sampler(); if (!smp) { box.innerHTML = '<p class="dim">Bu özellik, sayfa Claude hesabınla açıkken çalışır.</p>'; return; }
-  const prompt = promptOf(q);
+  const prompt = promptOf(q, picked);
   const p = document.createElement('div'); p.className = 'ai';
   try { const r = await smp(prompt, { onText: ({ text }) => { if (!p.isConnected) { box.textContent = ''; box.append(p); } p.textContent = text; } }); const t = (r.text || '').trim(); if (!t) throw 0; box.textContent = ''; p.textContent = t; box.append(p); aiPut(q.id, t); }
   catch (e) { box.innerHTML = `<p class="dim">${esc(why(e))}</p>`; }

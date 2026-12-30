@@ -80,6 +80,7 @@ node tools/build-bank.js                 # tools/ içindeki metinlerden app/data
 node tools/build-site.js                 # app + app/data -> site/ (şifreli içerik, çevrimdışı)
 tools/test.sh 1 ; tools/test.sh 2 ; tools/test.sh 3   # üç parça, yan yana çalıştırılabilir
 tools/test.sh ad p46,p53                 # yalnız adı verilenler
+node tools/gez.js <tohum> [light|dark] [new|later]   # rastgele gezinti: hata, takılan ekran, taşma; büyük eklemelerden sonra birkaç tohumla
 node tools/scan.js | head -1             # yayındaki bütün metinlerin taraması
 tools/deploy.sh "What changed"           # derle, gizlilik denetimi, yayınla, bittiğini bekle
 tools/sakla.sh                           # özel depoya gönder (deploy.sh sonunda kendisi çağırır)
@@ -143,6 +144,7 @@ Düğmeler `data-a="ad|değer"` ile çalışır, karşılığı `act.ad`. Bölü
 - `tools/hikaye.txt`: her satır `İngilizce cümle|Türkçesi`; öğretilecek kelime `{metindeki biçim:kelime}` (kelime `words.json` içinde olmalı, derleme denetler). Metin özgündür; her bölümde en az 10 kelime, sorular metinden cevaplanır. Yeni kelime sözlükte yoksa `dict-extra.txt`.
 - `tools/parcalar.json`: `[kelime, parçalar, harfi harfine anlam]`; parçalar birleşince kelimeyi aynen vermeli (test denetler), kelime `words.json` içinde olmalı. Kök bilgisi gerçek olmalı: emin değilsen kelimeyi koyma. Aynı yazılıp farklı anlama gelen parça `~` ile ayrılır (`in~` değil, `in` içine).
 - `tools/karisan.txt` (benzer kelimeler): yanlış seçenek cümleye dil bilgisiyle ya da anlamca açıkça uymamalı; iki kullanımı örtüşen çiftleri (historic/historical gibi) koyma.
+- Claude’a giden hazır mesaj (`ask.js`) kişi hakkında puan, ad, hedef taşımaz; yalnız öğrenme biçimini (terimsiz anlat) ve seçtiği şıkkı söyler.
 - Açıklamada “ikinci şık, son şık” yazma: şıklar karışır. Şıkkı sözüyle an (`build-bank.js` durdurur).
 - Zorluk sınırları `tools/cuts.json` içinde sabittir; yeni soru eskilerin düzeyini kaydırmaz.
 

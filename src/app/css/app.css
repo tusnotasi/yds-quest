@@ -567,3 +567,4 @@ mark.lk{background:color-mix(in srgb,#e8a33d 30%,transparent);color:inherit;bord
 .lnk.kwl{display:block;width:100%;min-height:36px;margin:0 0 -8px;text-align:center}
 /* said above a twin question */
 .kr{display:flex;gap:9px;align-items:flex-start;margin:0 0 10px;padding:9px 13px;border-radius:14px;background:var(--pale);font-size:.9rem;line-height:1.4}.kr .ic{flex:none;color:var(--rose);margin-top:1px}
+.lnk.csor{display:flex;justify-content:center;align-items:center;min-height:40px;font-weight:650;margin-top:6px}

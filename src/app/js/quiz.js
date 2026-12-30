@@ -9,7 +9,7 @@ import { N, save, logAnswer, settleTwin, dayKey, dayNo } from './store.js';
 import { S, getQ, isExamId, TRAP, BANK, GUIDE, PLAN, mixOf, loadCev } from './data.js';
 import { art } from './books.js';
 import { secArt } from './art.js';
-import { $, esc, md, ic, act, paint, sheet, closeSheet, mmss, pct, toast, buzz, swipe, awake, ring, burst, combo, fin, planDone, paceText, pref, applyPrefs, calm } from './ui.js';
+import { $, esc, md, ic, act, paint, sheet, closeSheet, mmss, pct, toast, buzz, swipe, awake, ring, burst, combo, fin, planDone, paceText, pref, applyPrefs, calm, glide } from './ui.js';
 import { explain, aiBtn } from './ask.js';
 import { byWord } from './baglac.js';
 import { fromText, brief, ofQuestion, missed } from './words.js';
@@ -153,7 +153,7 @@ function hintView({ q, i }) {
   const what = chosenHTML(q, i);
   const n = q.sec === 'tra' || q.sec === 'rea' || q.sec === 'dia' ? 0 : markLinks([$('#app .quiz .stem')], q.sec === 'par' || q.sec === 'irr' ? LINKS : CLUES);
   $('#fb').innerHTML = `<div class="fb try" role="status"><h3>${ic('again')}Bu değil. Bir şansın daha var</h3>${what}<p>${(q.sec === 'gra' || q.sec === 'clo') && q.o.filter(o => feats(o)).length > 2 && !shaky(around(q), q.o[q.a]) ? 'İki soru sor. Bir: ne zaman? İki: işi özne mi yapıyor, özneye mi yapılıyor?' : TIP[q.sec] || ''}${n ? ' İşaretlediğim sözler yol gösterebilir.' : ''}</p></div><button class="b2 shw" data-a="qshow">Cevabı göster</button>`;
-  $('#fb').scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' });
+  glide(); $('#fb').scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' });
 }
 // the second touch, or giving up on it
 function reveal(j) {
@@ -188,7 +188,7 @@ function show({ q, i, ok, secs, back, les, later }, j) {
 function settle() {
   const go = $('.go'), fx = $('#fix'), last = fx && !fx.hidden ? fx : $('.why') || $('.fb p') || $('.fb'), first = $('#opts .opt.ok, #opts .opt.no'), bar = $('.bar').getBoundingClientRect().bottom; if (!last || !first) return;
   const h = document.documentElement.clientHeight - go.offsetHeight - 26 - (parseFloat(getComputedStyle(go).bottom) || 10), need = last.getBoundingClientRect().bottom - h, most = first.getBoundingClientRect().top - bar - 10, d = Math.min(Math.max(0, need), Math.max(0, most));
-  if (d > 4) scrollBy({ top: d, behavior: calm() ? 'auto' : 'smooth' });
+  if (d > 4) { glide(); scrollBy({ top: d, behavior: calm() ? 'auto' : 'smooth' }); }
 }
 act.opall = () => { $('#opts').classList.remove('fold'); const b = $('.opm'); if (b) b.remove(); };
 act.pick = i => R && R.timed ? pickTimed(+i) : (window.__exPick && document.body.classList.contains('exam')) ? window.__exPick(+i) : answer(+i);

@@ -15,7 +15,7 @@ Sınavda en az 72 doğru. Her iş şu soruyla tartılır: **bu, kaç doğru kaza
 | Kelime / kart | 3.485 kelime; 7 türde 605 kart |
 | Okuma metni | 60 uzun metin |
 | Açılış | 0,56 sn (işlemci 4 kat yavaşlatılmış bilgisayarda), cevap 25-50 ms |
-| Test | 135 otomatik koşu, hepsi geçiyor |
+| Test | 137 otomatik koşu |
 | Kod | 18 modül, 280 KB; en büyüğü `main.js` 86 KB |
 
 **Güçlü yanlar:** içerik geniş ve açıklamalı, günlük plan kendini kuruyor, internetsiz çalışıyor, hızlı, görünüm tutarlı.
@@ -69,7 +69,8 @@ Neye soru yazılacağını sınavdaki ağırlık belirler (`node tools/units.mjs
 
 ## Yapıldı (özet; ayrıntı commit geçmişinde)
 
-- **Açıklamaların denetimi (30.12):** 454 sorunun her biri telefonda yanlış cevaplanıp ölçüldü (`tools/sigar.js`, ikinci şans açık ve kapalı): nedenler her durumda ekranda. Bulunanlar: 26 yeni not ve 16 eski not doğru şıkkı ağzından kaçırıyordu (ikinci şansı boşa çıkarıyordu); yeniler yeniden yazıldı, böyle bir not artık cevap açılmadan gösterilmiyor. “Cevabı göster” düğmesi alt çizginin altında kalabiliyordu, yukarı alındı. **Açık:** `p64` yoğun makinede arada bir takılıyor (tur sonu sayfası 43 piksel aşağıdan açılıyor); tek başına 5/5 geçiyor.
+- **Yanlışlarının kuralları (30.12):** kaçırılan sorular konu konu, en çok açığı olan üstte; önce aklından cevapla, dokun, nedeni oku. “Eski yanlışların” yalnız günü geleni puanla soruyor; bu ise istendiğinde bütün kuralları gözden geçirmek için (son günler). Yeni kayıt alanı yok, plana satır eklenmedi. “İkisi arasında” turu da artık yazılı nedenleri gösteriyor. **Açık iş:** kullanılıyor mu ve işe yarıyor mu bilinmiyor; geri bildirim beklenecek. Paragraf soruları metin istediği için girmedi.
+- **Açıklamaların denetimi (30.12):** 454 sorunun her biri telefonda yanlış cevaplanıp ölçüldü (`tools/sigar.js`, ikinci şans açık ve kapalı): nedenler her durumda ekranda. Bulunanlar: 26 yeni not ve 16 eski not doğru şıkkı ağzından kaçırıyordu (ikinci şansı boşa çıkarıyordu); yeniler yeniden yazıldı, böyle bir not artık cevap açılmadan gösterilmiyor. “Cevabı göster” düğmesi alt çizginin altında kalabiliyordu, yukarı alındı. `p64`’ün arada bir takılmasının sebebi bulundu ve düzeltildi: süren yumuşak kaydırma, sonraki sayfayı da kaydırıyordu (`ui.js` `glide`).
 - **Her yanlışın nedeni, zor cloze (30.12):** 205 zor boşluğun tamamına doğrunun sade gerekçesi ve dört yanlışın nedeni (kelime boşluklarında kelimenin anlamıyla). Yazarken ikinci şıkkın da savunulabildiği dört boşluk düzeltildi; denemeye ayrılmış ikisinde (`over`, `slowing down`) şık değiştirilmedi, not dürüstçe söylüyor. Ayrıca paragraf adım adımda elenen iki şık üstte kalınca seçilecek üç şık ekran dışına düşüyordu; sayfa artık kendiliğinden yukarı kayıyor. **Açık iş:** bağımsız denetim yok, etkisi ölçülmedi; kullanıcıdan “anlaşılıyor mu” geri bildirimi henüz gelmedi. İki içerik turu art arda yapıldı: sıradaki tur başka türden olsun.
 - **Her yanlışın nedeni, zor dilbilgisi (30.12):** 249 zor dilbilgisi sorusunun 996 yanlış şıkkından 948’inde “bu neden olmaz” yoktu; kullanıcının “neden o değil de bu” şikâyetinin karşılığı buydu. Hepsine yazıldı (`tools/neden/`), ayrıca doğrunun günlük sözle gerekçesi; eski terimli açıklama altında küçük yazıyla. Yanlışta seçilenin nedeni şıkkın altında, ötekiler “Öteki şıklar neden olmaz?” ile. Bir çift savunulabilir şık düzeltildi (`g164`). Ayrıca: günü gelmemiş orta kelime doğru bilinince 3 hafta uzağa atlıyordu, düzeltildi. **Açık iş:** notları yazan ve denetleyen aynı, bağımsız denetimden geçmedi; etkisi ölçülmedi. **Sıradaki aynı tür:** zor cloze (205 soruda 771 yanlış) ve zor cümle tamamlama (155 soruda 578).
 - **Temel:** ayrı dosyalara bölünmüş yeni uygulama, şifreli ve internetsiz telefon sürümü, aktarım kodu, yedek, iki cihazı birleştirme.

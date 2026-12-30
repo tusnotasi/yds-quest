@@ -6,7 +6,7 @@ import { BAG, getQ, lookup } from './data.js';
 import { $, esc, md, ic, act, paint, bar, barMark, buzz, combo, ring, burst, awake, fin, toast } from './ui.js';
 import { getHalf, saveHalf, dropHalf } from './half.js';
 import { byWord, STR } from './baglac.js';
-import { stemHTML } from './quiz.js';
+import { stemHTML, whyHTML, noteFor } from './quiz.js';
 import { form, feats, why, clue, lone, shaky, WHEN } from './yapi.js';
 import { termsIn } from './terim.js';
 
@@ -92,7 +92,7 @@ act.frpick = (k, b) => {
   N.cp[id] = [N.cp[id][0], Date.now(), ok ? N.cp[id][2] + 1 : 0];
   tick('s'); const day = dayKey(), d = N.days[day] = N.days[day] || [0, 0, 0, 0]; d[3]++;
   if (D.i + 1 < D.ids.length) { D.i++; keep(); D.i--; } else { dropHalf('cp'); } save();
-  $('#lsfb').innerHTML = `<div class="fb ${ok ? 'ok' : 'no'}"><h3>${ic(ok ? 'check' : 'x')}${ok ? 'Ayırdın' : 'Öteki doğruydu'}</h3>${q.why ? `<p>${md(q.why)}</p>` : ''}${gistHTML(q, D.wrong)}${compareHTML(q, D.wrong)}</div><button class="b1 go" data-a="frnext"><span>${D.i + 1 < D.ids.length ? 'Devam' : 'Sonuç'}</span></button>`;
+  $('#lsfb').innerHTML = `<div class="fb ${ok ? 'ok' : 'no'}"><h3>${ic(ok ? 'check' : 'x')}${ok ? 'Ayırdın' : 'Öteki doğruydu'}</h3>${whyHTML(q)}${noteFor(q, D.wrong) ? `<div class="yd-w"><p><i>Öteki şık neden olmaz</i><b lang="en">${esc(q.o[D.wrong])}</b></p>${noteFor(q, D.wrong)}</div>` : ''}${q.plain ? '' : gistHTML(q, D.wrong)}${compareHTML(q, D.wrong)}</div><button class="b1 go" data-a="frnext"><span>${D.i + 1 < D.ids.length ? 'Devam' : 'Sonuç'}</span></button>`;
   termsIn($('#lsfb .fb')); $('#lsfb .go').scrollIntoView({ block: 'nearest' });
 };
 act.frnext = () => { if (!D || !D.lock) return; D.i++; if (D.i < D.ids.length) draw(); else end(); };

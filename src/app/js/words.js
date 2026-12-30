@@ -18,6 +18,8 @@ function past(w) {
   return `${h[0] + 1}. gün · ${t - h[1] === 1 ? 'dün' : `${t - h[1]} gün önce`} ${h[2] === 2 ? 'tanıştın' : h[2] ? 'bildin' : 'bilemedin'}`;
 }
 const pastHTML = w => { const s = past(w); return s ? `<p class="wgec">${s}</p>` : ''; };
+// on a test card it stands in the top line, where it costs no room: the whole answer has to fit one screen
+const topNote = w => { const s = past(w); return s && s !== 'İlk kez' ? `<span class="wgec">${s}</span>` : w.p ? `<span>${w.p} sınavda geçti${w.d ? ', ' + LEVEL[w.d].toLocaleLowerCase('tr') : ''}</span>` : s ? `<span class="wgec">${s}</span>` : ''; };
 // missed on two days running: shown again before it is asked
 const slipping = c => !c.intro && !c.again && !c.taught && !c.w.own && N.box[c.w.id] === 0 && (N.wh[c.w.id] ? N.wh[c.w.id][3] >= 2 && N.wh[c.w.id][1] < dayNo() : (N.lp[c.w.id] || 0) >= 2);
 const exOf = w => w.own ? null : EXS && EXS[w.i];
@@ -83,17 +85,20 @@ const hear = w => { if (pref('oto') === '1') speak(w); };
 function drawTest(c) {
   const w = c.w, x = exOf(w), en = c.t === 'en', gap = '<mark class="gap now">&nbsp;</mark>'; W.lock = false; clearTimeout(W.tm);
   paint(`${bar('wexit', W.q, W.i, 'voc')}
-<main class="drill wt"><div class="dtop" data-n="${Math.min(2, W.q.length - W.i - 1)}"><p class="src"><b>${c.again ? 'Yeniden' : en ? 'Cümleyi tamamla' : 'Anlamı hangisi?'}</b>${w.p ? `<span>${w.p} sınavda geçti${w.d ? ', ' + LEVEL[w.d].toLocaleLowerCase('tr') : ''}</span>` : ''}</p>${en ? `<p class="dq en${x[0].length > 90 ? ' lg' : ''}" id="wq" lang="en">${esc(x[0]).replace(formRe(w.w), gap)}</p><p class="dm">${esc(brief(w.m))}</p>${pastHTML(w)}` : `<h1 lang="en">${esc(w.w)}</h1>${pastHTML(w)}<button class="say" data-a="say|${esc(w.w)}" aria-label="Dinle">${ic('sound')}</button>${x && x[0] ? `<p class="exs en" lang="en">${hl(x[0], w.w)}</p>` : ''}`}<div id="wm"></div><div id="wl4">${steps(boxOf(w))}<span></span></div></div><div class="dopts bag" id="dopts">${c.o.map((o, i) => `<button data-a="wpick|${i}" lang="${en ? 'en' : 'tr'}">${esc(en ? o.w : brief(o.m))}</button>`).join('')}</div><div id="dgo"><button class="b2 go" data-a="wpick|-1">Bilmiyorum</button></div></main>`, 'run', 'next'); if (!en) hear(w.w);
+<main class="drill wt"><div class="dtop" data-n="${Math.min(2, W.q.length - W.i - 1)}"><p class="src"><b>${c.again ? 'Yeniden' : en ? 'Cümleyi tamamla' : 'Anlamı hangisi?'}</b>${topNote(w)}</p>${en ? `<p class="dq en${x[0].length > 90 ? ' lg' : ''}" id="wq" lang="en">${esc(x[0]).replace(formRe(w.w), gap)}</p><p class="dm">${esc(brief(w.m))}</p>` : `<h1 lang="en">${esc(w.w)}</h1><button class="say" data-a="say|${esc(w.w)}" aria-label="Dinle">${ic('sound')}</button>${x && x[0] ? `<p class="exs en" lang="en">${hl(x[0], w.w)}</p>` : ''}`}<div id="wm"></div><div id="wl4">${steps(boxOf(w))}<span></span></div></div><div class="dopts bag" id="dopts">${c.o.map((o, i) => `<button data-a="wpick|${i}" lang="${en ? 'en' : 'tr'}">${esc(en ? o.w : brief(o.m))}</button>`).join('')}</div><div id="dgo"><button class="b2 go" data-a="wpick|-1">Bilmiyorum</button></div></main>`, 'run', 'next'); if (!en) hear(w.w);
 }
 act.wpick = i => {
   if (!W || W.lock) return; W.lock = true; const c = W.q[W.i], w = c.w, x = exOf(w), en = c.t === 'en', ok = +i >= 0 && c.o[+i] === w; buzz(ok ? 1 : 2); combo(ok); c.r = ok ? 1 : 0; barMark(W.i, ok);
   document.querySelectorAll('#dopts button').forEach((b, j) => { b.disabled = true; b.className = c.o[j] === w ? 'ok' : j === +i ? 'no' : ''; if (!ok) b.insertAdjacentHTML('beforeend', ` <small lang="${en ? 'tr' : 'en'}">${esc(en ? brief(c.o[j].m) : c.o[j].w)}</small>`); });
   if (en) $('.dm').remove(); if (en) $('#wq').innerHTML = esc(x[0]).replace(formRe(w.w), '<b class="fill">$1</b>');
   $('#wm').innerHTML = `<p class="wm">${en ? `<b lang="en">${esc(w.w)}</b> ` : ''}${esc(w.m)}</p>${mineHTML(w.id)}${partsHTML(w.w)}${x && x[1] ? `<p class="dim">${esc(x[1])}</p>` : ''}`;
+  $('.wt .dtop').classList.add('wans');
   const was = boxOf(w); mark(ok ? 2 : 0); const b = boxOf(w), got = was < 4 && b >= 4; if (got) W.got.push(w);
   $('#wl4').innerHTML = `${steps(b, was)}<span class="${got ? 'got' : ''}">${got ? 'Öğrenildi! ' : ''}${inDays(dueOf(w))}</span>`; if (en) hear(w.w); if (got) tone(3);
-  const ms = linger(got ? 1900 : 1300); if (ok && ms) W.tm = setTimeout(act.wnext, ms); cardTap(act.wnext, () => clearTimeout(W.tm)); $('#dgo').innerHTML = goBtn('wnext', ok, ms);
+  const ms = linger(got ? 1900 : 1300); if (ok && ms) W.tm = setTimeout(act.wnext, ms); cardTap(act.wnext, () => clearTimeout(W.tm)); $('#dgo').innerHTML = goBtn('wnext', ok, ms); oneScreen();
 };
+// a long word with its parts can push the choices off the screen: then the least needed gives way, only on that card
+function oneScreen() { const d = $('.wt .dtop'); for (const c of ['wf1', 'wf2']) if (d && document.documentElement.scrollHeight > innerHeight + 1) d.classList.add(c); }
 act.wnext = () => { if (!W || !W.lock) return; clearTimeout(W.tm); W.lock = false; step(); };
 function draw() {
   const c = W.q[W.i], w = c.w; if (slipping(c)) return remind(c);

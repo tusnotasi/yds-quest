@@ -34,7 +34,7 @@ const TITLE = { mix: 'Günün kelimeleri', due: 'Kelime tekrarı', new: 'Yeni ke
 const wid = w => w.own ? 'own:' + w.w : w.id;
 function keepW(next) {
   if (!W) return; const k = 'w:' + W.kind; if (next >= W.q.length) { if (W.key && N.plan) { N.plan.done[W.key] = 1; save(); } return dropHalf(k); }
-  saveHalf(k, TITLE[W.kind], next, W.q.length, { q: W.q.map(c => [wid(c.w), c.intro || 0, c.again || 0, c.free || 0, c.r ?? null, c.taught || 0]), ok: W.ok, rev: W.rev, seen: W.seen, n0: W.n, bad: W.bad.map(wid), got: W.got.map(wid), key: W.key || null, num: W.num, lvl: W.lvl, day: dayKey() });
+  saveHalf(k, TITLE[W.kind], next, W.q.length, { q: W.q.map(c => [wid(c.w), c.intro || 0, c.again || 0, c.free || 0, c.r ?? null, c.taught || 0]), ok: W.ok, rev: W.rev, seen: W.seen, n0: W.n, bad: W.bad.map(wid), got: W.got.map(wid), up: (W.up || []).map(x => [wid(x.w), x.from]), key: W.key || null, num: W.num, lvl: W.lvl, day: dayKey() });
 }
 function takeUp(kind, onDone, key, n, lvl) {
   const h = getHalf('w:' + kind); if (!h) return false; const s = h.s;
@@ -46,7 +46,7 @@ function takeUp(kind, onDone, key, n, lvl) {
   const rest = q.slice(h.n).filter(c => !(c.intro && (N.box[c.w.id] != null || N.kn[c.w.id])));
   for (const c of rest) if (!c.intro && !c.again && dueOf(c.w) > 0) c.free = 1;
   q.length = h.n; q.push(...rest); if (h.n >= q.length) { dropHalf('w:' + kind); return false; }
-  W = { kind, q, i: h.n, ok: s.ok, rev: s.rev, seen: s.seen, n: s.n0, bad: s.bad.map(word).filter(Boolean), got: s.got.map(word).filter(Boolean), onDone, key: key || s.key || undefined, num: s.num, lvl: s.lvl }; draw(); toast(`Kaldığın yerden: ${W.i + 1} / ${q.length}`); return true;
+  W = { kind, q, i: h.n, ok: s.ok, rev: s.rev, seen: s.seen, n: s.n0, bad: s.bad.map(word).filter(Boolean), got: s.got.map(word).filter(Boolean), up: (s.up || []).map(([id, from]) => ({ w: word(id), from })).filter(x => x.w), onDone, key: key || s.key || undefined, num: s.num, lvl: s.lvl }; draw(); toast(`Kaldığın yerden: ${W.i + 1} / ${q.length}`); return true;
 }
 export async function review(kind, onDone, key, n, lvl) {
   await loadExs().catch(() => {}); if (takeUp(kind, onDone, key, n, lvl)) return; const due = wordsDue(), nw = wordsNew(), wd = wordDay();
@@ -136,14 +136,16 @@ function drag(c, show) {
 const step = () => { W.i++; if (W.i < W.q.length) draw(); else end(); };
 const count = (as = 'r') => { tick(as); /* before the day's total: the first count takes that over */ const k = dayKey(), d = N.days[k] = N.days[k] || [0, 0, 0, 0]; d[3]++; W.seen++; save(); };
 act.wopen = () => { buzz(); W.q[W.i].open = 1; draw(); };
-const mark = g => { const c = W.q[W.i]; if ((!c.again && !(c.free && g)) || g === 0) grade(c.w.id, g); /* before its day, a right answer changes nothing */ if (!c.again) { count(); W.rev++; if (g) W.ok++; else W.bad.push(c.w); } if (g === 0 && !(c.again > 2)) W.q.splice(Math.min(W.q.length, W.i + 5), 0, { w: c.w, again: (c.again || 0) + 1 }); save(); keepW(W.i + 1); };
+const mark = g => { const c = W.q[W.i], from = boxOf(c.w); if ((!c.again && !(c.free && g)) || g === 0) grade(c.w.id, g); if (boxOf(c.w) > from && boxOf(c.w) < 4) (W.up = W.up || []).push({ w: c.w, from }); /* before its day, a right answer changes nothing */ if (!c.again) { count(); W.rev++; if (g) W.ok++; else W.bad.push(c.w); } if (g === 0 && !(c.again > 2)) W.q.splice(Math.min(W.q.length, W.i + 5), 0, { w: c.w, again: (c.again || 0) + 1 }); save(); keepW(W.i + 1); };
 act.wg = g => { g = +g; W.q[W.i].r = g ? 1 : 0; buzz(g ? 1 : 2); const w = W.q[W.i].w, was = boxOf(w); mark(g); if (was < 4 && boxOf(w) >= 4) { W.got.push(w); tone(3); } const go = liftCard($('.card')); step(); go(g ? 1 : -1); };
 act.wlearn = () => { const c = W.q[W.i]; c.r = 1; grade(c.w.id, 0); const h = N.wh[c.w.id]; if (h && h[0] === 1) { h[2] = 2; h[3] = 0; } /* met, not missed */ W.q.splice(Math.min(W.q.length, W.i + 4), 0, { w: c.w, again: 1 }); count('f'); keepW(W.i + 1); step(); };
 act.wknow = () => { W.q[W.i].r = 1; N.kn[W.q[W.i].w.id] = 1; count(); keepW(W.i + 1); step(); };
 act.wexit = () => { clearTimeout(W.tm); const d = W.onDone; W = null; d(); };
+// words that climbed a step today: not learnt yet, and this is what learning them looks like
+const upHTML = l => l.length ? `<h2>Bir basamak çıkanlar <small>${l.length}</small></h2><p class="dim">Dört basamakta bir kelime öğrenilmiş sayılır; her basamakta daha seyrek gelir.</p><ul class="kzl">${l.slice(0, 12).map(x => `<li><b lang="en">${esc(x.w.w)}</b><span>${esc(brief(x.w.m))}</span>${steps(boxOf(x.w), x.from)}<small>${inDays(dueOf(x.w))}</small></li>`).join('')}</ul>` : '';
 function end() {
   const w = W; W = null; dropHalf('w:' + w.kind); if (w.key && N.plan) { N.plan.done[w.key] = 1; save(); } const all = planDone(w.key), p = w.rev ? w.ok / w.rev : 1;
-  paint(`<main class="end"><header class="hd ar">${secArt('voc')}${all || p >= .9 ? burst() : ''}<p class="kick">Kelime</p>${w.rev ? ring(p, '%' + Math.round(p * 100), `data-up="${Math.round(p * 100)}" data-pre="%"`) : ring(1, ic('check'))}<h1>${w.seen} kelime tamam</h1><p class="lead">${all ? 'Bugünün planı da bitti. ' : ''}${w.bad.length ? `${w.bad.length} tanesi yarın yeniden gelecek.` : 'Bildiklerin aralıkları uzayarak geri gelecek.'}</p></header><div class="page">${w.got.length ? `<h2>Bugün öğrendiklerin <small>${w.got.length}</small></h2><ul class="wl gt">${w.got.map(b => `<li><b lang="en">${esc(b.w)}</b><span>${esc(brief(b.m))}</span></li>`).join('')}</ul>` : ''}${w.bad.length ? `<h2>Yarın tekrar</h2><ul class="wl">${w.bad.map(b => `<li><b lang="en">${esc(b.w)}</b><span>${esc(b.m)}</span></li>`).join('')}</ul>` : '<p class="dim" style="text-align:center;padding:24px">Kaçan kelime yok.</p>'}</div>${fin('wdone', w.key)}</main>`, 'plain'); act.wdone = () => w.onDone();
+  paint(`<main class="end"><header class="hd ar">${secArt('voc')}${all || p >= .9 ? burst() : ''}<p class="kick">Kelime</p>${w.rev ? ring(p, '%' + Math.round(p * 100), `data-up="${Math.round(p * 100)}" data-pre="%"`) : ring(1, ic('check'))}<h1>${w.seen} kelime tamam</h1><p class="lead">${all ? 'Bugünün planı da bitti. ' : ''}${w.bad.length ? `${w.bad.length} tanesi yarın yeniden gelecek.` : 'Bildiklerin aralıkları uzayarak geri gelecek.'}</p></header><div class="page">${w.got.length ? `<h2>Bugün öğrendiklerin <small>${w.got.length}</small></h2><ul class="wl gt">${w.got.map(b => `<li><b lang="en">${esc(b.w)}</b><span>${esc(brief(b.m))}</span></li>`).join('')}</ul>` : ''}${upHTML(w.up || [])}${w.bad.length ? `<h2>Yarın tekrar</h2><ul class="wl">${w.bad.map(b => `<li><b lang="en">${esc(b.w)}</b><span>${esc(b.m)}</span></li>`).join('')}</ul>` : '<p class="dim" style="text-align:center;padding:24px">Kaçan kelime yok.</p>'}</div>${fin('wdone', w.key)}</main>`, 'plain'); act.wdone = () => w.onDone();
 }
 
 // ---- quick sort of a long backlog: what is really known goes away for weeks, the rest stays for study

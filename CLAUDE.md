@@ -115,7 +115,7 @@ Testler `site/` çıktısını dener: **önce derle.** Tek test 58 saniyede bite
 | `zirve.js` | uzun tırmanış: cevaplar metre, dokuz gerçek dağ, uçan metreler, zirve kutlaması (hepsi `N.days`’ten okunur) |
 | `tanisma.js` | geçmişi olmayan kişiye 4 adımlık tanışma turu |
 | `baglac.js` | bağlaç tablosu, iki adımlı tur, kart penceresi (içerik `tools/baglac.txt`) |
-| `words.js` / `drill.js` / `game.js` | kelime tekrarı (her kart geçmişini söyler: `wh`; üst üste bilinemeyen kelime sorulmadan önce yeniden gösterilir; sıra karışır) / sekiz kart türü ve defter testi / eşleştirme |
+| `words.js` / `drill.js` / `game.js` | kelime tekrarı (her kart geçmişini söyler: `wh`; üst üste bilinemeyen kelime sorulmadan önce yeniden gösterilir; sıra karışır; tur sonunda basamak çıkanlar, Bugün’de son 7 günün kazancı `up`) / sekiz kart türü ve defter testi / eşleştirme |
 | `notes.js`, `weekly.js`, `medal.js`, `books.js`, `ask.js` | defter, haftalık özet, rozetler, kitaplık, sözlük penceresi |
 | `ui.js`, `art.js`, `carry.js` | ortak parçalar ve hareketler / çizimler / aktarım kodu |
 
@@ -159,6 +159,7 @@ Düğmeler `data-a="ad|değer"` ile çalışır, karşılığı `act.ad`. Bölü
 - Testi yeşile çevirmek için gevşetme. Önce hatanın uygulamada mı testte mi olduğunu bul.
 - WebKit (`webkit.js`, ders ekranları `webkit2.js`) Chromium'dan farklı taşar; ikisi de geçmeli.
 - Ders içeriğini değiştirirken telefonda yarıda kalmış ders olabilir: kaydedilen adım yeni içerikte yoksa ders baştan başlar (`holds`).
+- Kelime seçimini değiştirmeden önce `tools/kelimesim.mjs` ile ölç. Akla yatan “aynı anda az kelime” fikri benzetimde şimdiki sıralamadan kötü çıktı: son 7 günde çalışılanlar zaten önde.
 - Sayfa sekmeleri yeniden çizilirken rengi `hue()` korur; sayfa işlevini doğrudan çağırmak yetmeyebilir.
 - `git checkout <dosya>` kaydedilmemiş işi siler. Denemeden önce commit et.
 - Ana ekrana ekleme: Claude sayfası değil uygulamanın adresi eklenir ve “Web Uygulaması Olarak Aç” açık olur. Simge dosyalarının eski adlarını kaldırma (`build-site.js`), telefon eski sayfayı hatırlayabilir.

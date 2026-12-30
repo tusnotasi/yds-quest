@@ -1,5 +1,5 @@
 // Content: exam papers, practice bank, words. Everything about "what can be asked" lives here.
-import { N, dayNo, mins, todays } from './store.js';
+import { N, dayNo, dayKey, mins, todays } from './store.js';
 
 export const SEC = [
   { k: 'voc', n: 'Kelime', from: 1, to: 6, t: 60 },
@@ -272,6 +272,7 @@ export function grade(id, g) { // 0 again, 1 hard, 2 good
   if (g === 0 && was >= 1 && !own) N.lp[id] = (N.lp[id] || 0) + 1; // a slip: it had moved up and fell back
   b = g === 0 ? 0 : g === 1 ? Math.max(1, b) : Math.min(6, b + 1); const due = t + (g === 0 ? 1 : g === 1 ? Math.max(1, Math.round(STEP[b] / 2)) : STEP[b]);
   if (was < 4 && b >= 4) { N.lrn[id] = t; for (const k in N.lrn) if (N.lrn[k] < t - 60) delete N.lrn[k]; } // the day it was learnt, for the look back at the week
+  if (b > was) { const k = dayKey(); N.up[k] = (N.up[k] || 0) + 1; const old = dayKey(Date.now() - 60 * 864e5); for (const x in N.up) if (x < old) delete N.up[x]; } // steps climbed that day: progress long before anything counts as learnt
   if (own) { own.box = b; own.due = due; own.at = Date.now(); } else { N.box[id] = b; N.due[id] = due; seenWord(id, g ? 1 : 0, t); }
 }
 // what a word's card can say of its past: on how many days it was answered, the last of them, how that went (a miss

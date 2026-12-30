@@ -107,6 +107,7 @@ Testler `site/` çıktısını dener: **önce derle.** Tek test 58 saniyede bite
 | `hikaye.js` | bölüm bölüm hikâye: işaretli kelimeler, paragraf Türkçesi, sesli okuma, bölüm sonu yoklaması (`hk`; içerik `tools/hikaye.txt`) |
 | `yapi.js` / `fark.js` / `terim.js` | fiil yapısını biçiminden tanıma ve “ne zaman? kim yapıyor?” gerekçesi / yanlışta “Fark ne?” ve “İkisi arasında” turu (`cp`) / dokunulan gramer terimleri. Yapı tanınmıyorsa ya da cümle gerçek dışıysa (if, wish, high time), boşluktan önce modal/to varsa, tek kelime hem V2 hem V3 olabiliyorsa **hiçbir şey söyleme** (`shaky`, `lone`) |
 | `adim.js` | adım adım gramer: ipucu sözüne dokun, “ne zaman / kim yapıyor” de, boşluğu doldur; her yanlış şıkkın nedeni elle yazılı (`ad`; içerik `tools/adim.json`, konu başına 12 cümle, turda 6). Kaçan sınav sorusundan konuya kestirme (`adimFor`) |
+| `yol.js` | paragraf adım adım: cevabın cümlesine dokun, iki yanlışı ele (her biri tuzağını söyler), sonra seç (`yl`, `tq`). Yalnız bankada elle yazılı olanı söyler: tırnaklı alıntı, tuzak (`z`) ya da not (`n`), cümle çevirisi. Normal paragraf sorusunda da tuzağın sade anlamı ve cevap cümlesinin Türkçesi buradan gelir (`readingHelp`) |
 | `klinik.js` | kelime kliniği: en alt basamakta kalan kelimelerden 5’i; tanı, kendi ipucunu yaz, anlamından seç, harflerden kur (`mn` ipucu, `lp` geri düşme sayısı) |
 | `half.js` | yarım kalan turlar (`yds2:half`): her tür için bir kayıt; “Yarım kalanlar” kutusu buradan okur |
 | `parca.js` | kelimeyi ön ek, kök, son ek olarak gösteren bloklar (ders, kelime kartı, sözlük penceresi) |
@@ -131,6 +132,8 @@ Düğmeler `data-a="ad|değer"` ile çalışır, karşılığı `act.ad`. Bölü
 - “Zor”, gerçek sınavın düzeyidir. Tahmine ya da zorluk seçimine dokunursan `zorluk.mjs`, `estsim.mjs` ve `plan.mjs` benzetimlerini önce ve sonra karşılaştır.
 - `tools/baglac.txt` içine cümle eklerken her cümleyi sunulabilecek **bütün** yanlışlarla oku; uyabileceği bağlacı `!` satırına, güvenli tuzağı `+` satırına yaz.
 - Paragraf açıklamasında metinden tırnak içinde birebir alıntı ver (bir ya da iki cümleyi gösterecek kadar): Kanıt avı ve “Metinde göster” bunu kullanır.
+- Paragraf sorusu “adım adım” yürünebilsin diye: açıklamada metinden tırnaklı alıntı ve **dört yanlışın her biri** için tuzak kodu ya da not olmalı.
+- Cevabı gösterilerek çözdürülen soru sonradan “ilk kez bildi” sayılmaz (`tq`): yeni bir öğretme ekranı soru tüketiyorsa bunu yaz.
 - Uzun okuma metni eklersen `tools/ceviri/` altına her cümleye bir Türkçe satır yaz; bölme kuralı `tools/split.js` (uygulamadaki kopyası `cumle.js`), sayı tutmazsa derleme durur.
 - `tools/dersler.json` (kısa dersler): `vs` cümlelerinden yalnız biri doğru olmalı; `kur` içindeki fazla parçayla ikinci bir doğru cümle kurulamamalı, aynı parçalarla kurulabilen her doğru sıralama listeye yazılmalı.
 - `tools/akis.json` (paragraf bağları): her soruda ilk şık doğrudur ve tek savunulabilir olmalı; `sira` cümlelerinin yalnız bir mantıklı sırası olmalı (her cümle öncekine bir sözle tutunsun). Bağlayıcı sözler `**` içinde.

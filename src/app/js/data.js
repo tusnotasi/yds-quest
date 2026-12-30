@@ -108,7 +108,7 @@ export async function getQ(id) {
   await loadBank(); const b = BANK.by.get(id); return b ? bankQ(b) : null;
 }
 
-export const lastSeen = () => { const m = {}; for (const e of N.ev) m[e[3]] = e[0]; return m; };
+export const lastSeen = () => { const m = {}; for (const e of N.ev) m[e[3]] = e[0]; for (const id in N.tq) if (!(m[id] > N.tq[id])) m[id] = N.tq[id]; return m; };
 export const LEVEL = ['Karışık', 'Kolay', 'Orta', 'Zor'];
 // ---- how hard the next round should be for this person. Rated on the same scale, the questions of real papers are almost all hard (reading: two in three), so hard is where everybody has to arrive; easier ones are the way there.
 // How often each level goes right: first meetings only, the latest count most. Every answer says something about all levels (nine easy ones right promise something for the hard ones too), and the answers at a level say a little more about that level.
@@ -211,7 +211,7 @@ export async function drawMini() { const l = []; for (const [k, n] of [['voc', 2
 // A question that was already on the list of mistakes when it came up first (from the old app) counts as seen.
 export function firsts(ev = N.ev) {
   const seen = new Set(), wrong = new Set(); for (const e of N.ev) if (!e[2]) wrong.add(e[3]);
-  return ev.filter(e => { if (seen.has(e[3])) return false; seen.add(e[3]); return !(N.er[e[3]] && !wrong.has(e[3])); });
+  return ev.filter(e => { if (seen.has(e[3])) return false; seen.add(e[3]); if (N.tq[e[3]] && e[0] > N.tq[e[3]]) return false; /* walked through with its answer before it was ever asked */ return !(N.er[e[3]] && !wrong.has(e[3])); });
 }
 // ---- estimate: expected correct answers out of 80
 // Practice items have 4 options, the exam has 5, so a lucky guess is worth less there.

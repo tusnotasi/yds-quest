@@ -1,6 +1,6 @@
 # YDS Quest yol haritası
 
-Son güncelleme: 27.12.2026. Kurallar: [CLAUDE.md](CLAUDE.md). Her tur sonunda burası güncellenir: biten “Yapıldı”ya, vazgeçilen “Vazgeçildi”ye geçer.
+Son güncelleme: 30.12.2026. Kurallar: [CLAUDE.md](CLAUDE.md). Her tur sonunda burası güncellenir: biten “Yapıldı”ya, vazgeçilen “Vazgeçildi”ye geçer.
 
 ## Hedef
 
@@ -15,7 +15,7 @@ Sınavda en az 72 doğru. Her iş şu soruyla tartılır: **bu, kaç doğru kaza
 | Kelime / kart | 3.421 kelime; 7 türde 605 kart |
 | Okuma metni | 60 uzun metin |
 | Açılış | 0,56 sn (işlemci 4 kat yavaşlatılmış bilgisayarda), cevap 25-50 ms |
-| Test | 82 otomatik koşu, hepsi geçiyor |
+| Test | 129 otomatik koşu, hepsi geçiyor |
 | Kod | 18 modül, 280 KB; en büyüğü `main.js` 86 KB |
 
 **Güçlü yanlar:** içerik geniş ve açıklamalı, günlük plan kendini kuruyor, internetsiz çalışıyor, hızlı, görünüm tutarlı.
@@ -75,6 +75,7 @@ Neye soru yazılacağını sınavdaki ağırlık belirler (`node tools/units.mjs
 - **Yakın anlam ve cloze (28.12):** 30 yakın anlamlı cümle, 8 cloze metni (40 soru).
 - **Sıfırdan başlama (28.12):** kullanıcı uygulamayı sıfırdan kullanmak istedi. İlk kurulumda kod yapıştırınca “İlerlememi getir / Sıfırdan başla”; Ayarlar → Yedek altında “Sıfırdan başla”. Sınav tarihi, hedef, süre, görünüm kalır; eski ilerlemenin kopyası `yds2:once` ayarında, “Eski ilerlememi geri getir” ile döner.
 - **Tanışma turu zor düzeyde (28.12):** yeni sorulardan sonra tur bazen 40 sorunun yalnız 25’ini zor seçiyordu (sınır 24; testte görüldü). Metinsiz bölümlerde ve metinlerde zor olanlar öne alınıyor: altı ölçümde 31-36.
+- **Paragraf adım adım (30.12):** en çok puan kaçan bölüm için ilk öğretim ekranı. 40 uzun metinde 169 soru: önce cevabın cümlesi, sonra iki yanlış elenir (tuzağı günlük sözle yazar), sonra seçim; cümlenin Türkçesi bir dokunuşta. Normal paragraf sorusunun açıklamasına da tuzağın anlamı ve cevap cümlesinin Türkçesi eklendi (açıklamalar çoğunlukla yalnız İngilizce alıntıydı). Yürünen soru tahminde “ilk kez” sayılmaz. **Açık iş:** etkisi ölçülmedi; iki hafta sonra Gelişim’deki Paragraf oranına bak. Alıntısı olmayan 150 kadar soru (ana fikir, çıkarım) yürünemiyor.
 - **“Neden is spoken?” (30.12):** adım adım gramerde yalnız yanlışların nedeni vardı. Artık her cümlenin sonunda doğrusunun nedeni adım adım yazıyor; “kim yapıyor” için Türkçedeki -il/-in eki köprü olarak veriliyor; yalnız çeviri veren gerekçelere asıl neden ekleniyor. **Açık iş:** sınav sorularının açıklamalarında da aynı eksik olabilir; kullanıcı anlamadığını gönderdikçe bak.
 - **Kelime “kaydolmuyor” (30.12):** iki gün canlandırıldı; kayıt tutuluyordu, dün doğru bilinen hiçbir kelime geri gelmiyordu, ama dün yanlış bilinenler ertesi gün aynı sırayla ve geçmişsiz geliyordu (birikmiş ~600 tekrar, günde 34). Yapılan: kartta geçmiş (“3. gün · dün bilemedin”), üst üste kaçan kelime önce öğretiliyor, sıra karışıyor, Kelime sayfasında dünün kaydı, ikinci açık sekme eski kaydı üstüne yazmıyor. **Doğrulanmadı:** kullanıcının telefonundaki durum; dünü doğru bildiği kelime gördüğünü söylerse ayrı depolama (Safari / ana ekran / bilgisayar) araştırılacak. **Açık iş:** birikmiş tekrar çok büyük; ayıklamaya daha güçlü yönlendirmek.
 - **Gramer, ikinci tur (30.12):** konu başına 12 cümle (turda 6, görülmeyen ve kaçan önce); sınav sorusu turu sonunda ilgili konuya kestirme.

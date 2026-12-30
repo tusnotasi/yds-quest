@@ -32,6 +32,11 @@ function pick(n, lvl) {
 // where a word round stands, saved with every answer; it goes on the same day, the day's plan being made anew each morning
 const TITLE = { mix: 'Günün kelimeleri', due: 'Kelime tekrarı', new: 'Yeni kelimeler', pick: 'Kendi kelime turun' };
 const wid = w => w.own ? 'own:' + w.w : w.id;
+// The count says the words of the round, as the plan did; a word that comes back within it is said apart, not added on.
+function count_of() {
+  const first = W.q.filter(c => !c.again).length, at = W.q.slice(0, W.i + 1).filter(c => !c.again).length, back = W.q.slice(W.i).filter(c => c.again).length;
+  return `${at} / ${first}${back ? `<small>+${back} tekrar</small>` : ''}`;
+}
 function keepW(next) {
   if (!W) return; const k = 'w:' + W.kind; if (next >= W.q.length) { if (W.key && N.plan) { N.plan.done[W.key] = 1; save(); } return dropHalf(k); }
   saveHalf(k, TITLE[W.kind], next, W.q.length, { q: W.q.map(c => [wid(c.w), c.intro || 0, c.again || 0, c.free || 0, c.r ?? null, c.taught || 0]), ok: W.ok, rev: W.rev, seen: W.seen, n0: W.n, bad: W.bad.map(wid), got: W.got.map(wid), up: (W.up || []).map(x => [wid(x.w), x.from]), key: W.key || null, num: W.num, lvl: W.lvl, day: dayKey() });
@@ -84,7 +89,7 @@ const inDays = n => n <= 1 ? 'yarın yeniden' : `${n} gün sonra yeniden`;
 const hear = w => { if (pref('oto') === '1') speak(w); };
 function drawTest(c) {
   const w = c.w, x = exOf(w), en = c.t === 'en', gap = '<mark class="gap now">&nbsp;</mark>'; W.lock = false; clearTimeout(W.tm);
-  paint(`${bar('wexit', W.q, W.i, 'voc')}
+  paint(`${bar('wexit', W.q, W.i, 'voc', count_of())}
 <main class="drill wt"><div class="dtop" data-n="${Math.min(2, W.q.length - W.i - 1)}"><p class="src"><b>${c.again ? 'Yeniden' : en ? 'Cümleyi tamamla' : 'Anlamı hangisi?'}</b>${topNote(w)}</p>${en ? `<p class="dq en${x[0].length > 90 ? ' lg' : ''}" id="wq" lang="en">${esc(x[0]).replace(formRe(w.w), gap)}</p><p class="dm">${esc(brief(w.m))}</p>` : `<h1 lang="en">${esc(w.w)}</h1><button class="say" data-a="say|${esc(w.w)}" aria-label="Dinle">${ic('sound')}</button>${x && x[0] ? `<p class="exs en" lang="en">${hl(x[0], w.w)}</p>` : ''}`}<div id="wm"></div><div id="wl4">${steps(boxOf(w))}<span></span></div></div><div class="dopts bag" id="dopts">${c.o.map((o, i) => `<button data-a="wpick|${i}" lang="${en ? 'en' : 'tr'}">${esc(en ? o.w : brief(o.m))}</button>`).join('')}</div><div id="dgo"><button class="b2 go" data-a="wpick|-1">Bilmiyorum</button></div></main>`, 'run', 'next'); if (!en) hear(w.w);
 }
 act.wpick = i => {
@@ -104,7 +109,7 @@ function draw() {
   const c = W.q[W.i], w = c.w; if (slipping(c)) return remind(c);
   if (!c.intro && pref('wmode') !== 'kart' && setTest(c)) return drawTest(c);
   const x = exOf(w), show = c.intro || c.open;
-  paint(`${bar('wexit', W.q, W.i, 'voc')}
+  paint(`${bar('wexit', W.q, W.i, 'voc', count_of())}
 <main class="card"><p class="src"><b>${c.intro ? 'Yeni kelime' : c.again ? 'Yeniden' : 'Tekrar'}</b>${w.p ? ` 19 YDS sınavının ${w.p} tanesinde geçti` : ''}</p><h1 lang="en">${esc(w.w)} <button class="rb" data-a="say|${esc(w.w)}" aria-label="Dinle">${ic('sound')}</button></h1>${pastHTML(w)}${x && x[0] ? `<p class="exs" lang="en">${hl(x[0], w.w)}</p>` : ''}${show ? `<div class="mean"><p>${esc(w.m)}</p></div>${mineHTML(w.id)}${partsHTML(w.w)}${x && x[1] ? `<p class="dim">${esc(x[1])}</p>` : ''}${x && x[2] ? `<div class="real"><p lang="en">${hl(x[2], w.w)}</p><small>${esc(x[3])}</small></div>` : ''}` : ''}</main>
 <footer class="wnav">${c.intro ? '<button class="b2" data-a="wknow">Zaten biliyorum</button><button class="b1" data-a="wlearn">Öğrenmeye başla</button>' : show ? '<button class="b2 no" data-a="wg|0">Bilemedim</button><button class="b2" data-a="wg|1">Zorlandım</button><button class="b1" data-a="wg|2">Bildim</button>' : '<button class="b1" data-a="wopen">Anlamı göster</button>'}</footer>`, 'run', c.open ? 'flip' : 'next');
   drag(c, show);
@@ -113,7 +118,7 @@ function draw() {
 // A word that keeps slipping is taught again first and asked a few cards later.
 function remind(c) {
   const w = c.w, x = exOf(w);
-  paint(`${bar('wexit', W.q, W.i, 'voc')}
+  paint(`${bar('wexit', W.q, W.i, 'voc', count_of())}
 <main class="card"><p class="src"><b>Bir daha tanış</b> Bunu üst üste bilemedin; sormadan önce göstereyim</p><h1 lang="en">${esc(w.w)} <button class="rb" data-a="say|${esc(w.w)}" aria-label="Dinle">${ic('sound')}</button></h1>${pastHTML(w)}<div class="mean"><p>${esc(w.m)}</p></div>${mineHTML(w.id)}${partsHTML(w.w)}${x && x[0] ? `<p class="exs" lang="en">${hl(x[0], w.w)}</p>` : ''}${x && x[1] ? `<p class="dim">${esc(x[1])}</p>` : ''}
 <footer class="wnav"><button class="b1" data-a="wremind">Tamam, birazdan sor</button></footer></main>`, 'run', 'next');
   hear(w);

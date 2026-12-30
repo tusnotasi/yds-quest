@@ -253,7 +253,9 @@ function inSentence(q) {
 }
 let HV = [];
 function harvest(qs) {
-  const t = [...new Set(qs.filter(q => q.sec === 'rea' || q.sec === 'clo').map(q => q.sec === 'rea' ? q.passage : qs.filter(x => x.pk === q.pk).reduce((s, x) => s.replace(new RegExp(`\\(${x.n}\\)\\s*____`), x.o[x.a]), q.passage).replace(/\(\d\d\)\s*____/g, '…')))]; if (t.length) HV = fromText(t.join(' ')); else HV = qs.every(q => q.sec === 'voc') ? qs.map(inSentence).filter(Boolean) : []; if (!HV.length) return '';
+  // the gaps of a text are filled with the answers of this round; what stays open (another blank of the same text) is dots, never the mark itself
+  const whole = q => qs.filter(x => x.pk === q.pk).reduce((s, x) => s.replace(new RegExp(`\\(${x.n}\\)\\s*____`), x.o[x.a]).replace(x === q ? '[[____]]' : '', x === q ? x.o[x.a] : ''), q.passage).replace(/(\(\d\d\)\s*)?(\[\[____\]\]|_{2,})/g, '…');
+  const t = [...new Set(qs.filter(q => q.sec === 'rea' || q.sec === 'clo').map(whole))]; if (t.length) HV = fromText(t.join(' ')); else HV = qs.every(q => q.sec === 'voc') ? qs.map(inSentence).filter(Boolean) : []; if (!HV.length) return '';
   const fresh = HV.filter(h => N.box[h.x.id] == null).length;
   return `<h2>${t.length ? 'Metinden kelimeler' : 'Bu turun kelimeleri'}</h2><p class="dim">${t.length ? 'Az önce okuduğun cümlelerde geçtiler, sınavlarda da çıkıyorlar.' : 'Her soruda doğru olan kelime, cümlesiyle.'}</p><ul class="hv">${HV.map((h, i) => { const on = N.box[h.x.id] != null; return `<li><div><p class="en" lang="en">${esc(h.l)}<b>${esc(h.w)}</b>${esc(h.r)}</p><p><b lang="en">${esc(h.x.w)}</b> ${esc(brief(h.x.m))}</p></div><button class="rb ${on ? 'on' : ''}" data-a="hv|${i}" ${on ? 'disabled aria-label="Tekrarında"' : `aria-label="${esc(h.x.w)} kelimesini tekrarına ekle"`}>${ic(on ? 'check' : 'plus')}</button></li>`; }).join('')}</ul>${fresh > 1 ? `<button class="b2 hva" data-a="hvall">${fresh} kelimeyi tekrarıma ekle</button>` : ''}`;
 }

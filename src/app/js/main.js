@@ -165,7 +165,7 @@ async function mistakes(ids) {
   qs.forEach((q, i) => { if (q && asked[i] !== ids[i]) q.twinOf = ids[i]; if (!q && asked[i] === ids[i]) delete N.er[ids[i]]; });
   return qs.filter(Boolean);
 }
-const errRun = (n, key, back = 'bugun') => busy(async () => { const ids = (key === 'err' || errorsDue().length ? errorsDue() : errorsOpen()).slice(0, n); start('Eski yanlışların', await mistakes(ids), () => go(back), key); });
+const errRun = (n, key, back = 'bugun') => busy(async () => { const ids = (key === 'err' || errorsDue().length ? errorsDue() : errorsOpen()); start('Eski yanlışların', (await mistakes(ids.slice(0, n + 6))).slice(0, n) /* one that is gone is replaced by the next, so the round is as long as the plan said */, () => go(back), key); });
 act.err = () => busy(async () => { await loadBank(); errSheet(); });
 // Old mistakes by section: which ones, and how many.
 let ES = 'all', EN = 10; const secOfId = id => isExamId(id) ? secAt(+id.split(':')[1]).k : (BANK.by.get(id) || {}).c;

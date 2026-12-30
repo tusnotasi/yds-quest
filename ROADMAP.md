@@ -12,7 +12,7 @@ Sınavda en az 72 doğru. Her iş şu soruyla tartılır: **bu, kaç doğru kaza
 |---|---|
 | Alıştırma sorusu | 3.090; 1.016'sı gerçek sınav uzunluğunda, 333'ü yeni denemelere ayrıldı |
 | Tam deneme | 10 (80'er soru; 7-10 bankadan kurulu), ayrıca her seferinde değişen mini deneme |
-| Kelime / kart | 3.421 kelime; 7 türde 605 kart |
+| Kelime / kart | 3.485 kelime; 7 türde 605 kart |
 | Okuma metni | 60 uzun metin |
 | Açılış | 0,56 sn (işlemci 4 kat yavaşlatılmış bilgisayarda), cevap 25-50 ms |
 | Test | 129 otomatik koşu, hepsi geçiyor |
@@ -75,6 +75,7 @@ Neye soru yazılacağını sınavdaki ağırlık belirler (`node tools/units.mjs
 - **Yakın anlam ve cloze (28.12):** 30 yakın anlamlı cümle, 8 cloze metni (40 soru).
 - **Sıfırdan başlama (28.12):** kullanıcı uygulamayı sıfırdan kullanmak istedi. İlk kurulumda kod yapıştırınca “İlerlememi getir / Sıfırdan başla”; Ayarlar → Yedek altında “Sıfırdan başla”. Sınav tarihi, hedef, süre, görünüm kalır; eski ilerlemenin kopyası `yds2:once` ayarında, “Eski ilerlememi geri getir” ile döner.
 - **Tanışma turu zor düzeyde (28.12):** yeni sorulardan sonra tur bazen 40 sorunun yalnız 25’ini zor seçiyordu (sınır 24; testte görüldü). Metinsiz bölümlerde ve metinlerde zor olanlar öne alınıyor: altı ölçümde 31-36.
+- **İleri kelimeler (30.12):** kullanıcı “orta seviyeleri neredeyse hepsini biliyorum, daha üst seviye olmalı” dedi. Sıradaki yeni kelimelerin 29/30’u kolay seviyeydi. Yeni kelime ve tarama artık ileri seviyeden (ayardan “Hepsi” seçilebilir); tekrarlarda ileri olanlar önde; orta kelime tek doğruda 3 hafta uzağa; bekleyen ortaları toplu uzağa alma (geri alınabilir); 581 akademik kelime öne; 64 yeni ileri kelime. 30 günlük benzetimde (orta kelimeler %90 bilinir varsayımıyla) çalışılan ileri kelime ~85’ten ~185’e. **Açık iş:** `words-orta.txt` elle seçildi ve eksik olabilir; kullanıcının “Zaten biliyorum” dediği ileri kelimeler gösterge.
 - **Sade ana sayfa (30.12):** planda 5 zorunlu işin arasına 6 isteğe bağlı iş karışmıştı (sayaç 0 / 5, liste 11 satır). Zorunlular listede, ötekiler “İstersen” başlığında küçük kutular. Plana yeni bir şey eklemeden önce: zorunlu değilse kutu olur.
 - **Kazanç görünür (30.12):** kullanıcı “öğrenebildiğimi hissetmiyorum” demişti. Bir kelime dört basamakta, yaklaşık iki haftada öğrenilmiş sayılıyor; tur sonu aradaki ilerlemeyi hiç söylemiyordu. Artık tur sonunda “Bir basamak çıkanlar”, Bugün sayfasında “Son 7 günde kazandıkların” (`up`).
 - **Paragraf adım adım (30.12):** en çok puan kaçan bölüm için ilk öğretim ekranı. 40 uzun metinde 169 soru: önce cevabın cümlesi, sonra iki yanlış elenir (tuzağı günlük sözle yazar), sonra seçim; cümlenin Türkçesi bir dokunuşta. Normal paragraf sorusunun açıklamasına da tuzağın anlamı ve cevap cümlesinin Türkçesi eklendi (açıklamalar çoğunlukla yalnız İngilizce alıntıydı). Yürünen soru tahminde “ilk kez” sayılmaz. **Açık iş:** etkisi ölçülmedi; iki hafta sonra Gelişim’deki Paragraf oranına bak. Alıntısı olmayan 150 kadar soru (ana fikir, çıkarım) yürünemiyor.

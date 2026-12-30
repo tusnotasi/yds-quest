@@ -1,6 +1,6 @@
 // The ice climb: a word, three meanings; every right one is a step up the wall, the sky changes with the height. The words asked first are the ones waiting for review.
 import { N, save, dayNo, dayKey } from './store.js';
-import { WORDS, wordsDue, grade } from './data.js';
+import { WORDS, wordsDue, grade, advanced } from './data.js';
 import { $, esc, ic, act, paint as plain, buzz, tone, soundOn, pref, burst, calm, awake, speak } from './ui.js';
 import { brief, apart, twin } from './words.js';
 const paint = (...a) => { plain(...a); document.body.dataset.sec = 'voc'; };
@@ -12,7 +12,7 @@ export const iceRecord = () => (N.rec.c || [0])[0];
 function pool() {
   const ok = w => !w.own && !twin(w), due = shuffle(wordsDue().filter(ok).slice(0, 40)), has = new Set(due.map(w => w.id));
   const young = shuffle(WORDS.filter(w => ok(w) && !has.has(w.id) && N.box[w.id] != null && N.box[w.id] < 4 && !N.kn[w.id]).sort((a, b) => b.rank - a.rank).slice(0, 80));
-  const l = [...due, ...young]; if (l.length < 40) l.push(...shuffle(WORDS.filter(w => ok(w) && !has.has(w.id) && N.box[w.id] == null && !N.kn[w.id]).sort((a, b) => b.rank - a.rank).slice(0, 80))); return l;
+  const l = [...due, ...young]; if (l.length < 40) l.push(...shuffle(WORDS.filter(w => ok(w) && !has.has(w.id) && N.box[w.id] == null && !N.kn[w.id] && (!advanced() || w.d === 3)).sort((a, b) => b.rank - a.rank).slice(0, 80))); return l;
 }
 // Two meanings of the same kind of word that could not be taken for the right one.
 function wrongs(w) {

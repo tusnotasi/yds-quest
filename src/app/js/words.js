@@ -1,7 +1,7 @@
 // Vocabulary: spaced repetition with recall first, meaning second.
 import { partsHTML, mineHTML } from './parca.js';
 import { N, save, dayKey, dayNo, tick } from './store.js';
-import { WORDS, GUIDE, wordsDue, wordsNew, wordDay, grade, learnt, loadExs, EXS, lookup, STEP, LEVEL } from './data.js';
+import { WORDS, GUIDE, wordsDue, wordsNew, wordDay, grade, learnt, loadExs, EXS, lookup, STEP, LEVEL, advanced, worth, farAway } from './data.js';
 import { $, esc, ic, act, paint as plain, toast, speak, buzz, bar, barMark, goBtn, linger, cardTap, pref, ring, burst, combo, liftCard, fin, planDone , tone} from './ui.js';
 const paint = (...a) => { plain(...a); document.body.dataset.sec = 'voc'; }; // the colour of these pages
 import { secArt } from './art.js';
@@ -93,8 +93,8 @@ act.wpick = i => {
   if (en) $('.dm').remove(); if (en) $('#wq').innerHTML = esc(x[0]).replace(formRe(w.w), '<b class="fill">$1</b>');
   $('#wm').innerHTML = `<p class="wm">${en ? `<b lang="en">${esc(w.w)}</b> ` : ''}${esc(w.m)}</p>${mineHTML(w.id)}${partsHTML(w.w)}${x && x[1] ? `<p class="dim">${esc(x[1])}</p>` : ''}`;
   $('.wt .dtop').classList.add('wans');
-  const was = boxOf(w); mark(ok ? 2 : 0); const b = boxOf(w), got = was < 4 && b >= 4; if (got) W.got.push(w);
-  $('#wl4').innerHTML = `${steps(b, was)}<span class="${got ? 'got' : ''}">${got ? 'Öğrenildi! ' : ''}${inDays(dueOf(w))}</span>`; if (en) hear(w.w); if (got) tone(3);
+  const was = boxOf(w); mark(ok ? 2 : 0); const b = boxOf(w), got = was < 4 && b >= 4 && !c.far; if (got) W.got.push(w);
+  $('#wl4').innerHTML = `${steps(b, was)}<span class="${got ? 'got' : ''}">${c.far ? 'Orta seviye, biliyorsun: 3 hafta sonra' : `${got ? 'Öğrenildi! ' : ''}${inDays(dueOf(w))}`}</span>`; if (en) hear(w.w); if (got) tone(3);
   const ms = linger(got ? 1900 : 1300); if (ok && ms) W.tm = setTimeout(act.wnext, ms); cardTap(act.wnext, () => clearTimeout(W.tm)); $('#dgo').innerHTML = goBtn('wnext', ok, ms); oneScreen();
 };
 // a long word with its parts can push the choices off the screen: then the least needed gives way, only on that card
@@ -136,8 +136,8 @@ function drag(c, show) {
 const step = () => { W.i++; if (W.i < W.q.length) draw(); else end(); };
 const count = (as = 'r') => { tick(as); /* before the day's total: the first count takes that over */ const k = dayKey(), d = N.days[k] = N.days[k] || [0, 0, 0, 0]; d[3]++; W.seen++; save(); };
 act.wopen = () => { buzz(); W.q[W.i].open = 1; draw(); };
-const mark = g => { const c = W.q[W.i], from = boxOf(c.w); if ((!c.again && !(c.free && g)) || g === 0) grade(c.w.id, g); if (boxOf(c.w) > from && boxOf(c.w) < 4) (W.up = W.up || []).push({ w: c.w, from }); /* before its day, a right answer changes nothing */ if (!c.again) { count(); W.rev++; if (g) W.ok++; else W.bad.push(c.w); } if (g === 0 && !(c.again > 2)) W.q.splice(Math.min(W.q.length, W.i + 5), 0, { w: c.w, again: (c.again || 0) + 1 }); save(); keepW(W.i + 1); };
-act.wg = g => { g = +g; W.q[W.i].r = g ? 1 : 0; buzz(g ? 1 : 2); const w = W.q[W.i].w, was = boxOf(w); mark(g); if (was < 4 && boxOf(w) >= 4) { W.got.push(w); tone(3); } const go = liftCard($('.card')); step(); go(g ? 1 : -1); };
+const mark = g => { const c = W.q[W.i], from = boxOf(c.w); if ((!c.again && !(c.free && g)) || g === 0) grade(c.w.id, g); c.far = 0; if (g === 2 && advanced() && !c.w.own && c.w.d < 3 && !c.again && boxOf(c.w) < 4) { farAway(c.w.id); c.far = 1; } /* a middle-level word known at once is not worth coming back to soon */ if (boxOf(c.w) > from && boxOf(c.w) < 4) (W.up = W.up || []).push({ w: c.w, from }); /* before its day, a right answer changes nothing */ if (!c.again) { count(); W.rev++; if (g) W.ok++; else W.bad.push(c.w); } if (g === 0 && !(c.again > 2)) W.q.splice(Math.min(W.q.length, W.i + 5), 0, { w: c.w, again: (c.again || 0) + 1 }); save(); keepW(W.i + 1); };
+act.wg = g => { g = +g; W.q[W.i].r = g ? 1 : 0; buzz(g ? 1 : 2); const c = W.q[W.i], w = c.w, was = boxOf(w); mark(g); if (was < 4 && boxOf(w) >= 4 && !c.far) { W.got.push(w); tone(3); } const go = liftCard($('.card')); step(); go(g ? 1 : -1); };
 act.wlearn = () => { const c = W.q[W.i]; c.r = 1; grade(c.w.id, 0); const h = N.wh[c.w.id]; if (h && h[0] === 1) { h[2] = 2; h[3] = 0; } /* met, not missed */ W.q.splice(Math.min(W.q.length, W.i + 4), 0, { w: c.w, again: 1 }); count('f'); keepW(W.i + 1); step(); };
 act.wknow = () => { W.q[W.i].r = 1; N.kn[W.q[W.i].w.id] = 1; count(); keepW(W.i + 1); step(); };
 act.wexit = () => { clearTimeout(W.tm); const d = W.onDone; W = null; d(); };
@@ -152,15 +152,15 @@ function end() {
 let T = null;
 export const backlog = () => wordsDue().filter(w => !w.own && (N.due[w.id] || 0) < dayNo() - 6);
 // Frequent words that have never come up: sorted in seconds, so that the new words of each day are spent on ones that are really unknown.
-const unmet = w => (w.p || 0) >= 3 && N.box[w.id] == null && !N.kn[w.id] && !N.star[w.id];
-export const unsorted = () => WORDS.filter(unmet).sort((a, b) => b.rank - a.rank);
+const unmet = w => (advanced() ? w.d === 3 && (w.p || w.a) : (w.p || 0) >= 3) && N.box[w.id] == null && !N.kn[w.id] && !N.star[w.id];
+export const unsorted = () => WORDS.filter(unmet).sort((a, b) => worth(b) - worth(a));
 export const waiting = () => WORDS.filter(w => N.star[w.id] && N.box[w.id] == null && !N.kn[w.id]).length;
 // a sorting half done goes on with the same forty
 function takeSort(k, onDone, key, scan) {
   const h = getHalf(k); if (!h) return false; const by = new Map(WORDS.map(w => [w.id, w])), q = h.s.ids.map(id => by.get(id)); if (!q.every(Boolean) || h.n >= q.length) { dropHalf(k); return false; }
   T = { q, i: h.n, k: h.s.k, onDone, key: key || h.s.key || undefined, ...(scan ? { scan: 1 } : {}) }; drawT(); toast(`Kaldığın yerden: ${T.i + 1} / ${q.length}`); return true;
 }
-export async function scan(onDone, key) { if (takeSort('t:scan', onDone, key, 1)) return; const q = unsorted().slice(0, 40); if (!q.length) return toast('Sık kelimelerin hepsine baktın'); T = { q, i: 0, k: 0, onDone, key, scan: 1 }; drawT(); }
+export async function scan(onDone, key) { if (takeSort('t:scan', onDone, key, 1)) return; const q = unsorted().slice(0, 40); if (!q.length) return toast(advanced() ? 'İleri kelimelerin hepsine baktın' : 'Sık kelimelerin hepsine baktın'); T = { q, i: 0, k: 0, onDone, key, scan: 1 }; drawT(); }
 export async function triage(onDone, key) { if (takeSort('t:tri', onDone, key)) return; const q = backlog().slice(0, 40); if (!q.length) return toast('Birikmiş kelime yok'); T = { q, i: 0, k: 0, onDone, key }; drawT(); }
 function drawT(anim = 'stk') {
   const w = T.q[T.i], l = T.last;

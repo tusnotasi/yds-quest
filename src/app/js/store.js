@@ -26,6 +26,7 @@ const blank = () => ({
   yl: {}, tq: {},  // reading walked step by step: passage -> [at, right at the first try, of]; question -> when first walked
   wh: {},        // word id -> [days answered, the last of them, 1 right | 0 missed | 2 first met, days missed running]
   up: {},        // "YYYY-MM-DD" -> steps words climbed that day
+  wl: 'ileri',   // the words drawn from: past the middle level, or 'hepsi' for all
   wt: {}         // word id -> the minute its standing (box, due, known) last changed, for putting two records together
 });
 

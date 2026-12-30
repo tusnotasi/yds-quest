@@ -1,6 +1,6 @@
 // A short game with the words already met: match five and five, against the clock.
 import { N, save, dayNo, dayKey } from './store.js';
-import { WORDS } from './data.js';
+import { WORDS, advanced } from './data.js';
 import { secArt } from './art.js';
 import { $, esc, ic, act, paint as plain, buzz, tone, soundOn, pref, ring, burst } from './ui.js';
 const paint = (...a) => { plain(...a); document.body.dataset.sec = 'voc'; }; // the colour of these pages
@@ -11,7 +11,7 @@ const shuffle = l => l.map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).
 // Mostly words still being learnt, some that are settled, and frequent new ones only when there is too little to play with.
 function pool() {
   const all = WORDS.filter(w => !twin(w)), met = all.filter(w => N.box[w.id] != null && !N.kn[w.id]), young = met.filter(w => N.box[w.id] < 4).sort((a, b) => b.rank - a.rank).slice(0, 160), old = met.filter(w => N.box[w.id] >= 4);
-  let l = [...shuffle(young).slice(0, 70), ...shuffle(old).slice(0, 25)]; if (l.length < 40) { const s = new Set(l); l = l.concat(all.filter(w => !s.has(w) && !N.kn[w.id]).sort((a, b) => b.rank - a.rank).slice(0, 60 - l.length)); } return shuffle(l);
+  let l = [...shuffle(young).slice(0, 70), ...shuffle(old).slice(0, 25)]; if (l.length < 40) { const s = new Set(l); l = l.concat(all.filter(w => !s.has(w) && !N.kn[w.id] && (!advanced() || w.d === 3)).sort((a, b) => b.rank - a.rank).slice(0, 60 - l.length)); } return shuffle(l);
 }
 const board = () => G.l.filter(Boolean);
 function pull() { for (let turn = 0; turn < 2; turn++) { const i = G.q.findIndex(w => !board().includes(w) && apart(w, board())); if (i >= 0) return G.q.splice(i, 1)[0]; G.q = pool(); } return null; }

@@ -123,6 +123,7 @@ Düğmeler `data-a="ad|değer"` ile çalışır, karşılığı `act.ad`. Bölü
 
 ## İçerik ölçütleri
 
+- **Kelime seviyesi:** kullanıcı orta kelimelerin neredeyse hepsini biliyor; yeni kelime, tarama ve oyunlar varsayılan olarak yalnız ileri (3) kelimelerden gelir (`N.wl`). `tools/words-ileri.txt` akademik çekirdek (öne alınır), `tools/words-orta.txt` sınavda seyrek olduğu için zor görünen kolaylar. Yeni kelime `tools/words-new.txt` sonuna eklenir (satır numarası kimliktir), sınıfı `words-pos.txt`’ye.
 - Kaynak: `tools/pool/<harf>-*.txt`. İlk şık doğrudur, 5 şık, `=` satırı Türkçe açıklama: cevabı **cümledeki hangi ipucunun** verdiğini söyler. Yeni harf `build-bank.js` ve `data.js` içindeki kalıplara eklenir.
 - Uzunluk gerçek sınavdaki gibi. Doğru şık en uzun şık olmamalı (şans oranı beşte bir).
 - Yazdıktan sonra `node work/blindpool.js <harf> <bölüm>` ile **anahtarsız çöz**, anahtarla karşılaştır. İkinci bir şık savunulabiliyorsa değiştir.

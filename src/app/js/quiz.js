@@ -47,7 +47,7 @@ export const under = (h, q) => { const m = q.sec === 'rea' && q.s.match(/(?:unde
 // Under a wrong option: the written reason if there is one, otherwise the trap it sets.
 export const noteFor = (q, j) => { const t = j === q.a ? '' : (q.whyNot && q.whyNot[j]) || (q.trap && TRAP[q.trap[j]]) || ''; return t ? `<em lang="tr">${esc(t)}</em>` : ''; };
 // The reason for the right answer: in everyday words first (where written), the school grammar small under it.
-export const whyHTML = q => q.plain ? `<p>${md(q.plain)}</p>${q.why ? `<p class="wyt"><b>Dilbilgisi adıyla:</b> ${md(q.why)}</p>` : ''}` : q.why ? `<p>${md(q.why)}</p>` : '';
+export const whyHTML = q => q.plain ? `<p>${md(q.plain)}</p>${q.why ? `<p class="wyt"><b>${q.sec === 'gra' ? 'Dilbilgisi adıyla' : 'Kısa not' /* many cloze blanks ask for a word, not a rule */}:</b> ${md(q.why)}</p>` : ''}` : q.why ? `<p>${md(q.why)}</p>` : '';
 export const markTrap = (q, i) => { if (i >= 0 && i !== q.a && q.trap && TRAP[q.trap[i]]) N.tz[q.id] = q.trap[i]; };
 // On a phone the passage gets a grip: drag it to give the text more or less room.
 export const passageHTML = q => q.passage ? `<div class="pass en" lang="en">${under(markBlank(q.passage, q.n), q).split('\n').map(p => `<p>${p}</p>`).join('')}</div><button class="grip" data-a="grip" aria-label="Metin alanını büyüt ya da küçült"></button>` : '';

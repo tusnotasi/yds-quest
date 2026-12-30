@@ -96,6 +96,8 @@ ${done ? `${extra ? `<p class="kwhy">${md(q.why)}</p>` : ''}${SITE ? `<a class="
   // the sentence in question is brought into view inside the text's own window
   const at = !finding ? sp[c.proof[0]] : A.miss > 1 ? sp[c.proof[0]] : null;
   if (at) kp.scrollTo({ top: at.offsetTop - kp.offsetTop - kp.clientHeight * .3, behavior: first || matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+  // two struck with their reasons can push what is left to choose from off the screen: the page moves up, the question staying in view
+  if (A.phase === 'pick') { const last = box.querySelector('.yol-os').lastElementChild, d = Math.min(last.getBoundingClientRect().bottom + 40 - innerHeight, $('.yol .stem').getBoundingClientRect().top - $('.bar').getBoundingClientRect().bottom - 8); if (d > 4) scrollBy({ top: d, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); }
 }
 // a word of the question that the answering sentence also has
 const STOP = /^(that|this|with|from|which|what|when|where|about|their|there|they|them|have|been|were|will|would|than|most|some|more|into|also|only|such|because|passage|according|author|following|could|does|other|these|those|best|mainly|stated)$/;

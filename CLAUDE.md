@@ -145,7 +145,7 @@ Düğmeler `data-a="ad|değer"` ile çalışır, karşılığı `act.ad`. Bölü
 - `tools/parcalar.json`: `[kelime, parçalar, harfi harfine anlam]`; parçalar birleşince kelimeyi aynen vermeli (test denetler), kelime `words.json` içinde olmalı. Kök bilgisi gerçek olmalı: emin değilsen kelimeyi koyma. Aynı yazılıp farklı anlama gelen parça `~` ile ayrılır (`in~` değil, `in` içine).
 - `tools/karisan.txt` (benzer kelimeler): yanlış seçenek cümleye dil bilgisiyle ya da anlamca açıkça uymamalı; iki kullanımı örtüşen çiftleri (historic/historical gibi) koyma.
 - Claude’a giden hazır mesaj (`ask.js`) kişi hakkında puan, ad, hedef taşımaz; yalnız öğrenme biçimini (terimsiz anlat) ve seçtiği şıkkı söyler.
-- Zor dilbilgisi sorularının sade gerekçesi `tools/neden/*.txt` içindedir: `@kimlik`, `+ doğrunun sade nedeni`, sonra her yanlış için `şık | neden olmaz`. Şık sözüyle eşleşir; şık değişirse ya da biri eksikse derleme durur. Yeni zor dilbilgisi sorusu eklerken bunu da yaz (`p96` denetler). Sıradaki boşluk: zor cloze ve cümle tamamlama.
+- Zor dilbilgisi sorularının ve cloze boşluklarının sade gerekçesi `tools/neden/*.txt` içindedir: `@kimlik`, `+ doğrunun sade nedeni`, sonra her yanlış için `şık | neden olmaz`. Şık sözüyle eşleşir; şık değişirse ya da biri eksikse derleme durur. Yeni zor dilbilgisi ya da cloze sorusu eklerken bunu da yaz (`p96` denetler). Denemeye ayrılmış (`m`) sorunun şıkkı değişmez; tartışmalıysa notta dürüstçe söyle. Sıradaki boşluk: zor cümle tamamlama.
 - Açıklamada “ikinci şık, son şık” yazma: şıklar karışır. Şıkkı sözüyle an (`build-bank.js` durdurur).
 - Zorluk sınırları `tools/cuts.json` içinde sabittir; yeni soru eskilerin düzeyini kaydırmaz.
 

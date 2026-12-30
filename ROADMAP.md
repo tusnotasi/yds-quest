@@ -35,11 +35,7 @@ Zayıflık haritası iki haftalık cevapla, yaklaşık beş durumdan birinde as�
 
 ## Sıradaki (öncelik sırasıyla)
 
-### 1. Tahmini kendi denemeleriyle düzeltme
-Deneme başlarken tahmin saklanıyor (`g`), sonuçta “Tahmin tuttu mu” yazıyor (27.12). Düzeltme henüz yok: en az 3 deneme birikince ortalama sapmaya bak, tahmini ona göre kaydır.
-*Bitti sayılır:* benzetimde ortalama sapma küçülür; tek denemeyle tahmin oynamaz.
-
-### 2. Son iki hafta programı
+### 1. Son iki hafta programı
 Şu an yalnız son hafta için ayrı davranış var. 14 gün kala yeni kelimeyi azaltan, denemeleri sınav saatine alan, son üç günü hafifleten bir takvim.
 
 ## Sonraki içerik
@@ -69,6 +65,7 @@ Neye soru yazılacağını sınavdaki ağırlık belirler (`node tools/units.mjs
 
 ## Yapıldı (özet; ayrıntı commit geçmişinde)
 
+- **Tahmin kendi denemelerinden öğreniyor (30.12):** en az 3 tam deneme (ilk çözüm, sekizde yedisi cevaplı, en az 45 dakika; eski kısa m1-m6 hariç) sonrası tahmin, son 5 denemedeki farkın ortancasının n/(n+3) kadarı kaydırılır, en çok 8 puan, 1,5’ten küçük fark yok sayılır. Benzetim (`kalib.mjs`): tahmin 6 puan şaşıyorsa 3 denemeyle 3,3’e, 5 denemeyle 2,6’ya iner; zaten doğruysa en çok 1,4 oynar. Tek kötü gün ortancayı oynatmaz. Gelişim’de, “nasıl hesaplanıyor”da ve deneme sonucunda ne yapıldığı yazar. **Ölçülmedi:** gerçek denemelerle; kullanıcı henüz tam deneme çözmedi olabilir.
 - **Her yanlışın nedeni, zor cümle tamamlama (30.12):** 155 zor sorunun hepsine doğrunun gerekçesi ve dört yanlışın nedeni; 155’i de telefonda tek ekrana sığıyor. Yazarken ikinci bir şıkkın da mantıklı bir cümle kurduğu yedi soru bulundu ve düzeltildi (`s11`, `s16`, `s34`, `nz9`, `nz11`, `nz13`, `d2-28`); denemeye ayrılmış `nu7` değişmedi, notu durumu söylüyor. Böylece dilbilgisi, cloze ve cümle tamamlamanın zor soruları tamam (609). **Açık iş:** anahtarsız bağımsız çözüm yapılmadı; eski ve orta düzey cümle tamamlamalarda benzer çift anlamlılık olabilir.
 - **Yanlışlarının kuralları (30.12):** kaçırılan sorular konu konu, en çok açığı olan üstte; önce aklından cevapla, dokun, nedeni oku. “Eski yanlışların” yalnız günü geleni puanla soruyor; bu ise istendiğinde bütün kuralları gözden geçirmek için (son günler). Yeni kayıt alanı yok, plana satır eklenmedi. “İkisi arasında” turu da artık yazılı nedenleri gösteriyor. **Açık iş:** kullanılıyor mu ve işe yarıyor mu bilinmiyor; geri bildirim beklenecek. Paragraf soruları metin istediği için girmedi.
 - **Açıklamaların denetimi (30.12):** 454 sorunun her biri telefonda yanlış cevaplanıp ölçüldü (`tools/sigar.js`, ikinci şans açık ve kapalı): nedenler her durumda ekranda. Bulunanlar: 26 yeni not ve 16 eski not doğru şıkkı ağzından kaçırıyordu (ikinci şansı boşa çıkarıyordu); yeniler yeniden yazıldı, böyle bir not artık cevap açılmadan gösterilmiyor. “Cevabı göster” düğmesi alt çizginin altında kalabiliyordu, yukarı alındı. `p64`’ün arada bir takılmasının sebebi bulundu ve düzeltildi: süren yumuşak kaydırma, sonraki sayfayı da kaydırıyordu (`ui.js` `glide`).

@@ -96,7 +96,7 @@ Testler `site/` çıktısını dener: **önce derle.** Tek test 58 saniyede bite
 | Modül | Görevi |
 |---|---|
 | `store.js` | durum, kayıt, IndexedDB yedeği, iki cihazı birleştirme (`merge`), cevap kaydı |
-| `data.js` | bölümler (`SEC`, hedef süreler), soru seçimi (`draw`, `drawTopic`), kişiye göre zorluk (`levels`, `mixOf`), tahmin (`estimate`, `ease`), kelime aralıkları (`grade`, `STEP`) |
+| `data.js` | bölümler (`SEC`, hedef süreler), soru seçimi (`draw`, `drawTopic`), kişiye göre zorluk (`levels`, `mixOf`), tahmin (`estimate`, `ease`; en az 3 tam denemeden sonra `calibration` ile kişinin kendi sonuçlarına kaydırılır, deneme başında ham tahmin `g0` olarak saklanır; değiştirirsen `kalib.mjs`), kelime aralıkları (`grade`, `STEP`) |
 | `spots.js` / `map.js` | sınavın 42 noktası, ağırlıkları, kişiye göre soru seçimi, günün bölümleri (`daySections`) / harita sayfası |
 | `main.js` | sayfalar ve yönlendirme (`route`, `shell`, `hd`), günlük plan (`plan`), ayarlar |
 | `quiz.js` / `exam.js` | alıştırma turu, okuma sayfası, açıklamalar / 80 soruluk deneme |

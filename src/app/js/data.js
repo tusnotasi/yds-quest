@@ -235,6 +235,17 @@ const full = e => isExamId(e[3]) && !/^m\d:/.test(e[3]) || (e[1] === 'rea' ? /^n
 // How much easier than a question of the exam (on the scale of log odds): what is short is easier than what is long, and a question rated easy or medium is easier than a hard one. A right answer there says less, a wrong one more, so choosing easy rounds cannot raise the score. The sizes were chosen with tools/zorluk.mjs and tools/estsim.mjs.
 export const ease = e => { const l = full(e), d = e[6] || (isExamId(e[3]) ? 3 : 2); return isExamId(e[3]) ? l ? 0 : .2 : l ? [.45, .25, 0][d - 1] : [.55, .4, .2][d - 1]; };
 const four = p => { const k = Math.max(0, (p - .25) / .75); return k + (1 - k) * .2; };
+// How the person's own full mocks have come out against what was said before them. A first sitting with at least seven
+// answers in eight, sat for at least three quarters of an hour, counts (a retake is remembered, a paper left blank or
+// clicked through measures nothing, the first six short mocks are easier than the exam). From three on, the estimate moves by part of the middle difference: the middle one, so that one
+// bad day does not move it, and only part, because three papers are few.
+export const CALIB = { need: 3, last: 5, hold: 3, cap: 8, still: 1.5 };
+export function calibration(ex = N.ex) {
+  const d = Object.entries(ex).filter(([id, a]) => a && a.done && a.g && !(a.prev && a.prev.length) && !/^m[1-6]$/.test(id) && a.n && a.used >= 2700 && a.a.filter(x => x >= 0).length >= a.n * .875).map(([, a]) => [a.at, a.score - (a.g0 != null ? a.g0 : a.g[0])]).sort((x, y) => y[0] - x[0]).slice(0, CALIB.last).map(x => x[1]).sort((x, y) => x - y);
+  const n = d.length; if (n < CALIB.need) return { n, diff: 0, move: 0 };
+  const diff = n % 2 ? d[n >> 1] : (d[n / 2 - 1] + d[n / 2]) / 2, move = Math.abs(diff) < CALIB.still ? 0 : Math.max(-CALIB.cap, Math.min(CALIB.cap, diff * n / (n + CALIB.hold)));
+  return { n, diff: Math.round(diff * 10) / 10, move: Math.round(move * 10) / 10 };
+}
 export function estimate(until) {
   const base = (N.last || 65) / 100, secs = {}, all = firsts(until ? N.ev.filter(e => e[0] <= until) : N.ev); let tot = 0, v = 0;
   for (const s of SEC) {
@@ -244,7 +255,11 @@ export function estimate(until) {
     const o = N.prior[s.k]; if (o && o[1]) { const ow = Math.min(o[1], 40) * .25; obs.push([four(o[0] / o[1]), ow, .3]); w += ow; n += o[1]; }
     const p = chance(fitOdds(obs, base)); secs[s.k] = { p, n, real: r.length, exp: p * s.c }; tot += p * s.c; v += s.c * p * (1 - p) + s.c * s.c * p * (1 - p) / (w + 6);
   }
-  const need = Math.ceil(N.target * .8); return { secs, net: tot, score: tot * 1.25, sd: Math.sqrt(v) * 1.25, need, known: N.last != null || Object.keys(N.prior).length > 0 || N.ev.length > 19 };
+  // the same move at every moment asked about, so that a change over the weeks is learning and not the correction itself;
+  // it falls on the sections by how uncertain each is, so that their sum stays the whole
+  const raw = tot * 1.25, cal = calibration();
+  if (cal.move) { const open = SEC.reduce((a, s) => a + s.c * secs[s.k].p * (1 - secs[s.k].p), 0); tot = 0; for (const s of SEC) { const x = secs[s.k]; x.p = Math.max(.02, Math.min(.995, x.p + cal.move / 1.25 * x.p * (1 - x.p) / open)); x.exp = x.p * s.c; tot += x.exp; } }
+  const need = Math.ceil(N.target * .8); return { raw, cal, secs, net: tot, score: tot * 1.25, sd: Math.sqrt(v) * 1.25, need, known: N.last != null || Object.keys(N.prior).length > 0 || N.ev.length > 19 };
 }
 // The same estimate at earlier moments, oldest first, at most twelve points. Nothing before the third day of answers.
 export function trend() {

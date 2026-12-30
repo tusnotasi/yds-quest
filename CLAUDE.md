@@ -148,6 +148,7 @@ Düğmeler `data-a="ad|değer"` ile çalışır, karşılığı `act.ad`. Bölü
 
 - Ana cihaz iPhone 16 Pro Max (440×956), tek elle kullanım. Cevaptan sonra önemli her şey **tek ekranda** kalır.
 - Yazı karşıtlığı en az 4,5; dokunma alanı en az 36 piksel; açık ve koyu temada, altı renkte. `p49.js` ölçer.
+- Bugünün planında liste yalnız zorunlu işlerdir; isteğe bağlılar “İstersen” kutularına gider. Her yeni özellik plana bir satır eklemesin.
 - Hareket kısa olur, dokunmayı bekletmez, “hareketi azalt” ayarına uyar.
 - **Açıklama terimle başlamaz:** önce günlük sözle (ne zaman, kim yapıyor), terim küçük yazıyla ardından. Kullanıcı gramerde zorlandığını ve çözüm metinlerini anlamadığını söyledi.
 - Metinler Türkçe, sade, suçlamayan. Rakam varsa neyin rakamı olduğu yazar.

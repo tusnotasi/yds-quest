@@ -108,6 +108,22 @@ export async function getQ(id) {
   await loadBank(); const b = BANK.by.get(id); return b ? bankQ(b) : null;
 }
 
+// A twin of a missed question: another one that tests the same thing and has never been met, so that the next right
+// answer shows the thing was learnt and not the sentence remembered. Grammar and sentence completion have them; a
+// connector or preposition blank of a cloze text is matched by a grammar sentence. Nothing else: a reading question
+// belongs to its text, a word to itself.
+export function twinOf(id, taken) {
+  if (!BANK) return null;
+  let c, u, d;
+  if (isExamId(id)) { const [e, n] = id.split(':'), x = EXAMS.find(z => z.id === e); if (!x || !x.kt) return null; c = secAt(+n).k; u = x.kt[n - 1]; }
+  else { const b = BANK.by.get(id); if (!b) return null; c = b.c; u = b.u; d = b.d; }
+  if (c === 'clo') { u = u === 'b' ? '5' : u === 'e' ? '7' : ''; c = 'gra'; } else if (c !== 'gra' && c !== 'com') return null;
+  if (!u) return null;
+  const wait = held(), seen = lastSeen(), l = BANK.items.filter(x => x.c === c && x.u === u && x.p == null && !x.ret && x.id !== id && !N.flags[x.id] && !N.er[x.id] && !seen[x.id] && !taken.has(x.id) && !wait(x) && !(x.id[0] === 'd' && N.ex['m' + x.id[1]]));
+  if (!l.length) return null;
+  const near = x => Math.abs((x.d || 2) - (d || 2)), best = Math.min(...l.map(near)), top = l.filter(x => near(x) === best);
+  return top[Math.random() * top.length | 0].id;
+}
 export const lastSeen = () => { const m = {}; for (const e of N.ev) m[e[3]] = e[0]; for (const id in N.tq) if (!(m[id] > N.tq[id])) m[id] = N.tq[id]; return m; };
 export const LEVEL = ['Karışık', 'Kolay', 'Orta', 'Zor'];
 // ---- how hard the next round should be for this person. Rated on the same scale, the questions of real papers are almost all hard (reading: two in three), so hard is where everybody has to arrive; easier ones are the way there.

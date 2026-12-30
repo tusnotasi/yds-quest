@@ -1,6 +1,6 @@
 // Pages, navigation, daily plan.
 import { N, save, boot, rescue, connect, onRemote, sync, dayNo, dayKey, errorsDue, errorsOpen, errorsDay, streak, mins, worked, hasOld, startOver, bringBack, todays } from './store.js';
-import { advanced, farAway, SEC, S, PLAN, RESERVED, examDone, hasPast, hasFull, EXAMS, GUIDE, WORDS, setReader, loadCore, loadBank, draw, drawMini, drawTopic, topicStats, weakTopics, BANK, TRAP, QT, readStats, estimate, priorities, getQ, secAt, isExamId, wordsDue, wordsNew, trend, wordDay, drawOrder, planOrder, LEVEL, levels, mixOf , BAG, drawWords } from './data.js';
+import { advanced, farAway, twinOf, SEC, S, PLAN, RESERVED, examDone, hasPast, hasFull, EXAMS, GUIDE, WORDS, setReader, loadCore, loadBank, draw, drawMini, drawTopic, topicStats, weakTopics, BANK, TRAP, QT, readStats, estimate, priorities, getQ, secAt, isExamId, wordsDue, wordsNew, trend, wordDay, drawOrder, planOrder, LEVEL, levels, mixOf , BAG, drawWords } from './data.js';
 import { tablePage, round, bagDue, bagKnown, takeUp } from './baglac.js';
 import { hunt, hunted, lastHunt, rate } from './kanit.js';
 import { sentences, sentenceDue, sentenceAll } from './cumle.js';
@@ -149,7 +149,14 @@ act.plan = async k => {
   busy(async () => start(it.t, await draw(it.sec1, it.n), () => go('bugun'), k));
 };
 async function busy(f) { try { document.body.classList.add('busy'); await f(); } catch (e) { console.error(e); toast('Yüklenemedi. Bağlantını kontrol edip yeniden dene.'); } document.body.classList.remove('busy'); }
-const errRun = (n, key, back = 'bugun') => busy(async () => { const ids = (key === 'err' || errorsDue().length ? errorsDue() : errorsOpen()).slice(0, n), qs = (await Promise.all(ids.map(getQ)))/* a removed question resolves to null */; ids.forEach((id, i) => { if (!qs[i]) delete N.er[id]; }); start('Eski yanlışların', qs.filter(Boolean), () => go(back), key); });
+// the mistakes as they are asked today: once one has been answered right, the next time brings its twin
+async function mistakes(ids) {
+  await loadBank(); const taken = new Set(), asked = ids.map(id => { const t = N.er[id] && N.er[id].b >= 1 ? twinOf(id, taken) : null; if (t) taken.add(t); return t || id; });
+  const qs = await Promise.all(asked.map(getQ)); // a removed question resolves to null
+  qs.forEach((q, i) => { if (q && asked[i] !== ids[i]) q.twinOf = ids[i]; if (!q && asked[i] === ids[i]) delete N.er[ids[i]]; });
+  return qs.filter(Boolean);
+}
+const errRun = (n, key, back = 'bugun') => busy(async () => { const ids = (key === 'err' || errorsDue().length ? errorsDue() : errorsOpen()).slice(0, n); start('Eski yanlışların', await mistakes(ids), () => go(back), key); });
 act.err = () => busy(async () => { await loadBank(); errSheet(); });
 // Old mistakes by section: which ones, and how many.
 let ES = 'all', EN = 10; const secOfId = id => isExamId(id) ? secAt(+id.split(':')[1]).k : (BANK.by.get(id) || {}).c;
@@ -158,7 +165,7 @@ function errSheet() {
   sheet(`<h2>Eski yanlışların</h2><p class="sbl">Hangi bölümden?</p><div class="chips">${[['all', 'Hepsi', open.length], ...SEC.filter(s => c[s.k]).map(s => [s.k, s.n, c[s.k]])].map(([k, n, v]) => `<button class="chip ${ES === k ? 'on' : ''}" data-a="es|${k}" aria-pressed="${ES === k}">${n} <small>${v}</small></button>`).join('')}</div>${sel('en', 'Kaç soru?', nums(ns), EN)}<div class="row"><button class="b1" data-a="ego">Başla</button></div><p class="dim sbn">${l.filter(id => due.has(id)).length} tanesinin günü geldi, onlar önce gelir.</p>`, 'setb');
 }
 act.es = k => { ES = k; buzz(); errSheet(); }; act.en = n => { EN = +n; buzz(); errSheet(); };
-act.ego = () => { closeSheet(); busy(async () => { const due = errorsDue(), h = new Set(due), l = [...due, ...errorsOpen().filter(id => !h.has(id))].filter(id => ES === 'all' ? secOfId(id) : secOfId(id) === ES).slice(0, EN), qs = (await Promise.all(l.map(getQ))).filter(Boolean); start('Eski yanlışların', qs, () => go('calis')); }); };
+act.ego = () => { closeSheet(); busy(async () => { const due = errorsDue(), h = new Set(due), l = [...due, ...errorsOpen().filter(id => !h.has(id))].filter(id => ES === 'all' ? secOfId(id) : secOfId(id) === ES).slice(0, EN); start('Eski yanlışların', await mistakes(l), () => go('calis')); }); };
 // ---- how much time there is today
 // marking an application redraws the page one is on, without jumping
 onCalendar(() => { const y = scrollY; route(); scrollTo(0, y); });
@@ -414,7 +421,7 @@ function wins() {
   return [
     [Object.entries(N.up).reduce((a, [k, v]) => a + (keys.has(k) ? v : 0), 0), 'kelime basamağı tırmandın'],
     [Object.values(N.lrn).filter(d => d > t - 7).length, 'kelime öğrendin'],
-    [Object.values(N.er).filter(e => e.b >= 4 && e.at > since).length, 'eski yanlışı kapattın'],
+    [Object.values(N.er).filter(e => e.b >= 4 && !e.moved && e.at > since).length, 'eski yanlışı kapattın'],
     [Object.values(N.ad).filter(r => r[1] >= 1 && r[0] > since).length, 'gramer konusu oturdu'],
     [Object.values(N.yl).filter(r => r[0] > since).length, 'metni adım adım yürüdün']
   ].filter(x => x[0]);

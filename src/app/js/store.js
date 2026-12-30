@@ -188,6 +188,14 @@ export async function aiPut(id, t) {
   if (db) try { await db.doc('data/users/' + uid + '/ai-' + id.replace(':', '-')).set({ t }); } catch (e) {}
 }
 
+// What a twin's answer says about the question it stood in for: right moves it on as its own right answer would; wrong
+// hands its place to the twin, which is now in the list itself, so the pile does not grow.
+export function settleTwin(id, ok) {
+  const e = N.er[id]; if (!e || e.b >= 4) return;
+  e.at = Date.now();
+  if (!ok) { e.b = 4; e.moved = 1; return; }
+  e.b++; e.due = dayNo() + [1, 3, 7, 21, 999][e.b]; if (e.b >= (crowded() ? 2 : 3)) e.b = 4;
+}
 export function logAnswer(sec, ok, id, secs, opts, hard) {
   const now = Date.now(); let t0 = now; while (N.ev.length && N.ev[N.ev.length - 1][0] >= t0) t0 = N.ev[N.ev.length - 1][0] + 1;
   N.ev.push(opts === 5 && !id.includes(':') ? [t0, sec, ok ? 1 : 0, id, Math.round(secs), 5] : [t0, sec, ok ? 1 : 0, id, Math.round(secs)]); if (hard && !id.includes(':')) { const e = N.ev[N.ev.length - 1]; if (e.length < 6) e.push(0); e.push(hard); }

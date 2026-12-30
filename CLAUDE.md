@@ -50,6 +50,7 @@ Amaç yalnızca verilen komutları yerine getirmek değil, uygulamayı proaktif 
 - **Yayına yalnız özgün içerik girer.** Başkasına ait sınav metni ne uygulamaya ne depoya konur. `tools/overlap.js` altı kelimelik ortaklığı yakalar, `tools/scan.js` yayındaki bütün metinleri tarar (beklenen: “marked as past paper 0”).
 - **Kişisel bilgi yayınlanmaz:** ad, e-posta, puanlar, ilerleme, anahtar. Kodda, commit mesajında, bu dosyada ve dış isteklerde de geçmez. `deploy.sh` denetler ve bulursa durur.
 - **Başlanmış deneme değişmez.** Denemelerin soruları değişirse eski hâli saklanır (`was`, `v` alanları), çünkü eski sonuçlar eski sorularla gösterilir.
+- **Eski yanlış bir kez doğrulanınca kardeşiyle sorulur** (`twinOf`, `settleTwin`): aynı bölüm ve konu (`u`), hiç görülmemiş, denemeye ayrılmamış. Kardeşi olmayan bölümlerde sorunun kendisi döner.
 - **İkinci şans yalnız öğretir.** Alıştırmada ilk yanlışta cevap saklanır (`yds2:ikinci`, Ayarlar’dan kapanır); tahmin, yanlış listesi ve istatistik **ilk cevaba** göre tutulur. Tanışma turunda, süreli turda ve denemede yoktur. Testler bunu kapalı açar (`phone.js`); denemek için `{ikinci:1}`.
 - **Sayılar dürüst olmalı.** Tahmini puan hata payıyla birlikte gösterilir; küçük fark başarı ya da düşüş diye sunulmaz; kaydedilmemiş veri uydurulmaz.
 - Commit mesajları İngilizce, tek satır, ne değiştiğini söyler. Kullanıcı istemedikçe pull request açma. Commit, kod ve depoya model adı yazma.

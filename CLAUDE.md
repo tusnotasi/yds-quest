@@ -98,7 +98,7 @@ Testler `site/` çıktısını dener: **önce derle.** Tek test 58 saniyede bite
 | `store.js` | durum, kayıt, IndexedDB yedeği, iki cihazı birleştirme (`merge`), cevap kaydı |
 | `data.js` | bölümler (`SEC`, hedef süreler), soru seçimi (`draw`, `drawTopic`), kişiye göre zorluk (`levels`, `mixOf`), tahmin (`estimate`, `ease`; en az 3 tam denemeden sonra `calibration` ile kişinin kendi sonuçlarına kaydırılır, deneme başında ham tahmin `g0` olarak saklanır; değiştirirsen `kalib.mjs`), kelime aralıkları (`grade`, `STEP`) |
 | `spots.js` / `map.js` | sınavın 42 noktası, ağırlıkları, kişiye göre soru seçimi, günün bölümleri (`daySections`) / harita sayfası |
-| `main.js` | sayfalar ve yönlendirme (`route`, `shell`, `hd`), günlük plan (`plan`), ayarlar |
+| `main.js` | sayfalar ve yönlendirme (`route`, `shell`, `hd`), günlük plan (`plan`), ayarlar. Son düzlük (`data.js` `stretch`): 14 gün kala yeni kelime yarıya, sınav haftasında sıfır ve yeni ders yok, son 3 gün hafif plan; Bugün’de ne değiştiği yazar (`STRETCH`, `p99`) |
 | `quiz.js` / `exam.js` | alıştırma turu, okuma sayfası, açıklamalar / 80 soruluk deneme |
 | `koc.js` | deneme koçu: süre uyarısı, tempo şeridi, sonuçta zaman haritası |
 | `cumle.js` | okuma metnini cümle cümle Türkçesiyle açan sayfa (çeviriler `tools/ceviri/`) ve zor cümlelerin yeniden sorulması (`dk` içinde `c:` kimlikleri) |

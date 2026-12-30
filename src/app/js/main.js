@@ -1,6 +1,6 @@
 // Pages, navigation, daily plan.
 import { N, save, boot, rescue, connect, onRemote, sync, dayNo, dayKey, errorsDue, errorsOpen, errorsDay, streak, mins, worked, hasOld, startOver, bringBack, todays } from './store.js';
-import { advanced, farAway, twinOf, SEC, S, PLAN, RESERVED, examDone, hasPast, hasFull, EXAMS, GUIDE, WORDS, setReader, loadCore, loadBank, draw, drawMini, drawTopic, topicStats, weakTopics, BANK, TRAP, QT, readStats, estimate, priorities, getQ, secAt, isExamId, wordsDue, wordsNew, trend, wordDay, drawOrder, planOrder, LEVEL, levels, mixOf , BAG, drawWords } from './data.js';
+import { advanced, farAway, twinOf, SEC, S, PLAN, RESERVED, examDone, hasPast, hasFull, EXAMS, GUIDE, WORDS, setReader, loadCore, loadBank, draw, drawMini, drawTopic, topicStats, weakTopics, BANK, TRAP, QT, readStats, estimate, priorities, getQ, secAt, isExamId, wordsDue, wordsNew, trend, wordDay, drawOrder, planOrder, LEVEL, levels, mixOf , BAG, drawWords, examIn, stretch } from './data.js';
 import { tablePage, round, bagDue, bagKnown, takeUp } from './baglac.js';
 import { hunt, hunted, lastHunt, rate } from './kanit.js';
 import { sentences, sentenceDue, sentenceAll } from './cumle.js';
@@ -70,7 +70,7 @@ addEventListener('hashchange', () => { const h = location.hash.slice(1); if (h &
 const hue = () => { const h = page.startsWith('calis-') && HUE[page.slice(6).split('.')[0]]; if (h && document.body.classList.contains('home')) document.body.dataset.sec = h; };
 const HUE = { konu: 'gra', okuma: 'rea', kitaplik: 'rea', yontem: 'clo', defter: 'com' };
 function route() { if (N.look && N.look !== pref('look')) { pref('look', N.look); applyPrefs(); } /* the look travels with the progress */ const [a, b] = page.split('-'); (({ bugun: today, calis: () => b === 'ders' ? lessonPage() : b === 'adim' ? adimPage() : b === 'konu' ? topics() : b && b.startsWith('konu.') ? topicPage(+b.slice(5)) : b === 'defter' ? notebook() : b === 'yanlis' ? mistakesPage({ shell, hd, badge }, () => { if (page === 'calis-yanlis') route(); }) : b === 'baglac' ? tablePage({ shell, hd }, () => go('calis-baglac')) : b === 'yontem' ? methods() : b === 'okuma' ? reading() : b === 'kitaplik' ? shelf() : S[b] ? section(b) : practice(), kelime: () => a === 'kelime' && b === 'liste' ? wordList() : b === 'hikaye' ? storyPage() : vocab(), denemeler: exams, gelisim: () => b === 'zirve' ? journeyPage({ shell, hd }) : b === 'harita' ? mapPage({ shell, hd, badge }, () => { if (page === 'gelisim-harita') route(); }) : progress(), ayarlar: () => b === 'gorunum' ? looks() : b === 'takvim' ? calendarPage({ shell, hd }) : settings() })[a] || today)(); hue(); }
-const daysLeft = () => N.exam ? Math.round((new Date(N.exam + 'T12:00') - new Date(dayKey() + 'T12:00')) / 864e5) : null;
+const daysLeft = examIn;
 
 // ---- calendar: full mocks spread evenly over the weeks left, mini mocks in between; it rebuilds itself every week
 const monday = (t = Date.now()) => { const d = new Date(t); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d; };
@@ -98,7 +98,7 @@ const lastExam = () => Object.values(N.ex).filter(a => a.done).sort((a, b) => a.
 flow.climb = key => { const p = plan(), must = p.items.filter(i => !i.opt); return must.some(i => i.k === key) ? `<div class="endc">${climbHTML(must.filter(i => p.done[i.k]).length, must.length)}</div>` : ''; }; // a finished part is seen at once, on the way up
 flow.next = () => { const p = plan(), n = p.items.map(i => live(i, p)).find(i => !p.done[i.k] && !i.opt); return n ? { a: 'plan|' + n.k, t: n.t } : null; };
 // Raised when the plan's parts or wording change: a plan made by an older version is made again (what is done stays done).
-const PLANV = 8;
+const PLANV = 9;
 // Each part of the plan as it stands now: what was done of it today comes off, and one that is used up is ticked.
 function live(i, p) {
   if (p.done[i.k]) return i;
@@ -110,17 +110,24 @@ function live(i, p) {
   const h = pending(i.k); return h && h.n ? { ...i, s: `${h.n} / ${h.ids.length} çözüldü, kaldığın yerden`, sec: Math.round(i.sec * (h.ids.length - h.n) / h.ids.length) } : i;
 }
 function plan() {
-  const d = dayKey(), M = mins(); if (N.plan && N.plan.d === d && N.plan.min === M && N.plan.v === PLANV) return N.plan;
+  const d = dayKey(), M = mins(), ph = stretch(); if (N.plan && N.plan.d === d && N.plan.min === M && N.plan.v === PLANV && (N.plan.ph || 0) === ph) return N.plan;
   const keepDone = N.plan && N.plan.d === d ? N.plan.done : {}, was = N.plan && N.plan.d === d ? N.plan.items.filter(i => keepDone[i.k] && (i.sec1 || i.foc || i.k === 'ders' || i.k === 'adim' || i.k === 'yl')) : []; let left = M * 60 - was.reduce((a, i) => a + i.sec, 0); const items = [], le = lastExam(), days = le ? dayNo(new Date(le.day + 'T12:00')) : 0;
-  const wd = wordDay(), w = wd.rev + wd.fresh; items.push({ k: 'word', t: 'Kelime', s: `${wd.rev} tekrar, ${wd.fresh} yeni`, sec: w * 14 }); left -= w * 14;
+  const wd = wordDay(), w = wd.rev + wd.fresh; if (w || wd.done) items.push({ k: 'word', t: 'Kelime', s: `${wd.rev} tekrar, ${wd.fresh} yeni`, sec: w * 14 }); left -= w * 14; // a day with no word to do does not ask for it
+  // the last three days are light on purpose: the words and old mistakes, a few questions to keep the hand in
+  if (ph === 3) {
+    const n = errorsDay(); if (n) { items.push({ k: 'err', t: 'Eski yanlışların', s: `${n} soru, en yeni kaçanlar önce`, sec: n * 80, n }); left -= n * 80; }
+    items.push(...was.filter(i => i.k !== 'err'), ...daySections(Math.min(left, 600), Math.min(M, 29), was));
+    if (missedList().length) items.push({ k: 'yd', t: 'Yanlışlarının kuralları', s: 'puansız göz at, isteğe bağlı', sec: 600, opt: 1 });
+    N.plan = { d, min: M, items, done: keepDone, v: PLANV, ph }; save(); return N.plan;
+  }
   // one lesson a day: the one that comes back, or the next new one
-  const ls = M >= 30 && !was.some(i => i.k === 'ders') ? nextLesson() : null; if (ls) { const sec = ls.again ? 120 : 300; items.push({ k: 'ders', t: ls.again ? 'Ders tekrarı' : 'Günün dersi', s: ls.l.t, sec, id: ls.l.id }); left -= sec; }
+  let ls = M >= 30 && !was.some(i => i.k === 'ders') ? nextLesson() : null; if (ls && ph === 2 && !ls.again) ls = null; /* nothing new in the exam week */ if (ls) { const sec = ls.again ? 120 : 300; items.push({ k: 'ders', t: ls.again ? 'Ders tekrarı' : 'Günün dersi', s: ls.l.t, sec, id: ls.l.id }); left -= sec; }
   // grammar walked step by step: a short part of every day of half an hour or more
   const ad = !was.some(i => i.k === 'adim') && adimNext(); if (ad) { items.push({ k: 'adim', t: 'Adım adım gramer', s: ad.t, sec: 240, id: ad.id, ...(M < 30 ? { opt: 1 } : {}) }); if (M >= 30) left -= 240; }
   // two pieces of grammar on one day: the new lesson is offered, not owed
   const dl = items.find(i => i.k === 'ders'); if (ad && M >= 30 && dl && ls && !ls.again && !ls.l.link && !ls.l.parts) { dl.opt = 1; left += dl.sec; }
   if (backlog().length >= 40) items.push({ k: 'tri', t: 'Birikmiş kelimeleri ayıkla', s: '40 kelime, 2 dakika', sec: 90, opt: 1 });
-  if (!items.some(i => i.k === 'tri') && unsorted().length >= 40) items.push({ k: 'scan', t: 'Kelime taraması', s: `40 ${advanced() ? 'ileri' : 'sık'} kelime, bildiklerini ele`, sec: 120, opt: 1 });
+  if (!ph && !items.some(i => i.k === 'tri') && unsorted().length >= 40) items.push({ k: 'scan', t: 'Kelime taraması', s: `40 ${advanced() ? 'ileri' : 'sık'} kelime, bildiklerini ele`, sec: 120, opt: 1 });
   // one reading extra, offered and never owed: the evidence hunt comes back to somebody who has tried it; otherwise, while reading is weak, a text walked step by step
   if (hunted() && Date.now() - lastHunt() > 2 * 864e5) items.push({ k: 'kv', t: 'Kanıt avı', s: '1 metin, cevabın cümlesini bul', sec: 480, opt: 1 });
   else if (M >= 30 && !was.some(i => i.k === 'yl') && estimate().secs.rea.p < .8) items.push({ k: 'yl', t: 'Paragraf adım adım', s: '1 metin: cümleyi bul, tuzağı ele', sec: 480, opt: 1 });
@@ -131,15 +138,16 @@ function plan() {
   items.push(...was, ...daySections(left, M, was));
   const sk = M >= 30 ? stubborn().length : 0; if (sk >= 10) items.push({ k: 'knk', t: 'Kelime kliniği', s: `${sk} inatçı kelimeden 5’i, isteğe bağlı`, sec: 300, opt: 1 });
   // the story is for pleasure: offered, never owed
-  const st = nextStory(); if (st && M >= 30) items.push({ k: 'hk', t: 'Hikâye', s: `${STORIES.indexOf(st) + 1}. bölüm: ${st.tr}, isteğe bağlı`, sec: 360, opt: 1, id: st.id });
+  const st = nextStory(); if (st && M >= 30 && ph < 2) items.push({ k: 'hk', t: 'Hikâye', s: `${STORIES.indexOf(st) + 1}. bölüm: ${st.tr}, isteğe bağlı`, sec: 360, opt: 1, id: st.id });
   // if the lesson has stretched the day past its time, the pattern cards give way: they can still be done
   const pt = items.find(i => i.k === 'pat'); if (ls && pt && items.filter(i => !i.opt).reduce((a, i) => a + i.sec, 0) > M * 60 + 150) { pt.opt = 1; pt.s = '10 kart, bugün isteğe bağlı'; }
   if (isWeekend() && !examWeek()) { const c = calendar(), r = c && c[0]; if (r && !r.fin && !r.e && !r.mini) items.push({ k: 'mini', t: 'Mini deneme', s: '20 soru, 45 dakika', sec: 2700, opt: 1 }); else if (r ? r.e : !le || dayNo() - days >= 6) items.push({ k: 'exam', t: r ? 'Haftalık deneme: ' + r.e.name : 'Haftalık deneme', s: '80 soru, 180 dakika', sec: 10800, opt: 1 }); }
-  N.plan = { d, min: M, items, done: keepDone, v: PLANV }; save(); return N.plan;
+  N.plan = { d, min: M, items, done: keepDone, v: PLANV, ph }; save(); return N.plan;
 }
 // the round of this part that was left half way goes on; anything else starts
 act.plan = async k => {
   const it = plan().items.find(x => x.k === k), h = pending(k); if (h && h.n) return busy(() => resume(() => go('bugun'), h.slot));
+  if (k === 'yd') return act.ydgo('');
   if (k === 'knk') return busy(() => clinic(() => go('bugun'), 'knk'));
   if (k === 'hk') return busy(() => openStory(it.id, () => go('bugun'), 'hk'));
   if (k === 'ders') return openLesson(it.id, () => go('bugun'), 'ders');
@@ -183,7 +191,7 @@ const DAY = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
 function week() { const t = new Date(), off = (t.getDay() + 6) % 7, st = streak(); return `<section class="wk"><div>${DAY.map((n, i) => { const k = dayKey(Date.now() + (i - off) * 864e5), d = N.days[k], on = d && d[0] + d[3] > 0; return `<span class="${on ? 'f' : ''} ${i === off ? 'td' : ''} ${i > off ? 'nx' : ''}"><i>${on ? ic('check') : ''}</i>${n}</span>`; }).join('')}</div><p>${st ? ic('flame') : ''}<span>${st > 1 ? `<b>${st} gün</b> üst üste` : st === 1 ? 'Seri başladı' : 'Bugün başla'}</span></p></section>`; }
 // The phone keeps the only copy, so a stale backup is worth a line.
 function bkNudge() { if (!SITE) return ''; if (!pref('first')) pref('first', dayKey()); const d = pref('bk') || pref('first'), n = dayNo() - dayNo(new Date(d + 'T12:00')), since = N.ev.length - (+pref('bkn') || 0); return n < 7 && since < (pref('bk') ? 200 : 40) ? '' : `<div class="cont"><p>${pref('bk') ? (n ? `Son yedeğin ${n} gün önce.` : `Yedekten beri ${since} soru çözdün.`) : since >= 40 ? `${since} cevabın yalnız bu telefonda. Simge silinirse gider.` : 'Henüz yedek almadın.'}</p><button class="b1 sm" data-a="bkup">Yedek al</button></div>`; }
-const badge = k => `<i class="pb" data-sec="${k}">${secArt(k)}</i>`, PB = { knk: ['voc', 'aim'], hk: ['voc', 'text'], ders: ['gra', 'bolt'], adim: ['gra', 'layers'], yl: ['rea', 'text'], cum: ['rea', 'text'], scan: ['voc', 'layers'], kv: ['tra', 'aim'], bg: ['com', 'link'], foc: ['tra', 'aim'], tri: ['voc', 'layers'], err: ['tra', 'again'], pat: ['com', 'link'], mini: ['gra', 'clock'], exam: ['gra', 'sheet'] };
+const badge = k => `<i class="pb" data-sec="${k}">${secArt(k)}</i>`, PB = { knk: ['voc', 'aim'], hk: ['voc', 'text'], ders: ['gra', 'bolt'], adim: ['gra', 'layers'], yl: ['rea', 'text'], cum: ['rea', 'text'], scan: ['voc', 'layers'], kv: ['tra', 'aim'], bg: ['com', 'link'], foc: ['tra', 'aim'], tri: ['voc', 'layers'], err: ['tra', 'again'], pat: ['com', 'link'], mini: ['gra', 'clock'], exam: ['gra', 'sheet'], yd: ['gra', 'bulb'] };
 const planBadge = k => k === 'word' ? badge('voc') : PB[k] ? `<i class="pb" data-sec="${PB[k][0]}">${ic(PB[k][1])}</i>` : badge(k.slice(4));
 // Everything left half way, wherever it was begun: one touch goes on from there. Timed games start afresh, they last a minute or so.
 function halfHTML(keys, skip, max = 12) {
@@ -214,13 +222,22 @@ function doneHTML(h) { const st = streak(); return `<div class="hs dn"><div><b d
 function tomorrowHTML() { const t = dayNo() + 1, w = Math.min(Math.max(20, Math.round(N.min * .75)), WORDS.filter(x => N.box[x.id] != null && !N.kn[x.id] && (N.due[x.id] || 0) <= t).length), r = Math.min(12, errorsOpen().filter(k => N.er[k].due <= t).length); return `<section class="tmr"><i>${ic('check')}</i><p><b>Bugünlük bu kadar yeter</b><small>Yarın seni ${[w ? w + ' kelime' : '', r ? r + ' eski yanlış' : '', 'yeni bir metin'].filter(Boolean).join(', ')} bekliyor.</small></p></section>`; }
 // what the day does not ask for stands apart, small: the list above is the whole of what is owed
 const extraHTML = (l, done) => l.length ? `<h2 class="pex">İstersen <small>zorunlu değil</small></h2><ol class="plan popt">${l.map(i => `<li class="${done[i.k] ? 'done' : ''}"><button data-a="plan|${i.k}"><span class="pt">${done[i.k] ? `<i class="pb ok">${ic('check')}</i>` : planBadge(i.k)}<em>${done[i.k] ? 'tamam' : dur(i.sec)}</em></span><b>${i.t}</b><small>${i.s.replace(/,? ?(bugün )?isteğe bağlı/g, '')}</small></button></li>`).join('')}</ol>` : '';
+// what is different in the last stretch, and why, said where the day starts
+const STRETCH = [null,
+  ['Son iki hafta', ['Yeni kelime yarıya indi: şimdi görülenin oturmaya vakti az.', 'Haftada en az bir tam denemeyi sabah, ara vermeden çöz.']],
+  ['Sınav haftası', ['Yeni kelime, yeni ders ve yeni tam deneme yok.', 'Kelimelerini ve eski yanlışlarını tekrar et, uykunu düzene koy.']],
+  ['Son üç gün', ['Plan bilerek hafif: bildiklerini taze tut.', 'Erken yat; uykusuz bir sabah çalışılmayan bir konudan pahalıdır.']]];
+function stretchHTML(dl) {
+  const x = STRETCH[stretch()]; if (!x || !dl) return '';
+  return `<section class="sdz"><h2>${x[0]} <small>sınava ${dl} gün</small></h2><ul>${x[1].map(t => `<li>${t}</li>`).join('')}${dl === 1 ? '<li>Giriş belgeni ve kimliğini bu akşam hazırla.</li>' : ''}</ul></section>`;
+}
 function today() {
   const e = estimate(), dl = daysLeft(), p = plan(), items = p.items.map(i => live(i, p)), pend = pending(), net = Math.round(e.net), gap = e.need - net, must = items.filter(i => !i.opt), done = must.filter(i => p.done[i.k]).length, all = done === must.length, nx = items.find(i => !p.done[i.k] && !i.opt);
   const h = N.days[dayKey()] || [0, 0, 0, 0];
   const tn = meetWanted() && !touchedToday() ? meetStatus().i : -1; // the first days: getting to know the person comes first
   const cta = pend ? ['res', 'Kaldığın yerden devam et', `${pend.title}, ${pend.n} / ${pend.ids.length}`] : tn >= 0 ? ['tn', `Başla: Tanışma ${tn + 1} / 4`, `${STEPS[tn][0]}, ${STEPS[tn][1]} dk`] : nx ? ['plan|' + nx.k, `${done ? 'Sıradaki' : 'Başla'}: ${nx.t}`, `${nx.s}, ${dur(nx.sec)}`] : ['quick', 'Hızlı 5 soru daha', 'Zayıf bölümlerinden, 6 dk'];
   shell(`<header class="hero${all ? ' fin1' : ''}">${homeArt(look()[1])}${all && pref('cel') !== dayKey() ? (pref('cel', dayKey()), burst()) : ''}<div class="ht"><div class="when">${dl == null ? '<button class="lnk" data-a="nav|ayarlar">Sınav tarihini seç</button>' : dl > 0 ? `<button class="lnk" data-a="nav|ayarlar-takvim">Sınava ${dl} gün · Takvim</button>` : dl === 0 ? '<span>Sınav bugün. Başarılar.</span>' : '<button class="lnk" data-a="nav|ayarlar">Yeni sınav tarihi seç</button>'}<button class="rb gear" data-a="nav|ayarlar" aria-label="Ayarlar">${ic('gear')}</button></div><h1>${all ? 'Bugün tamam' : gap > 0 ? `${N.target} için ${gap} doğru daha` : `${N.target} hedefinin üzerindesin`}</h1><button class="cta" data-a="${cta[0]}"><i>${ic('play')}</i><span><b>${esc(cta[1])}</b><small>${esc(cta[2])}</small></span></button></div>${all ? doneHTML(h) : dots(net, e.need)}</header>
-<main class="page">${remindHTML()}${bkNudge() || logoNudge()}${halfHTML(null, pend && pend.slot, 3)}${meetCard()}${week()}${weekCard(all)}${all ? tomorrowHTML() : ''}
+<main class="page">${stretchHTML(dl)}${remindHTML()}${bkNudge() || logoNudge()}${halfHTML(null, pend && pend.slot, 3)}${meetCard()}${week()}${weekCard(all)}${all ? tomorrowHTML() : ''}
 <section class="cols"><div><div class="ph"><h2>Bugünün planı <small>${done} / ${must.length}</small></h2><button data-a="tms" aria-label="Bugünün süresini değiştir">${ic('clock')}${dur(must.reduce((a, i) => a + i.sec, 0))}</button></div>${climbHTML(done, must.length)}<ol class="plan">${must.map(i => `<li class="${p.done[i.k] ? 'done' : i === nx ? 'nx' : ''}"><button data-a="plan|${i.k}">${p.done[i.k] ? `<i class="pb ok">${ic('check')}</i>` : planBadge(i.k)}<span><b>${i.t}</b><small>${i.s}</small></span>${p.done[i.k] ? '' : `<em>${dur(i.sec)}</em>`}</button></li>`).join('')}</ol>${pend ? '<p class="dim" style="margin:12px 4px">Yarım kalan seans var. <button class="lnk in" data-a="resx">Sil</button></p>' : ''}${extraHTML(items.filter(i => i.opt), p.done)}<div id="bkt">${bookHTML()}</div></div>
 <div>${winsHTML()}<h2>En çok puan buradan gelir</h2><ul class="gain">${recalled().length ? recalled().slice().sort((a, b) => b[1] - a[1]).slice(0, 3).map(([id, v]) => `<li><button data-a="spot|${id}">${badge(id.slice(0, 3))}<span><b>${SPOT[id][0]}</b><small>${num(v)} soru kaçıyor</small></span><span class="pill" style="flex:none">+${num(v * 1.25)} puan</span></button></li>`).join('') + `<li><button data-a="nav|gelisim-harita"><i class="pb" data-sec="tra">${ic('aim')}</i><span><b>Haritanın tamamı</b><small>Puanların nereden kaçıyor</small></span>${ic('next')}</button></li>` : priorities().slice(0, 3).map(x => `<li><button data-a="nav|calis-${x.k}">${badge(x.k)}<span><b>${S[x.k].n}</b><small>${num(x.lose)} soru kaçıyor</small></span><span class="pill" style="flex:none">+${num(x.lose * 1.25)} puan</span></button></li>`).join('')}</ul><div class="quk"><button data-a="quick"><i>${ic('bolt')}</i><b>Hızlı 5</b><small>6 dk</small></button><button data-a="setb"><i>${ic('tune')}</i><b>Kendi setin</b><small>sen seç</small></button><button data-a="ice|bugun"><i>${ic('up')}</i><b>Buz oyunu</b><small>${iceRecord() ? `${iceRecord()} m` : '45 sn'}</small></button><button data-a="game|bugun"><i>${ic('swap')}</i><b>Eşleştir</b><small>${(N.rec.m || [0])[0] ? `rekor ${N.rec.m[0]}` : '90 sn'}</small></button></div></div></section></main>`);
 }

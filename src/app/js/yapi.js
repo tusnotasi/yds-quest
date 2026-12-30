@@ -97,6 +97,12 @@ export function why(chosen, right, sentence) {
   if (!out.length && a.c !== b.c) out.push({ k: 'Süreklilik tutmuyor', t: b.c ? 'Cümle o sırada sürmekte olan bir işi anlatıyor; bu şık onu bitmiş bir iş gibi söylüyor.' : 'Cümle bitmiş bir işi anlatıyor; bu şık onu hâlâ sürüyormuş gibi söylüyor.' });
   return out;
 }
+// Does a note written against one choice name the right one? The second chance shows such a note only afterwards.
+export function gives(note, chosen, right) {
+  const low = t => String(t || '').toLocaleLowerCase('en').replace(/[’‘]/g, "'"), n = low(note), w = low(chosen), a = low(right), parts = a.split(' / ');
+  const has = (t, x) => new RegExp('(?<![a-z])' + x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![a-z])').test(t);
+  return a.length > 2 && !has(w, a) && has(n, a) || [...n.matchAll(/“([^”]+)”|'([^']+)'/g)].some(m => { const x = m[1] || m[2]; return x === a && x !== w || parts.length > 1 && parts.includes(x) && !w.split(' / ').includes(x); });
+}
 // a word in the sentence that shows the time, only when it agrees with the right answer
 const CLUE = [
   ['untilnow', /\b(since|so far|recently|lately|over the (last|past) [a-z]+( years| months| decades)?|for the (last|past) [a-z]+ (years|months|decades)|up to now)\b/i],

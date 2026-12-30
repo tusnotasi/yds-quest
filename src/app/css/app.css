@@ -486,7 +486,7 @@ mark.lk{background:color-mix(in srgb,#e8a33d 30%,transparent);color:inherit;bord
 .yrm{margin-bottom:14px}.yrm h2{margin-top:0}.yr{display:flex;align-items:stretch}.yr+.yr{border-top:1px solid var(--line)}.yr .rw{flex:1;min-width:0;border:0}.yrx{flex:none;width:52px;display:grid;place-items:center;color:var(--dim)}.yrx .ic{width:18px;height:18px}
 .yrm-more{display:block;width:100%;min-height:44px;border-top:1px solid var(--line);color:var(--rose);font-weight:600;font-size:.92rem}
 /* a second chance after a miss */
-.fb.try h3{background:color-mix(in srgb,#e8a33d 24%,var(--card));color:var(--ink)}.fb.try p{line-height:1.5}.shw{width:100%;margin-top:10px}
+.fb.try h3{background:color-mix(in srgb,#e8a33d 24%,var(--card));color:var(--ink)}.fb.try p{line-height:1.5}.shw{width:100%;margin-top:10px}#fb:has(.shw){scroll-margin-bottom:calc(env(safe-area-inset-bottom) + 10px)}
 .opts .opt.no:not(.done) em{display:block}
 /* the story */
 .bcn{display:block;width:100%;height:auto;aspect-ratio:360/150}.bcn .beam{transform-origin:266px 46px;animation:sweep 6s ease-in-out infinite}.bcn .glow{animation:pulse 3s ease-in-out infinite}.bcn .st{animation:twinkle 4s ease-in-out infinite;animation-delay:calc(var(--i)*-.55s)}

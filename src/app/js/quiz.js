@@ -2,7 +2,7 @@
 import { saveHalf, dropHalf, halves } from './half.js';
 import { compareHTML, gistHTML, chosenHTML, confused, around } from './fark.js';
 import { termsIn } from './terim.js';
-import { feats, shaky } from './yapi.js';
+import { feats, shaky, gives } from './yapi.js';
 import { readingHelp, texts as yolTexts } from './yol.js';
 import { adimFor } from './adim.js';
 import { N, save, logAnswer, settleTwin, dayKey, dayNo } from './store.js';
@@ -149,7 +149,7 @@ const TIP = {
 };
 const secondChance = q => pref('ikinci') !== '0' && R.doneKey !== 'tn' /* the first tour measures */ && !R.timed && q.o.length > 3;
 function hintView({ q, i }) {
-  const b = $(`#opts [data-a="pick|${i}"]`); b.classList.add('no'); b.disabled = true; const note = noteFor(q, i); if (note) b.insertAdjacentHTML('beforeend', note);
+  const b = $(`#opts [data-a="pick|${i}"]`); b.classList.add('no'); b.disabled = true; const note = gives(q.whyNot && q.whyNot[i], q.o[i], q.o[q.a]) ? '' : noteFor(q, i); if (note) b.insertAdjacentHTML('beforeend', note);
   const what = chosenHTML(q, i);
   const n = q.sec === 'tra' || q.sec === 'rea' || q.sec === 'dia' ? 0 : markLinks([$('#app .quiz .stem')], q.sec === 'par' || q.sec === 'irr' ? LINKS : CLUES);
   $('#fb').innerHTML = `<div class="fb try" role="status"><h3>${ic('again')}Bu değil. Bir şansın daha var</h3>${what}<p>${(q.sec === 'gra' || q.sec === 'clo') && q.o.filter(o => feats(o)).length > 2 && !shaky(around(q), q.o[q.a]) ? 'İki soru sor. Bir: ne zaman? İki: işi özne mi yapıyor, özneye mi yapılıyor?' : TIP[q.sec] || ''}${n ? ' İşaretlediğim sözler yol gösterebilir.' : ''}</p></div><button class="b2 shw" data-a="qshow">Cevabı göster</button>`;

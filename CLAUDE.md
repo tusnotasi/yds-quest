@@ -44,6 +44,7 @@ Amaç yalnızca verilen komutları yerine getirmek değil, uygulamayı proaktif 
 ## Değişmez kurallar
 
 - **İlerleme kutsaldır.** Tek kopyası telefondadır. `yds2:state` alanlarını silme, yeniden adlandırma. Yeni alan `store.js` içindeki `blank()`e eklenir, `merge()` onu bilmelidir, eski kayıt yeni kodla açılmalıdır. Kullanıcıya yedek almadan ana ekran simgesini silmesini asla söyleme: simge silinince ilerleme de silinir.
+- **Yapılan çalışma görünür olmalı.** Kayıt tutulsa bile kullanıcı göremiyorsa “kaydetmemiş” sanır: aynı iş geri geldiğinde geçmişini söyle, neden geldiğini yaz.
 - **Yarıda bırakılan çalışma görünür.** Uygulama her an kapatılabilir: her cevap hemen kaydedilir, plan ve sayfalar yapılanı düşerek gösterir, aynı işe dönünce kaldığı yerden sürer. Plan yazıları veya parçaları değişirse `PLANV` yükseltilir. **Yeni bir tur türü eklersen** her cevapta yerini `half.js` ile sakla (yalnız plan sayacı yetmez), aynı girişten dönünce kaldığı yerden aç ve `tools/p79.js` içine ekle. Süreli oyunlar (45-90 sn) bunun dışındadır.
 - **İçerik anahtarı değişmez.** Telefondaki uygulama aynı anahtarla açılır; değişirse kullanıcı kendi içeriğine giremez. `build-site.js` bu yüzden anahtar yoksa durur.
 - **Yayına yalnız özgün içerik girer.** Başkasına ait sınav metni ne uygulamaya ne depoya konur. `tools/overlap.js` altı kelimelik ortaklığı yakalar, `tools/scan.js` yayındaki bütün metinleri tarar (beklenen: “marked as past paper 0”).
@@ -105,7 +106,7 @@ Testler `site/` çıktısını dener: **önce derle.** Tek test 58 saniyede bite
 | `sinavlar.js` / `takvim.js` | sınav ve başvuru tarihleri (tek yer; derleme `yds-takvimi.ics` yazar) / Bugün uyarısı ve takvim sayfası (`bv`). Tarih uydurma: kaynağı ve bakıldığı günü yaz |
 | `hikaye.js` | bölüm bölüm hikâye: işaretli kelimeler, paragraf Türkçesi, sesli okuma, bölüm sonu yoklaması (`hk`; içerik `tools/hikaye.txt`) |
 | `yapi.js` / `fark.js` / `terim.js` | fiil yapısını biçiminden tanıma ve “ne zaman? kim yapıyor?” gerekçesi / yanlışta “Fark ne?” ve “İkisi arasında” turu (`cp`) / dokunulan gramer terimleri. Yapı tanınmıyorsa ya da cümle gerçek dışıysa (if, wish, high time), boşluktan önce modal/to varsa, tek kelime hem V2 hem V3 olabiliyorsa **hiçbir şey söyleme** (`shaky`, `lone`) |
-| `adim.js` | adım adım gramer: ipucu sözüne dokun, “ne zaman / kim yapıyor” de, boşluğu doldur; her yanlış şıkkın nedeni elle yazılı (`ad`; içerik `tools/adim.json`) |
+| `adim.js` | adım adım gramer: ipucu sözüne dokun, “ne zaman / kim yapıyor” de, boşluğu doldur; her yanlış şıkkın nedeni elle yazılı (`ad`; içerik `tools/adim.json`, konu başına 12 cümle, turda 6). Kaçan sınav sorusundan konuya kestirme (`adimFor`) |
 | `klinik.js` | kelime kliniği: en alt basamakta kalan kelimelerden 5’i; tanı, kendi ipucunu yaz, anlamından seç, harflerden kur (`mn` ipucu, `lp` geri düşme sayısı) |
 | `half.js` | yarım kalan turlar (`yds2:half`): her tür için bir kayıt; “Yarım kalanlar” kutusu buradan okur |
 | `parca.js` | kelimeyi ön ek, kök, son ek olarak gösteren bloklar (ders, kelime kartı, sözlük penceresi) |
@@ -113,7 +114,7 @@ Testler `site/` çıktısını dener: **önce derle.** Tek test 58 saniyede bite
 | `zirve.js` | uzun tırmanış: cevaplar metre, dokuz gerçek dağ, uçan metreler, zirve kutlaması (hepsi `N.days`’ten okunur) |
 | `tanisma.js` | geçmişi olmayan kişiye 4 adımlık tanışma turu |
 | `baglac.js` | bağlaç tablosu, iki adımlı tur, kart penceresi (içerik `tools/baglac.txt`) |
-| `words.js` / `drill.js` / `game.js` | kelime tekrarı / sekiz kart türü ve defter testi / eşleştirme |
+| `words.js` / `drill.js` / `game.js` | kelime tekrarı (her kart geçmişini söyler: `wh`; üst üste bilinemeyen kelime sorulmadan önce yeniden gösterilir; sıra karışır) / sekiz kart türü ve defter testi / eşleştirme |
 | `notes.js`, `weekly.js`, `medal.js`, `books.js`, `ask.js` | defter, haftalık özet, rozetler, kitaplık, sözlük penceresi |
 | `ui.js`, `art.js`, `carry.js` | ortak parçalar ve hareketler / çizimler / aktarım kodu |
 

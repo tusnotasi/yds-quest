@@ -23,6 +23,7 @@ const blank = () => ({
   rs: [],        // reading speed: [time, words a minute, words]
   lrn: {},       // word id -> the day it was learnt, for sixty days
   plan: null, prior: {}, lx: {}, ai0: {}, old: null, tdy: null, dr: {}, drh: null, hk: {}, bv: {}, mn: {}, lp: {}, cp: {}, ad: {},
+  wh: {},        // word id -> [days answered, the last of them, 1 right | 0 missed | 2 first met, days missed running]
   wt: {}         // word id -> the minute its standing (box, due, known) last changed, for putting two records together
 });
 
@@ -75,6 +76,13 @@ async function push() {
 }
 addEventListener('visibilitychange', () => { if (document.hidden) { clearTimeout(pushT); push(); if (N.at) spare(JSON.stringify(N)); } });
 
+// The app open twice (two tabs on a computer): what the other one has just written is taken over, so that this one does
+// not write its older copy on top of it at the next answer.
+addEventListener('storage', e => {
+  if (e.key !== KEY || !e.newValue) return;
+  try { const d = JSON.parse(e.newValue); if (d && d.v && (d.at || 0) > (N.at || 0)) { N = Object.assign(blank(), d); note(); listeners.forEach(f => f('data')); } } catch (x) {}
+});
+
 // Two devices may both have worked since they last met: keep the work of both.
 export function merge(a, b) {
   const [old, neu] = (a.at || 0) <= (b.at || 0) ? [a, b] : [b, a];
@@ -99,6 +107,7 @@ export function merge(a, b) {
   o.bv = { ...old.bv }; for (const k in neu.bv || {}) if (!o.bv[k] || o.bv[k][1] <= neu.bv[k][1]) o.bv[k] = neu.bv[k];
   o.mn = { ...old.mn }; for (const k in neu.mn || {}) if (!o.mn[k] || o.mn[k][1] <= neu.mn[k][1]) o.mn[k] = neu.mn[k];
   o.lp = { ...old.lp }; for (const k in neu.lp || {}) o.lp[k] = Math.max(o.lp[k] || 0, neu.lp[k]);
+  o.wh = { ...old.wh }; for (const k in neu.wh || {}) if (!o.wh[k] || o.wh[k][1] <= neu.wh[k][1]) o.wh[k] = neu.wh[k];
   o.ad = { ...old.ad }; for (const k in neu.ad || {}) if (!o.ad[k] || o.ad[k][0] <= neu.ad[k][0]) o.ad[k] = neu.ad[k];
   o.cp = { ...old.cp }; for (const k in neu.cp || {}) if (!o.cp[k] || o.cp[k][1] <= neu.cp[k][1]) o.cp[k] = neu.cp[k];
   o.hk = { ...old.hk }; for (const k in neu.hk || {}) if (!o.hk[k] || o.hk[k][0] <= neu.hk[k][0]) o.hk[k] = neu.hk[k];

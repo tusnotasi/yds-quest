@@ -541,3 +541,7 @@ mark.lk{background:color-mix(in srgb,#e8a33d 30%,transparent);color:inherit;bord
 .adm-h{margin:10px 0 0;padding:12px 14px;border-radius:14px;border-left:3px solid var(--no);background:var(--card);box-shadow:var(--sh);line-height:1.5;animation:rise .25s var(--e) both;scroll-margin-bottom:14px}
 .adm .fb{margin:0 0 10px}.adm-h2{font-weight:700;margin:12px 0 4px}.adm-n{margin:0 0 9px;font-size:.95rem;line-height:1.45}.adm-n b{font-family:"Source Serif 4 Variable",Georgia,serif;font-size:1.05rem;display:block}
 .adm-m{padding-bottom:6px}.adm-m .en{margin:0 0 6px;font-size:1.08rem;line-height:1.5}
+/* what a word's card says of its past */
+.wgec{display:inline-block;margin:2px 0 8px;padding:3px 11px;border-radius:99px;background:var(--pale);font-size:.82rem;font-weight:650;color:var(--rose)}
+.card .wgec{align-self:center}
+.kyt b{font-weight:750}

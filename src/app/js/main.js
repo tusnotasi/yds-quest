@@ -393,10 +393,16 @@ function pileCard(bl, wd) {
   const peak = Math.max(+pref('pile') || 0, bl), gone = peak - bl; pref('pile', peak);
   return `<section class="pile"><header><span>Birikmiş kelime</span><b>${bl}</b></header>${gone ? `<div class="pbar" aria-hidden="true"><i style="width:${gone / peak * 100}%"></i></div>` : ''}<p>${gone ? `${gone} tanesi eridi. ` : ''}${wd.fresh < N.newPerDay ? 'Bunlar beklediği için yeni kelime az geliyor.' : 'Bildiklerini ayır, tekrarların hafiflesin.'}</p><button class="b1" data-a="tri">40 tanesini ayıkla <small>2 dakika, ${Math.ceil(bl / 40)} turda biter</small></button></section>`;
 }
+// that yesterday's work was kept, in numbers; it stands where the page introduces itself, so the page grows no longer
+function recordSay() {
+  const t = dayNo(), all = Object.values(N.wh), day = d => all.filter(h => h[1] === d), now = day(t).length, y = day(t - 1), miss = y.filter(h => !h[2]).length;
+  if (!now && !y.length) return '';
+  return `<span class="kyt">${y.length ? `Dün <b>${y.length}</b> kelime kaydedildi${miss ? `; bilemediğin <b>${miss}</b> tanesi bugün yine sırada` : ''}.` : ''}${now ? ` Bugün <b>${now}</b> kelime kaydedildi.` : ''}</span>`;
+}
 function vocab() {
   const s = wordStats();
   const wd = wordDay(), bl = backlog().length, un = unsorted().length;
-  shell(hd('Kelime', `En sık geçen ${s.top} kelime, önemliler üstte. Noktaya dokun.`, { x: mapHTML().replace('</svg>', '</svg><button class="vcap" hidden></button>') + (un ? `<div class="scn"><button data-a="scan">${ic('layers')}<span><b>Kelime taraması</b><small>${un} sık kelimeye henüz bakmadın</small></span>${ic('next')}</button></div>` : '') }) + `<main class="page">
+  shell(hd('Kelime', recordSay() || `En sık geçen ${s.top} kelime, önemliler üstte. Noktaya dokun.`, { x: mapHTML().replace('</svg>', '</svg><button class="vcap" hidden></button>') + (un ? `<div class="scn"><button data-a="scan">${ic('layers')}<span><b>Kelime taraması</b><small>${un} sık kelimeye henüz bakmadın</small></span>${ic('next')}</button></div>` : '') }) + `<main class="page">
 ${halfHTML(k => k === 'knk' || k.startsWith('w:') || k.startsWith('t:') || k.startsWith('d:') || k.startsWith('h:'))}<div class="tiles two"><button class="pri" data-a="wrev|due" ${s.due ? '' : 'disabled'}><em>${wd.rev || Math.min(10, s.due)}</em><b>Tekrar et</b><span>${!wd.rev && s.due ? 'bugünkü tamam, fazladan' : s.due > wd.rev ? 'başladıkların önce' : s.due ? 'bugün sırası gelenler' : 'bugün tekrar yok'}</span></button><button data-a="wrev|new"><em>${wd.fresh || Math.min(5, N.newPerDay)}</em><b>Yeni kelime</b><span>en sık çıkanlardan</span></button></div>${paceHTML(wd)}${storyCard()}
 <div class="box vqb">${stubborn().length ? rw('knk', 'aim', 'Kelime kliniği', `${stubborn().length} inatçı kelime · 5’ini 5 dakikada oturt`) : ''}${rw('lsparts', 'layers', 'Kelime parçaları', `Bilmediğin kelimeyi parçalarından çöz · ${knownOf('parts').join(' / ')} ders`)}${rw('vq', 'sheet', 'Sınav gibi 6 soru', 'Çalıştığın kelimeler, cümle içinde')}</div>
 ${pileCard(bl, wd)}

@@ -272,5 +272,12 @@ export function grade(id, g) { // 0 again, 1 hard, 2 good
   if (g === 0 && was >= 1 && !own) N.lp[id] = (N.lp[id] || 0) + 1; // a slip: it had moved up and fell back
   b = g === 0 ? 0 : g === 1 ? Math.max(1, b) : Math.min(6, b + 1); const due = t + (g === 0 ? 1 : g === 1 ? Math.max(1, Math.round(STEP[b] / 2)) : STEP[b]);
   if (was < 4 && b >= 4) { N.lrn[id] = t; for (const k in N.lrn) if (N.lrn[k] < t - 60) delete N.lrn[k]; } // the day it was learnt, for the look back at the week
-  if (own) { own.box = b; own.due = due; own.at = Date.now(); } else { N.box[id] = b; N.due[id] = due; }
+  if (own) { own.box = b; own.due = due; own.at = Date.now(); } else { N.box[id] = b; N.due[id] = due; seenWord(id, g ? 1 : 0, t); }
+}
+// what a word's card can say of its past: on how many days it was answered, the last of them, how that went (a miss
+// that day stands), and on how many days running it was missed
+function seenWord(id, ok, t) {
+  const h = N.wh[id];
+  if (h && h[1] === t) { if (!ok && h[2]) { h[2] = 0; h[3]++; } return; }
+  N.wh[id] = [(h ? h[0] : 0) + 1, t, ok, ok ? 0 : (h ? h[3] : 0) + 1];
 }

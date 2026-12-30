@@ -7,8 +7,27 @@ import { GUIDE } from './data.js';
 import { $, esc, md, ic, act, paint, bar, barMark, buzz, combo, ring, burst, awake, fin, planDone, sheet, toast, speak } from './ui.js';
 import { getHalf, saveHalf, dropHalf } from './half.js';
 import { termsIn } from './terim.js';
+import { feats } from './yapi.js';
+import { byWord } from './baglac.js';
 
 const GAP = [2, 5, 12, 30]; // days until a unit comes back, by level
+const ROUND = 6;
+// a round's sentences: up to two that were missed last time, then ones not met yet, then the rest
+function sentences(u) {
+  const r = N.ad[u.id] || [], seen = new Set(r[5] || []), missed = shuffle((r[6] || []).filter(j => u.x[j])).slice(0, 2), rest = shuffle(u.x.map((_, j) => j).filter(j => !missed.includes(j)));
+  return shuffle([...missed, ...[...rest.filter(j => !seen.has(j)), ...rest.filter(j => seen.has(j))].slice(0, ROUND - missed.length)]);
+}
+// which unit teaches what an exam question asks, where its choices make that plain
+export function adimFor(q) {
+  if (!['gra', 'clo', 'com'].includes(q.sec)) return null;
+  const o = q.o.map(x => String(x).toLowerCase().trim()), n = re => o.filter(x => re.test(x)).length, v = o.map(x => feats(x)).filter(Boolean), iff = q.sec !== 'clo' && /\bif\b/i.test(q.s);
+  const id = n(/^(who|whom|which|whose|where)$|^(in|of|to|by|at|on|for|with) (which|whom)$/) >= 3 ? 'ilgi'
+    : n(/^(would|could|might|must|may|should|can't|cannot|needn't|will)( not)? have \w+/) >= 3 ? (iff ? 'kosul' : 'modal')
+    : n(/^to \w+$/) && n(/^\w+ing$/) && n(/^(to )?\w+$/) >= 4 ? 'ing'
+    : v.length >= 3 ? (iff ? 'kosul' : new Set(v.map(x => x.p)).size > 1 ? (new Set(v.map(x => x.t)).size > 1 ? 'iki' : 'kim') : 'zaman')
+    : o.filter(x => byWord(x)).length >= 3 ? 'baglac' : '';
+  return byId(id) || null;
+}
 const units = () => GUIDE.adim || [];
 const byId = id => units().find(u => u.id === id);
 export const adimKnown = () => units().filter(u => N.ad[u.id]).length;
@@ -33,14 +52,14 @@ const rule = u => `<h2>${esc(u.t)}</h2><ul class="adm-i">${u.idea.map(x => `<li>
 export function adimOpen(id, onDone, key) {
   const u = byId(id); if (!u) return onDone(); const h = getHalf('ad:' + id), solo = !!(N.ad[id] && N.ad[id][1] >= 1);
   const go = h && h.s.list.every(j => u.x[j]) && h.n < h.of;
-  A = { u, onDone, key: key || (go && h.s.key) || undefined, list: go ? h.s.list : shuffle(u.x.map((_, j) => j)), i: go ? h.n : 0, res: go ? h.s.res : [], solo: go ? h.s.solo : solo };
+  A = { u, onDone, key: key || (go && h.s.key) || undefined, list: go ? h.s.list : sentences(u), i: go ? h.n : 0, res: go ? h.s.res : [], solo: go ? h.s.solo : solo };
   awake(true);
   if (go) { fresh(h.s.k, h.s.bad, h.s.open); toast(`Kaldığın yerden: ${A.i + 1} / ${A.list.length}`); }
   else if (!N.ad[id]) intro(); else fresh();
 }
 function intro() {
   A.lock = true; const u = A.u;
-  paint(`${bar('adexit', A.list.map(() => ({})), 0, 'gra')}<main class="drill ls adm"><div class="adm-card">${rule(u)}</div><p class="dim">${u.x.length} cümle. Her birinde sana küçük sorular soracağım; yanlış yaparsan nedenini söyleyeceğim.</p><button class="b1" data-a="adgo">Başla</button></main>`, 'run', 'next');
+  paint(`${bar('adexit', A.list.map(() => ({})), 0, 'gra')}<main class="drill ls adm"><div class="adm-card">${rule(u)}</div><p class="dim">${A.list.length} cümle. Her birinde sana küçük sorular soracağım; yanlış yaparsan nedenini söyleyeceğim.</p><button class="b1" data-a="adgo">Başla</button></main>`, 'run', 'next');
   document.body.dataset.sec = 'gra';
 }
 act.adgo = () => { if (A) fresh(); };
@@ -113,7 +132,8 @@ act.adexit = () => { awake(false); const d = A.onDone; A = null; d(); };
 function finish() {
   const of = A.list.length, ok = A.res.filter(Boolean).length, was = N.ad[A.u.id];
   const level = ok >= of - 1 ? Math.min((was ? was[1] : 0) + 1, 4) : ok >= of - 2 ? (was ? was[1] : 0) : 0;
-  N.ad[A.u.id] = [Date.now(), level, dayNo() + (level ? GAP[level - 1] : 1), ok, of];
+  const met = new Set([...(was && was[5] || []), ...A.list]); // once all have been met, the count of them starts again
+  N.ad[A.u.id] = [Date.now(), level, dayNo() + (level ? GAP[level - 1] : 1), ok, of, met.size < A.u.x.length ? [...met] : [...A.list], A.list.filter((_, n) => !A.res[n])];
   if (A.key && N.plan) N.plan.done[A.key] = 1; dropHalf('ad:' + A.u.id);
 }
 function end() {

@@ -8,6 +8,18 @@ import { secArt } from './art.js';
 import { mapHTML } from './vmap.js';
 import { getHalf, saveHalf, dropHalf } from './half.js';
 let W = null;
+const mixed = l => l.map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+// what the card says of this word's past, so that a word studied yesterday does not look new
+function past(w) {
+  if (w.own) return '';
+  const h = N.wh[w.id], t = dayNo();
+  if (!h) return N.box[w.id] == null ? 'İlk kez' : 'Daha önce çalıştın';
+  if (h[1] === t) return 'Bugün gördün';
+  return `${h[0] + 1}. gün · ${t - h[1] === 1 ? 'dün' : `${t - h[1]} gün önce`} ${h[2] === 2 ? 'tanıştın' : h[2] ? 'bildin' : 'bilemedin'}`;
+}
+const pastHTML = w => { const s = past(w); return s ? `<p class="wgec">${s}</p>` : ''; };
+// missed on two days running: shown again before it is asked
+const slipping = c => !c.intro && !c.again && !c.taught && !c.w.own && N.box[c.w.id] === 0 && (N.wh[c.w.id] ? N.wh[c.w.id][3] >= 2 && N.wh[c.w.id][1] < dayNo() : (N.lp[c.w.id] || 0) >= 2);
 const exOf = w => w.own ? null : EXS && EXS[w.i];
 // A round of one's own: words of the chosen difficulty; those that are due first, then those being learnt, then new ones.
 function pick(n, lvl) {
@@ -20,13 +32,13 @@ const TITLE = { mix: 'Günün kelimeleri', due: 'Kelime tekrarı', new: 'Yeni ke
 const wid = w => w.own ? 'own:' + w.w : w.id;
 function keepW(next) {
   if (!W) return; const k = 'w:' + W.kind; if (next >= W.q.length) { if (W.key && N.plan) { N.plan.done[W.key] = 1; save(); } return dropHalf(k); }
-  saveHalf(k, TITLE[W.kind], next, W.q.length, { q: W.q.map(c => [wid(c.w), c.intro || 0, c.again || 0, c.free || 0, c.r ?? null]), ok: W.ok, rev: W.rev, seen: W.seen, n0: W.n, bad: W.bad.map(wid), got: W.got.map(wid), key: W.key || null, num: W.num, lvl: W.lvl, day: dayKey() });
+  saveHalf(k, TITLE[W.kind], next, W.q.length, { q: W.q.map(c => [wid(c.w), c.intro || 0, c.again || 0, c.free || 0, c.r ?? null, c.taught || 0]), ok: W.ok, rev: W.rev, seen: W.seen, n0: W.n, bad: W.bad.map(wid), got: W.got.map(wid), key: W.key || null, num: W.num, lvl: W.lvl, day: dayKey() });
 }
 function takeUp(kind, onDone, key, n, lvl) {
   const h = getHalf('w:' + kind); if (!h) return false; const s = h.s;
   if (s.day !== dayKey() || (kind === 'pick' && (s.num !== n || s.lvl !== lvl))) return false;
   const by = new Map(WORDS.map(w => [w.id, w])), word = id => id.startsWith('own:') ? (N.own[id.slice(4)] ? { id, w: id.slice(4), m: N.own[id.slice(4)].m, rank: 40, own: 1 } : null) : by.get(id);
-  const q = s.q.map(([id, intro, again, free, r]) => { const w = word(id); return w && { w, ...(intro ? { intro } : {}), ...(again ? { again } : {}), ...(free ? { free } : {}), ...(r != null ? { r } : {}) }; });
+  const q = s.q.map(([id, intro, again, free, r, taught]) => { const w = word(id); return w && { w, ...(intro ? { intro } : {}), ...(again ? { again } : {}), ...(free ? { free } : {}), ...(r != null ? { r } : {}), ...(taught ? { taught } : {}) }; });
   if (!q.every(Boolean) || h.n >= q.length) { dropHalf('w:' + kind); return false; }
   // answered in another round since: a right answer changes nothing now, and it is not introduced a second time
   const rest = q.slice(h.n).filter(c => !(c.intro && (N.box[c.w.id] != null || N.kn[c.w.id])));
@@ -36,7 +48,7 @@ function takeUp(kind, onDone, key, n, lvl) {
 }
 export async function review(kind, onDone, key, n, lvl) {
   await loadExs().catch(() => {}); if (takeUp(kind, onDone, key, n, lvl)) return; const due = wordsDue(), nw = wordsNew(), wd = wordDay();
-  const q = kind === 'pick' ? pick(n, lvl) : kind === 'new' ? nw.slice(0, wd.fresh || Math.min(5, N.newPerDay)).map(w => ({ w, intro: 1 })) : kind === 'due' ? due.slice(0, wd.rev || 10).map(w => ({ w })) /* the day is done: ten more if asked for */ : [...due.slice(0, wd.rev).map(w => ({ w })), ...nw.slice(0, wd.fresh).map(w => ({ w, intro: 1 }))];
+  const q = kind === 'pick' ? pick(n, lvl) : kind === 'new' ? nw.slice(0, wd.fresh || Math.min(5, N.newPerDay)).map(w => ({ w, intro: 1 })) : kind === 'due' ? mixed(due.slice(0, wd.rev || 10)).map(w => ({ w })) /* the day is done: ten more if asked for */ : [...mixed(due.slice(0, wd.rev)).map(w => ({ w })), ...nw.slice(0, wd.fresh).map(w => ({ w, intro: 1 }))];
   if (!q.length) return toast('Bugün için kelime kalmadı'); W = { kind, q, i: 0, ok: 0, rev: 0, seen: 0, bad: [], got: [], onDone, key, n: q.length, num: n, lvl }; draw();
 }
 const hl = (s, w) => { let h = esc(s); const b = w.toLowerCase().replace(/[^a-z ]/g, '').slice(0, Math.max(4, w.length - 2)); return h.replace(new RegExp('\\b(' + b + '[a-z]*)', 'i'), '<b>$1</b>'); };
@@ -71,7 +83,7 @@ const hear = w => { if (pref('oto') === '1') speak(w); };
 function drawTest(c) {
   const w = c.w, x = exOf(w), en = c.t === 'en', gap = '<mark class="gap now">&nbsp;</mark>'; W.lock = false; clearTimeout(W.tm);
   paint(`${bar('wexit', W.q, W.i, 'voc')}
-<main class="drill wt"><div class="dtop" data-n="${Math.min(2, W.q.length - W.i - 1)}"><p class="src"><b>${c.again ? 'Yeniden' : en ? 'Cümleyi tamamla' : 'Anlamı hangisi?'}</b>${w.p ? `<span>${w.p} sınavda geçti${w.d ? ', ' + LEVEL[w.d].toLocaleLowerCase('tr') : ''}</span>` : ''}</p>${en ? `<p class="dq en${x[0].length > 90 ? ' lg' : ''}" id="wq" lang="en">${esc(x[0]).replace(formRe(w.w), gap)}</p><p class="dm">${esc(brief(w.m))}</p>` : `<h1 lang="en">${esc(w.w)}</h1><button class="say" data-a="say|${esc(w.w)}" aria-label="Dinle">${ic('sound')}</button>${x && x[0] ? `<p class="exs en" lang="en">${hl(x[0], w.w)}</p>` : ''}`}<div id="wm"></div><div id="wl4">${steps(boxOf(w))}<span></span></div></div><div class="dopts bag" id="dopts">${c.o.map((o, i) => `<button data-a="wpick|${i}" lang="${en ? 'en' : 'tr'}">${esc(en ? o.w : brief(o.m))}</button>`).join('')}</div><div id="dgo"><button class="b2 go" data-a="wpick|-1">Bilmiyorum</button></div></main>`, 'run', 'next'); if (!en) hear(w.w);
+<main class="drill wt"><div class="dtop" data-n="${Math.min(2, W.q.length - W.i - 1)}"><p class="src"><b>${c.again ? 'Yeniden' : en ? 'Cümleyi tamamla' : 'Anlamı hangisi?'}</b>${w.p ? `<span>${w.p} sınavda geçti${w.d ? ', ' + LEVEL[w.d].toLocaleLowerCase('tr') : ''}</span>` : ''}</p>${en ? `<p class="dq en${x[0].length > 90 ? ' lg' : ''}" id="wq" lang="en">${esc(x[0]).replace(formRe(w.w), gap)}</p><p class="dm">${esc(brief(w.m))}</p>${pastHTML(w)}` : `<h1 lang="en">${esc(w.w)}</h1>${pastHTML(w)}<button class="say" data-a="say|${esc(w.w)}" aria-label="Dinle">${ic('sound')}</button>${x && x[0] ? `<p class="exs en" lang="en">${hl(x[0], w.w)}</p>` : ''}`}<div id="wm"></div><div id="wl4">${steps(boxOf(w))}<span></span></div></div><div class="dopts bag" id="dopts">${c.o.map((o, i) => `<button data-a="wpick|${i}" lang="${en ? 'en' : 'tr'}">${esc(en ? o.w : brief(o.m))}</button>`).join('')}</div><div id="dgo"><button class="b2 go" data-a="wpick|-1">Bilmiyorum</button></div></main>`, 'run', 'next'); if (!en) hear(w.w);
 }
 act.wpick = i => {
   if (!W || W.lock) return; W.lock = true; const c = W.q[W.i], w = c.w, x = exOf(w), en = c.t === 'en', ok = +i >= 0 && c.o[+i] === w; buzz(ok ? 1 : 2); combo(ok); c.r = ok ? 1 : 0; barMark(W.i, ok);
@@ -84,14 +96,24 @@ act.wpick = i => {
 };
 act.wnext = () => { if (!W || !W.lock) return; clearTimeout(W.tm); W.lock = false; step(); };
 function draw() {
-  const c = W.q[W.i], w = c.w; if (!c.intro && pref('wmode') !== 'kart' && setTest(c)) return drawTest(c);
+  const c = W.q[W.i], w = c.w; if (slipping(c)) return remind(c);
+  if (!c.intro && pref('wmode') !== 'kart' && setTest(c)) return drawTest(c);
   const x = exOf(w), show = c.intro || c.open;
   paint(`${bar('wexit', W.q, W.i, 'voc')}
-<main class="card"><p class="src"><b>${c.intro ? 'Yeni kelime' : c.again ? 'Yeniden' : 'Tekrar'}</b>${w.p ? ` 19 YDS sınavının ${w.p} tanesinde geçti` : ''}</p><h1 lang="en">${esc(w.w)} <button class="rb" data-a="say|${esc(w.w)}" aria-label="Dinle">${ic('sound')}</button></h1>${x && x[0] ? `<p class="exs" lang="en">${hl(x[0], w.w)}</p>` : ''}${show ? `<div class="mean"><p>${esc(w.m)}</p></div>${mineHTML(w.id)}${partsHTML(w.w)}${x && x[1] ? `<p class="dim">${esc(x[1])}</p>` : ''}${x && x[2] ? `<div class="real"><p lang="en">${hl(x[2], w.w)}</p><small>${esc(x[3])}</small></div>` : ''}` : ''}</main>
+<main class="card"><p class="src"><b>${c.intro ? 'Yeni kelime' : c.again ? 'Yeniden' : 'Tekrar'}</b>${w.p ? ` 19 YDS sınavının ${w.p} tanesinde geçti` : ''}</p><h1 lang="en">${esc(w.w)} <button class="rb" data-a="say|${esc(w.w)}" aria-label="Dinle">${ic('sound')}</button></h1>${pastHTML(w)}${x && x[0] ? `<p class="exs" lang="en">${hl(x[0], w.w)}</p>` : ''}${show ? `<div class="mean"><p>${esc(w.m)}</p></div>${mineHTML(w.id)}${partsHTML(w.w)}${x && x[1] ? `<p class="dim">${esc(x[1])}</p>` : ''}${x && x[2] ? `<div class="real"><p lang="en">${hl(x[2], w.w)}</p><small>${esc(x[3])}</small></div>` : ''}` : ''}</main>
 <footer class="wnav">${c.intro ? '<button class="b2" data-a="wknow">Zaten biliyorum</button><button class="b1" data-a="wlearn">Öğrenmeye başla</button>' : show ? '<button class="b2 no" data-a="wg|0">Bilemedim</button><button class="b2" data-a="wg|1">Zorlandım</button><button class="b1" data-a="wg|2">Bildim</button>' : '<button class="b1" data-a="wopen">Anlamı göster</button>'}</footer>`, 'run', c.open ? 'flip' : 'next');
   drag(c, show);
   const f = $('.wnav .b1'); f && f.focus({ preventScroll: true });
 }
+// A word that keeps slipping is taught again first and asked a few cards later.
+function remind(c) {
+  const w = c.w, x = exOf(w);
+  paint(`${bar('wexit', W.q, W.i, 'voc')}
+<main class="card"><p class="src"><b>Bir daha tanış</b> Bunu üst üste bilemedin; sormadan önce göstereyim</p><h1 lang="en">${esc(w.w)} <button class="rb" data-a="say|${esc(w.w)}" aria-label="Dinle">${ic('sound')}</button></h1>${pastHTML(w)}<div class="mean"><p>${esc(w.m)}</p></div>${mineHTML(w.id)}${partsHTML(w.w)}${x && x[0] ? `<p class="exs" lang="en">${hl(x[0], w.w)}</p>` : ''}${x && x[1] ? `<p class="dim">${esc(x[1])}</p>` : ''}
+<footer class="wnav"><button class="b1" data-a="wremind">Tamam, birazdan sor</button></footer></main>`, 'run', 'next');
+  hear(w);
+}
+act.wremind = () => { if (!W) return; const c = W.q[W.i]; if (!c || c.taught) return; c.taught = 1; W.q.splice(W.i, 1); W.q.splice(Math.min(W.q.length, W.i + 3), 0, c); keepW(W.i); draw(); };
 // Tap the card to turn it; then throw it right (knew it) or left (did not).
 function drag(c, show) {
   const el = $('.card'); let x0 = null, y0, dx = 0, on = false;
@@ -111,7 +133,7 @@ const count = (as = 'r') => { tick(as); /* before the day's total: the first cou
 act.wopen = () => { buzz(); W.q[W.i].open = 1; draw(); };
 const mark = g => { const c = W.q[W.i]; if ((!c.again && !(c.free && g)) || g === 0) grade(c.w.id, g); /* before its day, a right answer changes nothing */ if (!c.again) { count(); W.rev++; if (g) W.ok++; else W.bad.push(c.w); } if (g === 0 && !(c.again > 2)) W.q.splice(Math.min(W.q.length, W.i + 5), 0, { w: c.w, again: (c.again || 0) + 1 }); save(); keepW(W.i + 1); };
 act.wg = g => { g = +g; W.q[W.i].r = g ? 1 : 0; buzz(g ? 1 : 2); const w = W.q[W.i].w, was = boxOf(w); mark(g); if (was < 4 && boxOf(w) >= 4) { W.got.push(w); tone(3); } const go = liftCard($('.card')); step(); go(g ? 1 : -1); };
-act.wlearn = () => { const c = W.q[W.i]; c.r = 1; grade(c.w.id, 0); W.q.splice(Math.min(W.q.length, W.i + 4), 0, { w: c.w, again: 1 }); count('f'); keepW(W.i + 1); step(); };
+act.wlearn = () => { const c = W.q[W.i]; c.r = 1; grade(c.w.id, 0); const h = N.wh[c.w.id]; if (h && h[0] === 1) { h[2] = 2; h[3] = 0; } /* met, not missed */ W.q.splice(Math.min(W.q.length, W.i + 4), 0, { w: c.w, again: 1 }); count('f'); keepW(W.i + 1); step(); };
 act.wknow = () => { W.q[W.i].r = 1; N.kn[W.q[W.i].w.id] = 1; count(); keepW(W.i + 1); step(); };
 act.wexit = () => { clearTimeout(W.tm); const d = W.onDone; W = null; d(); };
 function end() {

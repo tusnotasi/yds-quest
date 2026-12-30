@@ -28,8 +28,13 @@ for(const s of [180,192,512])for(const n of ['logo','icon'])fs.copyFileSync(out+
 for(const n of ['apple-touch-icon.png','apple-touch-icon-precomposed.png'])fs.copyFileSync(out+'/i/zirve-180.png',out+'/'+n);
 const S=[[440,956],[430,932],[402,874],[393,852],[390,844]];
 const splash=S.flatMap(([w,h])=>['light','dark'].map(t=>[w,h,t])).filter(([w,h,t])=>fs.existsSync(`${out}/i/s-${w}x${h}-${t}.png`)).map(([w,h,t])=>`<link rel="apple-touch-startup-image" media="(device-width:${w}px) and (device-height:${h}px) and (-webkit-device-pixel-ratio:3) and (prefers-color-scheme:${t})" href="i/s-${w}x${h}-${t}.png?v=zirve">`).join('\n');
+// What the page may do, held by the browser itself: only its own script runs (named by its hash), and it talks to its own
+// address alone. So nothing that might get into the page (a crafted backup, a word typed in) can run or carry the key away.
+// Styles stay open: the drawings and bars set them on the elements.
+const script=`window.YDS_SITE=1;${js.replace(/<\/script/g,'<\\/script')}`;
+const csp=["default-src 'none'",`script-src 'sha256-${crypto.createHash('sha256').update(script).digest('base64')}'`,"style-src 'unsafe-inline'","img-src 'self' data: blob:","font-src 'self'","connect-src 'self'","manifest-src 'self'","worker-src 'self'","media-src 'self' blob:","base-uri 'none'","form-action 'none'","object-src 'none'","frame-src 'none'"].join('; ');
 const html=`<!DOCTYPE html>
-<html lang="tr"><head><meta charset="utf-8"><title>YDS Quest</title>
+<html lang="tr"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${csp}"><title>YDS Quest</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="YDS Quest"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -39,7 +44,7 @@ ${splash}
 <link rel="preload" href="f/hanken-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>${css}</style></head>
 <body class="boot"><div id="app"></div><div id="sheet" hidden></div><div id="toast" role="status"></div>
-<script>window.YDS_SITE=1;${js.replace(/<\/script/g,'<\\/script')}</script></body></html>`;
+<script>${script}</script></body></html>`;
 fs.writeFileSync(out+'/index.html',html);
 fs.writeFileSync(out+'/manifest.webmanifest',JSON.stringify({name:'YDS Quest',short_name:'YDS Quest',lang:'tr',id:'./',start_url:'./',scope:'./',display:'standalone',orientation:'portrait',background_color:'#a81e53',theme_color:'#a81e53',icons:[{src:'i/zirve-192.png',sizes:'192x192',type:'image/png'},{src:'i/zirve-512.png',sizes:'512x512',type:'image/png'},{src:'i/zirve-512.png',sizes:'512x512',type:'image/png',purpose:'maskable'}]}));
 fs.writeFileSync(out+'/.nojekyll','');

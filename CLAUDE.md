@@ -87,7 +87,7 @@ tools/deploy.sh "What changed"           # derle, gizlilik denetimi, yayınla, b
 tools/sakla.sh                           # özel depoya gönder (deploy.sh sonunda kendisi çağırır)
 tools/yedek.sh                           # tam proje yedeği (özel); büyük turlardan sonra kullanıcıya gönder
 ```
-Testler `site/` çıktısını dener: **önce derle.** Tek test 58 saniyede biter, bitmiyorsa böl. Süreyi aşan test tek başına bir kez yinelenir; gerçek hata yinelenmez. Geri dönüş: herkese açık depoda `git revert <commit>` ve push; telefon sonraki açılışta eski sürümü alır.
+Testler `site/` çıktısını dener: **önce derle.** Safari motoru denetimleri (`wk`, `wk2`) için önce `apt-get install -y webkit2gtk-driver xvfb`; yoksa düşerler. Tek test 58 saniyede biter, bitmiyorsa böl. Süreyi aşan test tek başına bir kez yinelenir; gerçek hata yinelenmez. Geri dönüş: herkese açık depoda `git revert <commit>` ve push; telefon sonraki açılışta eski sürümü alır.
 
 ## Mimari
 
@@ -166,6 +166,8 @@ Düğmeler `data-a="ad|değer"` ile çalışır, karşılığı `act.ad`. Bölü
 - Fotoğrafa bakmadan “tamam” deme: taşan düğme, kaybolan renk gibi hatalar yalnız fotoğrafta göründü.
 - Testi yeşile çevirmek için gevşetme. Önce hatanın uygulamada mı testte mi olduğunu bul.
 - WebKit (`webkit.js`, ders ekranları `webkit2.js`) Chromium'dan farklı taşar; ikisi de geçmeli.
+- Çalışamayan bir denetim “geçti” sayılmamalı: WebKit testleri sürücü yokken sessizce geçmişti. Yeni test hata yakaladığında `FAIL` yazsın.
+- Sayfaya satır içi `onclick=`, `eval`, dış adresli görsel ya da istek ekleme: güvenlik kuralı engeller (`p100`).
 - Ders içeriğini değiştirirken telefonda yarıda kalmış ders olabilir: kaydedilen adım yeni içerikte yoksa ders baştan başlar (`holds`).
 - Kelime seçimini değiştirmeden önce `tools/kelimesim.mjs` ile ölç. Akla yatan “aynı anda az kelime” fikri benzetimde şimdiki sıralamadan kötü çıktı: son 7 günde çalışılanlar zaten önde.
 - Sayfa sekmeleri yeniden çizilirken rengi `hue()` korur; sayfa işlevini doğrudan çağırmak yetmeyebilir.

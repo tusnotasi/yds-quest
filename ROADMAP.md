@@ -14,9 +14,9 @@ Sınavda en az 72 doğru. Her iş şu soruyla tartılır: **bu, kaç doğru kaza
 | Tam deneme | 10 (80'er soru; 7-10 bankadan kurulu), ayrıca her seferinde değişen mini deneme |
 | Kelime / kart | 3.485 kelime; 7 türde 605 kart |
 | Okuma metni | 60 uzun metin |
-| Açılış | 0,56 sn (işlemci 4 kat yavaşlatılmış bilgisayarda), cevap 25-50 ms |
-| Test | 137 otomatik koşu |
-| Kod | 18 modül, 280 KB; en büyüğü `main.js` 86 KB |
+| Açılış | 0,67 sn (işlemci 4 kat yavaşlatılmış bilgisayarda), cevap ~40 ms (30.12) |
+| Test | 142 otomatik koşu, hepsi geçiyor (30.12); Safari motoru denetimi `webkit2gtk-driver` ister |
+| Kod | 40 modül, 560 KB; en büyüğü `main.js` (~120 KB) |
 
 **Güçlü yanlar:** içerik geniş ve açıklamalı, günlük plan kendini kuruyor, internetsiz çalışıyor, hızlı, görünüm tutarlı.
 
@@ -52,7 +52,6 @@ Neye soru yazılacağını sınavdaki ağırlık belirler (`node tools/units.mjs
 ## Teknik
 
 - `main.js`: sayfaları ayrı modüllere böl (Bugün, Çalış, Gelişim, Ayarlar). Yalnız o sayfada iş yapılırken, davranışı değiştirmeden.
-- İçerik güvenlik kuralı (CSP) ekle; dışarıya istek gitmediğini testle kanıtla.
 - Testleri özel depoda her gönderimde çalıştır. Önce örnek ilerleme kaydını kişisel olmayan yapay bir kayıtla değiştirmek gerekir.
 
 ## Fikir havuzu
@@ -64,6 +63,8 @@ Neye soru yazılacağını sınavdaki ağırlık belirler (`node tools/units.mjs
 
 ## Yapıldı (özet; ayrıntı commit geçmişinde)
 
+- **Sayfa güvenlik kuralı (30.12):** telefon sürümü yalnız kendi kodunu çalıştırır (özetiyle) ve yalnız kendi adresine bağlanır (CSP, `build-site.js`). Test (`p100`): bütün sayfalarda ihlal ve dış istek yok; sayfaya zorla sokulan kod çalışmıyor, dışarıya hiçbir şey gönderilemiyor. Açılış 0,67 sn, değişmedi sayılır. Özel artifact kopyasında bu kural yok.
+- **Safari motoru denetimi aslında koşmuyormuş (30.12):** `WebKitWebDriver` kurulu olmayan ortamda `webkit.js` ve `webkit2.js` hata yazıp “geçti” sayılıyordu; bu oturumdaki önceki tam koşularda bu iki denetim yapılmadı. Artık çalışamazsa, sayfada hata ya da kural ihlali olursa düşüyor; kurulunca ikisi de geçti.
 - **Son iki hafta programı (30.12):** sınava 14 gün kala yeni kelime yarıya iner ve kelime taraması önerilmez; sınav haftasında yeni kelime ve yeni ders yok (deneme zaten yoktu); son 3 gün plan hafif (kelime tekrarı, eski yanlışlar, birkaç soru; yanlışların kuralları isteğe bağlı). Bugün sayfasında aşama ve gerekçesi, son akşam belge hatırlatması. Yapılacak kelime yoksa plan artık boş “0 tekrar, 0 yeni” satırı göstermiyor. **Ölçülmedi:** bu eşiklerin doğru sayısına etkisi; genel çalışma bilgisine dayanıyor.
 - **Tahmin kendi denemelerinden öğreniyor (30.12):** en az 3 tam deneme (ilk çözüm, sekizde yedisi cevaplı, en az 45 dakika; eski kısa m1-m6 hariç) sonrası tahmin, son 5 denemedeki farkın ortancasının n/(n+3) kadarı kaydırılır, en çok 8 puan, 1,5’ten küçük fark yok sayılır. Benzetim (`kalib.mjs`): tahmin 6 puan şaşıyorsa 3 denemeyle 3,3’e, 5 denemeyle 2,6’ya iner; zaten doğruysa en çok 1,4 oynar. Tek kötü gün ortancayı oynatmaz. Gelişim’de, “nasıl hesaplanıyor”da ve deneme sonucunda ne yapıldığı yazar. **Ölçülmedi:** gerçek denemelerle; kullanıcı henüz tam deneme çözmedi olabilir.
 - **Her yanlışın nedeni, zor cümle tamamlama (30.12):** 155 zor sorunun hepsine doğrunun gerekçesi ve dört yanlışın nedeni; 155’i de telefonda tek ekrana sığıyor. Yazarken ikinci bir şıkkın da mantıklı bir cümle kurduğu yedi soru bulundu ve düzeltildi (`s11`, `s16`, `s34`, `nz9`, `nz11`, `nz13`, `d2-28`); denemeye ayrılmış `nu7` değişmedi, notu durumu söylüyor. Böylece dilbilgisi, cloze ve cümle tamamlamanın zor soruları tamam (609). **Açık iş:** anahtarsız bağımsız çözüm yapılmadı; eski ve orta düzey cümle tamamlamalarda benzer çift anlamlılık olabilir.

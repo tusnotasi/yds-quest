@@ -105,6 +105,7 @@ Testler `site/` çıktısını dener: **önce derle.** Tek test 58 saniyede bite
 | `sinavlar.js` / `takvim.js` | sınav ve başvuru tarihleri (tek yer; derleme `yds-takvimi.ics` yazar) / Bugün uyarısı ve takvim sayfası (`bv`). Tarih uydurma: kaynağı ve bakıldığı günü yaz |
 | `hikaye.js` | bölüm bölüm hikâye: işaretli kelimeler, paragraf Türkçesi, sesli okuma, bölüm sonu yoklaması (`hk`; içerik `tools/hikaye.txt`) |
 | `yapi.js` / `fark.js` / `terim.js` | fiil yapısını biçiminden tanıma ve “ne zaman? kim yapıyor?” gerekçesi / yanlışta “Fark ne?” ve “İkisi arasında” turu (`cp`) / dokunulan gramer terimleri. Yapı tanınmıyorsa ya da cümle gerçek dışıysa (if, wish, high time), boşluktan önce modal/to varsa, tek kelime hem V2 hem V3 olabiliyorsa **hiçbir şey söyleme** (`shaky`, `lone`) |
+| `adim.js` | adım adım gramer: ipucu sözüne dokun, “ne zaman / kim yapıyor” de, boşluğu doldur; her yanlış şıkkın nedeni elle yazılı (`ad`; içerik `tools/adim.json`) |
 | `klinik.js` | kelime kliniği: en alt basamakta kalan kelimelerden 5’i; tanı, kendi ipucunu yaz, anlamından seç, harflerden kur (`mn` ipucu, `lp` geri düşme sayısı) |
 | `half.js` | yarım kalan turlar (`yds2:half`): her tür için bir kayıt; “Yarım kalanlar” kutusu buradan okur |
 | `parca.js` | kelimeyi ön ek, kök, son ek olarak gösteren bloklar (ders, kelime kartı, sözlük penceresi) |
@@ -132,6 +133,7 @@ Düğmeler `data-a="ad|değer"` ile çalışır, karşılığı `act.ad`. Bölü
 - Uzun okuma metni eklersen `tools/ceviri/` altına her cümleye bir Türkçe satır yaz; bölme kuralı `tools/split.js` (uygulamadaki kopyası `cumle.js`), sayı tutmazsa derleme durur.
 - `tools/dersler.json` (kısa dersler): `vs` cümlelerinden yalnız biri doğru olmalı; `kur` içindeki fazla parçayla ikinci bir doğru cümle kurulamamalı, aynı parçalarla kurulabilen her doğru sıralama listeye yazılmalı.
 - `tools/akis.json` (paragraf bağları): her soruda ilk şık doğrudur ve tek savunulabilir olmalı; `sira` cümlelerinin yalnız bir mantıklı sırası olmalı (her cümle öncekine bir sözle tutunsun). Bağlayıcı sözler `**` içinde.
+- `tools/adim.json` (adım adım gramer): ilk şık doğrudur, dört şık, yalnız biri savunulabilir; her yanlışın kendi nedeni yazılır; ipucu sözleri cümlede aynen geçer. Açıklama günlük sözle.
 - `tools/hikaye.txt`: her satır `İngilizce cümle|Türkçesi`; öğretilecek kelime `{metindeki biçim:kelime}` (kelime `words.json` içinde olmalı, derleme denetler). Metin özgündür; her bölümde en az 10 kelime, sorular metinden cevaplanır. Yeni kelime sözlükte yoksa `dict-extra.txt`.
 - `tools/parcalar.json`: `[kelime, parçalar, harfi harfine anlam]`; parçalar birleşince kelimeyi aynen vermeli (test denetler), kelime `words.json` içinde olmalı. Kök bilgisi gerçek olmalı: emin değilsen kelimeyi koyma. Aynı yazılıp farklı anlama gelen parça `~` ile ayrılır (`in~` değil, `in` içine).
 - `tools/karisan.txt` (benzer kelimeler): yanlış seçenek cümleye dil bilgisiyle ya da anlamca açıkça uymamalı; iki kullanımı örtüşen çiftleri (historic/historical gibi) koyma.

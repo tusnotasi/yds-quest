@@ -67,7 +67,7 @@ export function daySections(left, M, was, now = Date.now(), foc = recalled().map
   const own = (n, noText) => { const ids = choose(foc, n, noText); return ids.length ? { k: 'foc', foc: ids, n, t: 'Tam bana göre', s: `${n} soru: ${ids.map(x => SPOT[x][1]).join(', ')}`, sec: Math.round(secsOf(ids, n)) } : null; };
   if (M < 30) { // a very short day: a few questions, a text would not fit
     const l = pr.filter(x => x.k !== 'rea'), fit = l.find(x => x.turn) || l[0]; if (!fit || was.length) return items; const few = Math.max(3, Math.min(5, (left + 60) / S[fit.k].t | 0));
-    if (foc.length && !had && (!fit.turn || day % 2)) { const f = own(few, true); if (f) return [f]; } pr = [{ ...fit, few }];
+    if (foc.length && !had && (!fit.turn || day % 2)) { const f = own(few, true); if (f && f.sec <= left + 90) return [f]; /* a set of long questions would stretch a short day */ } pr = [{ ...fit, few }];
   } else if (foc.length && !had && !(M < 45 && day % 2 && pr.some(x => x.turn))) { // on short days it alternates with the section whose turn it is. Ten questions if they leave room for the section whose turn it is, otherwise five; a text only on days when a text is what helps most
     const turn = pr.find(x => x.turn), allow = Math.max(left - (turn ? 5 * S[turn.k].t : 0), left * .7), f = (text(foc[0]) ? [[10], [5], [10, 1], [5, 1]] : [[10], [10, 1], [5, 1]]).map(a => own(...a)).find(x => x && x.sec <= allow) || own(5, 1);
     if (f) { items.push(f); left -= f.sec; const in5 = new Set(f.foc.map(x => x.slice(0, 3))), next = turn && !in5.has(turn.k) ? [turn] : []; pr = M < 45 ? next.filter(x => left >= 4 * S[x.k].t) : [...next, ...pr.filter(x => x !== turn && !in5.has(x.k))]; }

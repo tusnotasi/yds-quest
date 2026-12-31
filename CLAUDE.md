@@ -150,7 +150,7 @@ Düğmeler `data-a="ad|değer"` ile çalışır, karşılığı `act.ad`. Bölü
 - Claude’a giden hazır mesaj (`ask.js`) kişi hakkında puan, ad, hedef taşımaz; yalnız öğrenme biçimini (terimsiz anlat) ve seçtiği şıkkı söyler.
 - Zor dilbilgisi, cloze ve cümle tamamlama sorularının sade gerekçesi `tools/neden/*.txt` içindedir: `@kimlik`, `+ doğrunun sade nedeni`, sonra her yanlış için `şık | neden olmaz`. Şık sözüyle (uzunsa ilk sözleri ve `…` ile) eşleşir; şık değişirse ya da biri eksikse derleme durur. Bu üç bölümde yeni zor soru eklerken bunu da yaz (`p96` denetler). **Not doğru şıkkı anmaz** (ikinci şansta cevaptan önce görünür; `yapi.js` `gives`). Denemeye ayrılmış (`m`) sorunun şıkkı değişmez; tartışmalıysa notta dürüstçe söyle. Sıradaki boşluk: orta ve kolay sorular, çeviri, yakın anlam (yalnız kullanıcı isterse). Not yazarken yanlış şık cümleyi gerçekten bozmuyorsa (not “zayıf kalır” diyorsa) şıkkı değiştir.
 - Açıklamada “ikinci şık, son şık” yazma: şıklar karışır. Şıkkı sözüyle an (`build-bank.js` durdurur).
-- Zorluk sınırları `tools/cuts.json` içinde sabittir; yeni soru eskilerin düzeyini kaydırmaz.
+- Zorluk sınırları `tools/cuts.json`, sözcük sıklığı `tools/freq.json` içinde sabittir; yeni soru eskilerin ve kelimelerin düzeyini kaydırmaz. İkisini de silme.
 
 ## Tasarım ölçütleri
 

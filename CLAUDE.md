@@ -113,6 +113,7 @@ Testler `site/` çıktısını dener: **önce derle.** Safari motoru denetimleri
 | `yol.js` | paragraf adım adım: cevabın cümlesine dokun, iki yanlışı ele (her biri tuzağını söyler), sonra seç (`yl`, `tq`). Yalnız bankada elle yazılı olanı söyler: tırnaklı alıntı, tuzak (`z`) ya da not (`n`), cümle çevirisi. Normal paragraf sorusunda da tuzağın sade anlamı ve cevap cümlesinin Türkçesi buradan gelir (`readingHelp`) |
 | `klinik.js` | kelime kliniği: en alt basamakta kalan kelimelerden 5’i; tanı, kendi ipucunu yaz, anlamından seç, harflerden kur (`mn` ipucu, `lp` geri düşme sayısı) |
 | `yanlis.js` | yanlışların kuralları: bir kez kaçırılan dilbilgisi, cloze, cümle tamamlama ve kelime soruları konu konu, boşluk açık; dokununca doğru yerine oturur, sade neden ve bir kez seçilen şık görünür. Puan ve kayıt yok, hepsi `N.ev` ile `N.cp`’den okunur. Çalış sayfasından, haritadaki nokta penceresinden ve sınav haftasında açılır |
+| `gun.js` | sınav sabahı ana sayfa (plan yok: yanına alacakların, salondaki kurallar, dakika planı; e-YDS’de cevap kâğıdı maddesi yok) ve sınavdan sonrası (sonuç günü, sıradaki hedef) |
 | `half.js` | yarım kalan turlar (`yds2:half`): her tür için bir kayıt; “Yarım kalanlar” kutusu buradan okur |
 | `parca.js` | kelimeyi ön ek, kök, son ek olarak gösteren bloklar (ders, kelime kartı, sözlük penceresi) |
 | `buz.js` | buz tırmanışı oyunu (kelime, 3 anlam, ipler, rekor `rec.c`) |

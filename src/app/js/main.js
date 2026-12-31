@@ -20,7 +20,8 @@ import { openStory, storyList, storyCard, nextStory, SERIES } from './hikaye.js'
 import { loadStories, STORIES } from './data.js';
 import { clinic, stubborn } from './klinik.js';
 import { duel, pairs } from './fark.js';
-import { remindHTML, calendarPage, onCalendar, examDays } from './takvim.js';
+import { remindHTML, calendarPage, examDays } from './takvim.js';
+import { examDayHTML, afterHTML, onGoal } from './gun.js';
 import { openExam, result, resultText, setHome, calibNote } from './exam.js';
 import { mistakesPage, missedList } from './yanlis.js';
 import { drill, knownPat, patDue, patTotal, dueOfDeck, DHUE } from './drill.js';
@@ -177,7 +178,7 @@ act.es = k => { ES = k; buzz(); errSheet(); }; act.en = n => { EN = +n; buzz(); 
 act.ego = () => { closeSheet(); busy(async () => { const due = errorsDue(), h = new Set(due), l = [...due, ...errorsOpen().filter(id => !h.has(id))].filter(id => ES === 'all' ? secOfId(id) : secOfId(id) === ES).slice(0, EN); start('Eski yanlışların', await mistakes(l), () => go('calis')); }); };
 // ---- how much time there is today
 // marking an application redraws the page one is on, without jumping
-onCalendar(() => { const y = scrollY; route(); scrollTo(0, y); });
+onGoal(() => { const y = scrollY; route(); scrollTo(0, y); });
 act.tms = () => sheet(`<h2>Bugün ne kadar vaktin var?</h2><p>Plan hemen ona göre kurulur. Bitirdiklerin yerinde kalır.</p><div class="tmg">${[[15, 'çok kısa'], [30, 'kısa'], [45, 'normal'], [60, 'dolu'], [90, 'uzun']].map(([m, n]) => `<button class="${mins() === m ? 'on' : ''}" data-a="tm|${m}" aria-pressed="${mins() === m}"><b>${m}</b><span>dakika</span><small>${n}</small></button>`).join('')}</div><p class="dim sbn">Yalnızca bugünü değiştirir. Her günkü süren ${N.min} dakika.</p>`, 'setb');
 act.tm = m => { N.tm = [dayKey(), +m]; save(); closeSheet(); buzz(); const y = scrollY; today(); scrollTo(0, y); toast(`Bugünün planı ${m} dakikaya göre kuruldu`); };
 
@@ -229,15 +230,21 @@ const STRETCH = [null,
   ['Son üç gün', ['Plan bilerek hafif: bildiklerini taze tut.', 'Erken yat; uykusuz bir sabah çalışılmayan bir konudan pahalıdır.']]];
 function stretchHTML(dl) {
   const x = STRETCH[stretch()]; if (!x || !dl) return '';
-  return `<section class="sdz"><h2>${x[0]} <small>sınava ${dl} gün</small></h2><ul>${x[1].map(t => `<li>${t}</li>`).join('')}${dl === 1 ? '<li>Giriş belgeni ve kimliğini bu akşam hazırla.</li>' : ''}</ul></section>`;
+  return `<section class="sdz"><h2>${x[0]} <small>sınava ${dl} gün</small></h2><ul>${x[1].map(t => `<li>${t}</li>`).join('')}${dl === 1 ? '<li>Giriş belgeni ve kimliğini bu akşam hazırla.</li>' : ''}</ul>${stretch() >= 2 ? '<button class="lnk sgn-l" data-a="sgplan">Sınav günü planı: hangi dakikada nerede</button>' : ''}</section>`;
+}
+// no plan, no dots, no reminders: what to take, what to do, which minute. A few words to warm up with, for those who want it
+function examDay(warm) {
+  shell(`<header class="hero">${homeArt(look()[1])}<div class="ht"><div class="when"><button class="lnk" data-a="nav|ayarlar-takvim">Takvim</button><button class="rb gear" data-a="nav|ayarlar" aria-label="Ayarlar">${ic('gear')}</button></div><h1>Bugün sınav. Başarılar.</h1>${warm ? `<button class="cta" data-a="plan|word"><i>${ic('play')}</i><span><b>Kısa ısınma: kelime</b><small>İstersen; bugün zorunlu bir şey yok</small></span></button>` : ''}</div></header>
+<main class="page nar">${examDayHTML(dayPlan())}</main>`);
 }
 function today() {
   const e = estimate(), dl = daysLeft(), p = plan(), items = p.items.map(i => live(i, p)), pend = pending(), net = Math.round(e.net), gap = e.need - net, must = items.filter(i => !i.opt), done = must.filter(i => p.done[i.k]).length, all = done === must.length, nx = items.find(i => !p.done[i.k] && !i.opt);
   const h = N.days[dayKey()] || [0, 0, 0, 0];
+  if (dl === 0) return examDay(items.find(i => i.k === 'word' && !p.done[i.k]));
   const tn = meetWanted() && !touchedToday() ? meetStatus().i : -1; // the first days: getting to know the person comes first
   const cta = pend ? ['res', 'Kaldığın yerden devam et', `${pend.title}, ${pend.n} / ${pend.ids.length}`] : tn >= 0 ? ['tn', `Başla: Tanışma ${tn + 1} / 4`, `${STEPS[tn][0]}, ${STEPS[tn][1]} dk`] : nx ? ['plan|' + nx.k, `${done ? 'Sıradaki' : 'Başla'}: ${nx.t}`, `${nx.s}, ${dur(nx.sec)}`] : ['quick', 'Hızlı 5 soru daha', 'Zayıf bölümlerinden, 6 dk'];
   shell(`<header class="hero${all ? ' fin1' : ''}">${homeArt(look()[1])}${all && pref('cel') !== dayKey() ? (pref('cel', dayKey()), burst()) : ''}<div class="ht"><div class="when">${dl == null ? '<button class="lnk" data-a="nav|ayarlar">Sınav tarihini seç</button>' : dl > 0 ? `<button class="lnk" data-a="nav|ayarlar-takvim">Sınava ${dl} gün · Takvim</button>` : dl === 0 ? '<span>Sınav bugün. Başarılar.</span>' : '<button class="lnk" data-a="nav|ayarlar">Yeni sınav tarihi seç</button>'}<button class="rb gear" data-a="nav|ayarlar" aria-label="Ayarlar">${ic('gear')}</button></div><h1>${all ? 'Bugün tamam' : gap > 0 ? `${N.target} için ${gap} doğru daha` : `${N.target} hedefinin üzerindesin`}</h1><button class="cta" data-a="${cta[0]}"><i>${ic('play')}</i><span><b>${esc(cta[1])}</b><small>${esc(cta[2])}</small></span></button></div>${all ? doneHTML(h) : dots(net, e.need)}</header>
-<main class="page">${stretchHTML(dl)}${remindHTML()}${bkNudge() || logoNudge()}${halfHTML(null, pend && pend.slot, 3)}${meetCard()}${week()}${weekCard(all)}${all ? tomorrowHTML() : ''}
+<main class="page">${stretchHTML(dl)}${afterHTML()}${remindHTML()}${bkNudge() || logoNudge()}${halfHTML(null, pend && pend.slot, 3)}${meetCard()}${week()}${weekCard(all)}${all ? tomorrowHTML() : ''}
 <section class="cols"><div><div class="ph"><h2>Bugünün planı <small>${done} / ${must.length}</small></h2><button data-a="tms" aria-label="Bugünün süresini değiştir">${ic('clock')}${dur(must.reduce((a, i) => a + i.sec, 0))}</button></div>${climbHTML(done, must.length)}<ol class="plan">${must.map(i => `<li class="${p.done[i.k] ? 'done' : i === nx ? 'nx' : ''}"><button data-a="plan|${i.k}">${p.done[i.k] ? `<i class="pb ok">${ic('check')}</i>` : planBadge(i.k)}<span><b>${i.t}</b><small>${i.s}</small></span>${p.done[i.k] ? '' : `<em>${dur(i.sec)}</em>`}</button></li>`).join('')}</ol>${pend ? '<p class="dim" style="margin:12px 4px">Yarım kalan seans var. <button class="lnk in" data-a="resx">Sil</button></p>' : ''}${extraHTML(items.filter(i => i.opt), p.done)}<div id="bkt">${bookHTML()}</div></div>
 <div>${winsHTML()}<h2>En çok puan buradan gelir</h2><ul class="gain">${recalled().length ? recalled().slice().sort((a, b) => b[1] - a[1]).slice(0, 3).map(([id, v]) => `<li><button data-a="spot|${id}">${badge(id.slice(0, 3))}<span><b>${SPOT[id][0]}</b><small>${num(v)} soru kaçıyor</small></span><span class="pill" style="flex:none">+${num(v * 1.25)} puan</span></button></li>`).join('') + `<li><button data-a="nav|gelisim-harita"><i class="pb" data-sec="tra">${ic('aim')}</i><span><b>Haritanın tamamı</b><small>Puanların nereden kaçıyor</small></span>${ic('next')}</button></li>` : priorities().slice(0, 3).map(x => `<li><button data-a="nav|calis-${x.k}">${badge(x.k)}<span><b>${S[x.k].n}</b><small>${num(x.lose)} soru kaçıyor</small></span><span class="pill" style="flex:none">+${num(x.lose * 1.25)} puan</span></button></li>`).join('')}</ul><div class="quk"><button data-a="quick"><i>${ic('bolt')}</i><b>Hızlı 5</b><small>6 dk</small></button><button data-a="setb"><i>${ic('tune')}</i><b>Kendi setin</b><small>sen seç</small></button><button data-a="ice|bugun"><i>${ic('up')}</i><b>Buz oyunu</b><small>${iceRecord() ? `${iceRecord()} m` : '45 sn'}</small></button><button data-a="game|bugun"><i>${ic('swap')}</i><b>Eşleştir</b><small>${(N.rec.m || [0])[0] ? `rekor ${N.rec.m[0]}` : '90 sn'}</small></button></div></div></section></main>`);
 }
@@ -393,6 +400,7 @@ function methods() {
   if (MT === 'syn') { synList(); $('#syq').oninput = e => { syq = e.target.value.trim(); synList(); }; }
 }
 act.mtab = k => { MT = k; buzz(); methods(); };
+act.sgplan = () => { MT = 'gun'; go('calis-yontem'); };
 function flagHTML() { const l = Object.entries(N.flags); return l.length ? `<h2>Hatalı dediğin sorular</h2><p class="dim">Bunlar artık sorulmuyor. Listeyi Claude’a gönderirsen kontrol edilip düzeltilebilir.</p><ul class="wl">${l.map(([id, f]) => `<li><button data-a="unflag|${id}"><b lang="en">${esc(f.s.slice(0, 70))}</b><span>${esc(f.o[f.a])}</span><em>geri al</em></button></li>`).join('')}</ul><div class="row"><button class="b1 sm" data-a="flagcopy">Listeyi kopyala</button></div><h2>Notlar</h2>` : ''; }
 act.unflag = id => { delete N.flags[id]; save(); notebook(); toast('Soru geri alındı'); };
 act.flagcopy = async () => { const t = 'YDS Quest’te hatalı olduğunu düşündüğüm sorular:\n\n' + Object.entries(N.flags).map(([id, f]) => `[${id}] ${f.s}\n${f.o.map((o, i) => 'ABCDE'[i] + ') ' + o).join('\n')}\nAnahtar: ${'ABCDE'[f.a]}`).join('\n\n'); await copyLate(async () => t) ? toast('Liste kopyalandı') : showCode(t); };

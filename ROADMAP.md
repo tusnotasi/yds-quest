@@ -15,7 +15,7 @@ Sınavda en az 72 doğru. Her iş şu soruyla tartılır: **bu, kaç doğru kaza
 | Kelime / kart | 3.485 kelime; 7 türde 605 kart |
 | Okuma metni | 60 uzun metin |
 | Açılış | 0,67 sn (işlemci 4 kat yavaşlatılmış bilgisayarda), cevap ~40 ms (30.12) |
-| Test | 142 otomatik koşu, hepsi geçiyor (30.12); Safari motoru denetimi `webkit2gtk-driver` ister |
+| Test | 146 otomatik koşu, hepsi geçiyor (31.12); Safari motoru denetimi `webkit2gtk-driver` ister |
 | Kod | 40 modül, 560 KB; en büyüğü `main.js` (~120 KB) |
 
 **Güçlü yanlar:** içerik geniş ve açıklamalı, günlük plan kendini kuruyor, internetsiz çalışıyor, hızlı, görünüm tutarlı.
@@ -63,6 +63,8 @@ Neye soru yazılacağını sınavdaki ağırlık belirler (`node tools/units.mjs
 
 ## Yapıldı (özet; ayrıntı commit geçmişinde)
 
+- **Bağlaçlar günlük planda (31.12):** sınavda yaklaşık 19 soruya dokunan konu, tabloyu kendiliğinden açmayana hiç sorulmuyordu (planda yalnız başlamış olana, “isteğe bağlı”). Artık yeni ya da günü gelen bağlaç varken günün 3 dakikalık turu bağlaç turu (en çok 10, günü gelenler önce; 61 bağlaç var. Kaba bir bellek benzetiminde günde bir turla sınava kadar hepsi görülüp oturuyor; yeniler için yer ayırmak sonucu neredeyse değiştirmiyor, eklenmedi), kalıp kartları “İstersen”de; hepsi oturunca ya da beklerken kartlar geri gelir. Plan satırı artmadı. Sınav haftasında yeni bağlaç yok. Yarıda kalınca planda yazar; tur sayacı tekrarlarla büyümez. Süre taşarsa son küçük bölüm turu 3 soruya iner (eski yanlışlara dokunulmaz). Geri bildirimde bak: ilk turlar zor mu geliyor.
+- Ölçülüp yapılmadı: adım adım gramer derslerini kaçan sorulara göre sıralamak (8 ders zaten 8 günde dönüyor, zayıf kalan erken geliyor; kazancı küçük).
 - **Zamanda yürüyüş (31.12):** uygulamanın saati yılbaşı, başvuru günleri, son iki hafta, sınav sabahı ve sonrasına alınıp bakıldı. Takvim ve geri sayım doğru çalışıyordu; boşluk sınav sabahı ve sonrasıydı. Sınav sabahı artık sıradan bir gün değil (`gun.js`: çıkmadan, salonda, dakika planı, istersen kelime ısınması; hatırlatma, yedek uyarısı, puan açığı yok). Sınavdan sonra: sonuç günü ve sıradaki iki oturumdan hedef seçme. Son üç günde Bugün’den sınav günü planına kestirme. Test `p102`.
 - Fikir (sınavdan sonra): gerçek sonucu yazdırıp tahminin ne kadar tuttuğunu göstermek (yeni alan gerekir).
 - **Bir çalışma günü yürüyüşü (30.12):** plan baştan sona yapılıp her ekrana bakıldı; üç pürüz bulundu ve düzeltildi: metinden kelime cümlelerinde ham `[[____]]` işareti (240 eski cloze metni), kelime turunda sayacın tekrarlarla büyümesi (artık “12 / 34, +5 tekrar”), artık olmayan bir eski yanlış yüzünden turun plandan bir eksik açılması. **Yöntem işe yaradı:** ara ara yinelenmeli.

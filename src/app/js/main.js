@@ -1,7 +1,7 @@
 // Pages, navigation, daily plan.
 import { N, save, boot, rescue, connect, onRemote, sync, dayNo, dayKey, errorsDue, errorsOpen, errorsDay, streak, mins, worked, hasOld, startOver, bringBack, todays } from './store.js';
 import { advanced, farAway, twinOf, SEC, S, PLAN, RESERVED, examDone, hasPast, hasFull, EXAMS, GUIDE, WORDS, setReader, loadCore, loadBank, draw, drawMini, drawTopic, topicStats, weakTopics, BANK, TRAP, QT, readStats, estimate, priorities, getQ, secAt, isExamId, wordsDue, wordsNew, trend, wordDay, drawOrder, planOrder, LEVEL, levels, mixOf , BAG, drawWords, examIn, stretch } from './data.js';
-import { tablePage, round, bagDue, bagKnown, takeUp } from './baglac.js';
+import { tablePage, round, bagToday, bagKnown, takeUp } from './baglac.js';
 import { hunt, hunted, lastHunt, rate } from './kanit.js';
 import { sentences, sentenceDue, sentenceAll } from './cumle.js';
 import { mapHTML } from './vmap.js';
@@ -99,12 +99,13 @@ const lastExam = () => Object.values(N.ex).filter(a => a.done).sort((a, b) => a.
 flow.climb = key => { const p = plan(), must = p.items.filter(i => !i.opt); return must.some(i => i.k === key) ? `<div class="endc">${climbHTML(must.filter(i => p.done[i.k]).length, must.length)}</div>` : ''; }; // a finished part is seen at once, on the way up
 flow.next = () => { const p = plan(), n = p.items.map(i => live(i, p)).find(i => !p.done[i.k] && !i.opt); return n ? { a: 'plan|' + n.k, t: n.t } : null; };
 // Raised when the plan's parts or wording change: a plan made by an older version is made again (what is done stays done).
-const PLANV = 9;
+const PLANV = 10;
 // Each part of the plan as it stands now: what was done of it today comes off, and one that is used up is ticked.
 function live(i, p) {
   if (p.done[i.k]) return i;
   if (i.k === 'word') { const w = wordDay(), n = w.rev + w.fresh; if (w.done && !n) { p.done.word = 1; save(); return i; } return w.done ? { ...i, s: `${w.done} tamam, ${n} kaldı`, sec: n * 14 } : { ...i, s: `${w.rev} tekrar, ${w.fresh} yeni`, sec: n * 14 }; }
   if (i.k === 'pat') { const x = todays().p; if (x >= 10) { p.done.pat = 1; save(); return i; } return x ? { ...i, s: `${x} kart tamam, ${10 - x} kaldı`, sec: (10 - x) * 18 } : i; }
+  if (i.k === 'bg') { const g = getHalf('bg'); if (!g || !g.n) return i; const done = g.s.q.slice(0, g.n).filter(c => !c[2]).length, of = g.s.q.filter(c => !c[2]).length; return { ...i, s: `${done} / ${of} bağlaç, kaldığın yerden`, sec: (g.of - g.n) * 18 }; }
   if (i.k === 'adim') { const g = getHalf('ad:' + i.id); return g && g.n ? { ...i, s: `${g.n} / ${g.of} cümle, kaldığın yerden` } : i; }
   if (i.k === 'ders') { const g = getHalf('l:' + i.id), h = g ? [i.id, g.s.steps, g.n] : N.drh; return h && h[0] === i.id && h[2] ? { ...i, s: `${h[2]} / ${h[1].length} adım, kaldığın yerden` } : i; }
   if (i.k === 'cum') { const n = sentenceDue(); if (!n) { p.done.cum = 1; save(); return i; } return { ...i, s: `${Math.min(8, n)} cümle, Türkçesini hatırla` }; }
@@ -112,7 +113,7 @@ function live(i, p) {
 }
 function plan() {
   const d = dayKey(), M = mins(), ph = stretch(); if (N.plan && N.plan.d === d && N.plan.min === M && N.plan.v === PLANV && (N.plan.ph || 0) === ph) return N.plan;
-  const keepDone = N.plan && N.plan.d === d ? N.plan.done : {}, was = N.plan && N.plan.d === d ? N.plan.items.filter(i => keepDone[i.k] && (i.sec1 || i.foc || i.k === 'ders' || i.k === 'adim' || i.k === 'yl')) : []; let left = M * 60 - was.reduce((a, i) => a + i.sec, 0); const items = [], le = lastExam(), days = le ? dayNo(new Date(le.day + 'T12:00')) : 0;
+  const keepDone = N.plan && N.plan.d === d ? N.plan.done : {}, was = N.plan && N.plan.d === d ? N.plan.items.filter(i => keepDone[i.k] && (i.sec1 || i.foc || i.k === 'ders' || i.k === 'adim' || i.k === 'yl' || i.k === 'bg')) : []; let left = M * 60 - was.reduce((a, i) => a + i.sec, 0); const items = [], le = lastExam(), days = le ? dayNo(new Date(le.day + 'T12:00')) : 0;
   const wd = wordDay(), w = wd.rev + wd.fresh; if (w || wd.done) items.push({ k: 'word', t: 'Kelime', s: `${wd.rev} tekrar, ${wd.fresh} yeni`, sec: w * 14 }); left -= w * 14; // a day with no word to do does not ask for it
   // the last three days are light on purpose: the words and old mistakes, a few questions to keep the hand in
   if (ph === 3) {
@@ -132,16 +133,24 @@ function plan() {
   // one reading extra, offered and never owed: the evidence hunt comes back to somebody who has tried it; otherwise, while reading is weak, a text walked step by step
   if (hunted() && Date.now() - lastHunt() > 2 * 864e5) items.push({ k: 'kv', t: 'Kanıt avı', s: '1 metin, cevabın cümlesini bul', sec: 480, opt: 1 });
   else if (M >= 30 && !was.some(i => i.k === 'yl') && estimate().secs.rea.p < .8) items.push({ k: 'yl', t: 'Paragraf adım adım', s: '1 metin: cümleyi bul, tuzağı ele', sec: 480, opt: 1 });
-  if (bagDue() >= 3) items.push({ k: 'bg', t: 'Bağlaç tekrarı', s: `${Math.min(10, bagDue())} bağlacın günü geldi, 3 dakika`, sec: 180, opt: 1 }); // only for somebody who has started the table
   const n = errorsDay(); if (n) { items.push({ k: 'err', t: 'Eski yanlışların', s: `${n} soru, en yeni kaçanlar önce`, sec: n * 80, n }); left -= n * 80; }
   const sd = sentenceDue(); if (sd) items.push({ k: 'cum', t: 'Zor cümlelerin', s: `${Math.min(8, sd)} cümle, Türkçesini hatırla`, sec: Math.min(8, sd) * 20, opt: 1 });
-  if (patDue() || Object.keys(N.dk).filter(k => k[0] !== 'c' && k[0] !== 'n').length < patTotal()) { items.push({ k: 'pat', t: 'Kalıp kartları', s: '10 kart, sekiz türden karışık', sec: 180 }); left -= 180; }
+  // The short round of the day. Connectors come into more questions than anything else (about 19 of 80), so while some are
+  // new or due they take this place and the pattern cards are offered beside the plan; otherwise the cards have it.
+  const bg = was.some(i => i.k === 'bg') ? null : bagToday(ph < 2), link = bg && bg.n >= 3;
+  if (link) { const sec = bg.n * 18; items.push({ k: 'bg', t: 'Bağlaçlar', s: `${[bg.due && `${bg.due} tekrar`, bg.new && `${bg.new} yeni`].filter(Boolean).join(', ')} · en çok soru getiren konu`, sec, n: bg.n, ...(ph >= 2 ? { old: 1 } : {}) }); left -= sec; }
+  const cards = patDue() || Object.keys(N.dk).filter(k => k[0] !== 'c' && k[0] !== 'n').length < patTotal(), aside = link || was.some(i => i.k === 'bg');
+  if (cards) { items.push({ k: 'pat', t: 'Kalıp kartları', s: aside ? '10 kart, bugün isteğe bağlı' : '10 kart, sekiz türden karışık', sec: 180, ...(aside ? { opt: 1 } : {}) }); if (!aside) left -= 180; }
   items.push(...was, ...daySections(left, M, was));
+  // the connectors' minutes are not added to the day: where it runs over, the last short section asks a little less (the
+  // old mistakes keep their number: it is on the crowded days that the time runs out)
+  const cut = items.filter(i => i.sec1 && i.sec1 !== 'rea' && !keepDone[i.k] && !getHalf('q:' + i.k)).pop(), over = items.filter(i => !i.opt).reduce((a, i) => a + i.sec, 0) - M * 60 - 150;
+  if (link && cut && over > 0 && cut.n > 3) { const k = Math.max(3, cut.n - Math.ceil(over / S[cut.sec1].t)); Object.assign(cut, { n: k, sec: k * S[cut.sec1].t, s: cut.s.replace(/^\d+/, k) }); }
   const sk = M >= 30 ? stubborn().length : 0; if (sk >= 10) items.push({ k: 'knk', t: 'Kelime kliniği', s: `${sk} inatçı kelimeden 5’i, isteğe bağlı`, sec: 300, opt: 1 });
   // the story is for pleasure: offered, never owed
   const st = nextStory(); if (st && M >= 30 && ph < 2) items.push({ k: 'hk', t: 'Hikâye', s: `${STORIES.indexOf(st) + 1}. bölüm: ${st.tr}, isteğe bağlı`, sec: 360, opt: 1, id: st.id });
   // if the lesson has stretched the day past its time, the pattern cards give way: they can still be done
-  const pt = items.find(i => i.k === 'pat'); if (ls && pt && items.filter(i => !i.opt).reduce((a, i) => a + i.sec, 0) > M * 60 + 150) { pt.opt = 1; pt.s = '10 kart, bugün isteğe bağlı'; }
+  const pt = items.find(i => i.k === 'pat' && !i.opt); if (ls && pt && items.filter(i => !i.opt).reduce((a, i) => a + i.sec, 0) > M * 60 + 150) { pt.opt = 1; pt.s = '10 kart, bugün isteğe bağlı'; }
   if (isWeekend() && !examWeek()) { const c = calendar(), r = c && c[0]; if (r && !r.fin && !r.e && !r.mini) items.push({ k: 'mini', t: 'Mini deneme', s: '20 soru, 45 dakika', sec: 2700, opt: 1 }); else if (r ? r.e : !le || dayNo() - days >= 6) items.push({ k: 'exam', t: r ? 'Haftalık deneme: ' + r.e.name : 'Haftalık deneme', s: '80 soru, 180 dakika', sec: 10800, opt: 1 }); }
   N.plan = { d, min: M, items, done: keepDone, v: PLANV, ph }; save(); return N.plan;
 }
@@ -155,7 +164,7 @@ act.plan = async k => {
   if (k === 'adim') return adimOpen(it.id, () => go('bugun'), 'adim');
   if (k === 'yl') return busy(() => yolStart(() => go('bugun'), 'yl'));
   if (k === 'word') return review('mix', () => go('bugun'), 'word');
-  if (k === 'cum') return busy(() => sentences(() => go('bugun'), 'cum')); if (k === 'pat') return busy(() => drill('mix', () => go('bugun'), 'pat')); if (k === 'tri') return busy(() => triage(() => go('bugun'), 'tri')); if (k === 'scan') return busy(() => scan(() => go('bugun'), 'scan')); if (k === 'kv') return busy(() => hunt(() => go('bugun'))); if (k === 'bg') return round(() => go('bugun'), null, 'bg'); if (k === 'foc') return busy(() => focus(it.foc, it.n, () => go('bugun'), 'foc')); if (k === 'exam') return go('denemeler'); if (k === 'mini') return act.mini(); if (k === 'err') return errRun(it.n, 'err');
+  if (k === 'cum') return busy(() => sentences(() => go('bugun'), 'cum')); if (k === 'pat') return busy(() => drill('mix', () => go('bugun'), 'pat')); if (k === 'tri') return busy(() => triage(() => go('bugun'), 'tri')); if (k === 'scan') return busy(() => scan(() => go('bugun'), 'scan')); if (k === 'kv') return busy(() => hunt(() => go('bugun'))); if (k === 'bg') return round(() => go('bugun'), null, 'bg', it.n, it.old); if (k === 'foc') return busy(() => focus(it.foc, it.n, () => go('bugun'), 'foc')); if (k === 'exam') return go('denemeler'); if (k === 'mini') return act.mini(); if (k === 'err') return errRun(it.n, 'err');
   busy(async () => start(it.t, await draw(it.sec1, it.n), () => go('bugun'), k));
 };
 async function busy(f) { try { document.body.classList.add('busy'); await f(); } catch (e) { console.error(e); toast('Yüklenemedi. Bağlantını kontrol edip yeniden dene.'); } document.body.classList.remove('busy'); }

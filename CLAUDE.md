@@ -119,7 +119,7 @@ Testler `site/` çıktısını dener: **önce derle.** Safari motoru denetimleri
 | `buz.js` | buz tırmanışı oyunu (kelime, 3 anlam, ipler, rekor `rec.c`) |
 | `zirve.js` | uzun tırmanış: cevaplar metre, dokuz gerçek dağ, uçan metreler, zirve kutlaması (hepsi `N.days`’ten okunur) |
 | `tanisma.js` | geçmişi olmayan kişiye 4 adımlık tanışma turu |
-| `baglac.js` | bağlaç tablosu, iki adımlı tur, kart penceresi (içerik `tools/baglac.txt`) |
+| `baglac.js` | bağlaç tablosu, iki adımlı tur, kart penceresi (içerik `tools/baglac.txt`). Yeni ya da günü gelen bağlaç varken günün 3 dakikalık zorunlu turu budur, kalıp kartları “İstersen”e geçer (`p103`); sınav haftasında yalnız görülmüşler |
 | `words.js` / `drill.js` / `game.js` | kelime tekrarı (her kart geçmişini söyler: `wh`; üst üste bilinemeyen kelime sorulmadan önce yeniden gösterilir; sıra karışır; tur sonunda basamak çıkanlar, Bugün’de son 7 günün kazancı `up`) / sekiz kart türü ve defter testi / eşleştirme |
 | `notes.js`, `weekly.js`, `medal.js`, `books.js`, `ask.js` | defter, haftalık özet, rozetler, kitaplık, sözlük penceresi |
 | `ui.js`, `art.js`, `carry.js` | ortak parçalar ve hareketler / çizimler / aktarım kodu |

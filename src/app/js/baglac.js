@@ -22,6 +22,9 @@ export const byWord = w => { const k = String(w).toLowerCase().trim(); return BA
 export const level = id => (N.cn[id] || [0])[0];
 export const bagKnown = () => BAG.filter(e => level(e.id) >= 3).length;
 export const bagDue = () => BAG ? BAG.filter(e => N.cn[e.id] && N.cn[e.id][1] <= dayNo()).length : 0;
+// What today's round of the plan holds: the ones whose day has come, then as many never met as there is room for (none
+// in the exam week, fresh false).
+export function bagToday(fresh) { const due = Math.min(10, bagDue()), nw = fresh && BAG ? Math.min(10 - due, BAG.filter(e => !N.cn[e.id]).length) : 0; return { due, new: nw, n: due + nw }; }
 export const bagMiss = () => Object.values(N.cn).reduce((a, v) => [a[0] + (v[3] || 0), a[1] + (v[4] || 0)], [0, 0]);
 // The wrong options: first the same meaning with another structure, then the same structure with another meaning; only what cannot fit.
 export function options(x) {
@@ -33,11 +36,11 @@ export function options(x) {
 // Four choices always: where too few relations are left, "Yerine ve fark" is added, a name nobody would give these sentences.
 const relOptions = x => { const l = mix(ORDER.filter(r => r !== x.rel && r !== 'ikili' && !clash(x).includes(r))).slice(0, 3); for (const r of ['fark', 'gibi']) if (l.length < 3 && r !== x.rel && !l.includes(r)) l.push(r); return mix([x.rel, ...l]); };
 // Due ones first; then new ones, one relation after another so that the answer to the first question is not the same ten times; then the weakest.
-export function pick(n, first) {
+export function pick(n, first, old) {
   const t = dayNo(), due = BAG.filter(e => N.cn[e.id] && N.cn[e.id][1] <= t).sort((a, b) => N.cn[a.id][1] - N.cn[b.id][1]), out = (first || []).map(byId);
   const add = e => { if (out.length < n && !out.includes(e)) out.push(e); };
-  due.forEach(add); const fresh = ORDER.map(r => BAG.filter(e => e.rel === r && !N.cn[e.id])); for (let i = 0; i < 12 && out.length < n; i++) fresh.forEach(l => l[i] && add(l[i]));
-  mix(BAG).sort((a, b) => level(a.id) - level(b.id)).forEach(add); return out;
+  due.forEach(add); const fresh = old ? [] : ORDER.map(r => BAG.filter(e => e.rel === r && !N.cn[e.id])); for (let i = 0; i < 12 && out.length < n; i++) fresh.forEach(l => l[i] && add(l[i]));
+  mix(old ? BAG.filter(e => N.cn[e.id]) : BAG).sort((a, b) => level(a.id) - level(b.id)).forEach(add); return out;
 }
 let D = null, tm = 0, home = () => {};
 export const fill = (s, w) => s.replace('~', s.trim()[0] === '~' ? w[0].toUpperCase() + w.slice(1) : w);
@@ -52,12 +55,17 @@ export function takeUp(slot, onDone, key) {
   if (!q.every(Boolean) || h.n >= q.length) { dropHalf(slot); return false; }
   D = { slot, q, i: h.n, ok: h.s.ok, n: h.s.n, miss: h.s.miss.map(byId).filter(Boolean), mm: h.s.mm, ms: h.s.ms, onDone, key: key || h.s.key || undefined }; awake(true); draw(); toast(`Kaldığın yerden: ${D.i + 1} / ${q.length}`); return true;
 }
-export function round(onDone, first, key) { if (!first && takeUp('bg', onDone, key)) return; const l = pick(10, first); D = { slot: first ? 'bg1' : 'bg', q: l.map(card), i: 0, ok: 0, n: l.length, miss: [], mm: 0, ms: 0, onDone, key }; awake(true); draw(); }
+export function round(onDone, first, key, n = 10, old) { if (!first && takeUp('bg', onDone, key)) return; const l = pick(n, first, old); D = { slot: first ? 'bg1' : 'bg', q: l.map(card), i: 0, ok: 0, n: l.length, miss: [], mm: 0, ms: 0, onDone, key }; awake(true); draw(); }
 const stem = (s, g) => esc(s).replace('~', g);
+// the count says the connectors of the round, as the plan did; one asked again within it is said apart, not added on
+function count_of() {
+  const first = D.q.filter(c => !c.again).length, at = D.q.slice(0, D.i + 1).filter(c => !c.again).length, back = D.q.slice(D.i).filter(c => c.again).length;
+  return `${at} / ${first}${back ? `<small>+${back} tekrar</small>` : ''}`;
+}
 const top = c => `<p class="src"><b>Bağlaç</b>${c.again ? '<span>yeniden</span>' : ''}</p><p class="dq en ${c.s.length > 74 ? 'lg' : ''}" lang="en" id="bq">${stem(c.s, '<mark class="gap now">&nbsp;</mark>')}</p>`;
 function draw() {
   const c = D.q[D.i]; clearTimeout(tm); D.lock = false; D.step = c.e.s === 'k' ? 2 : 1; c.rel = c.rel || (D.step === 1 ? relOptions(c.e) : null); c.op = c.op || options(c.e);
-  paint(`${bar('bexit', D.q, D.i, 'com')}<main class="drill bgd"><div class="dtop">${top(c)}<p class="dm" id="dm"></p><div id="px"></div></div><div class="dopts bag" id="dopts"></div><div id="dgo"></div></main>`, 'run', 'next'); document.body.dataset.sec = 'com'; ask();
+  paint(`${bar('bexit', D.q, D.i, 'com', count_of())}<main class="drill bgd"><div class="dtop">${top(c)}<p class="dm" id="dm"></p><div id="px"></div></div><div class="dopts bag" id="dopts"></div><div id="dgo"></div></main>`, 'run', 'next'); document.body.dataset.sec = 'com'; ask();
 }
 function ask() {
   const c = D.q[D.i];

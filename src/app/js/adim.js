@@ -26,6 +26,7 @@ export function adimFor(q) {
     : n(/^(would|could|might|must|may|should|can't|cannot|needn't|will)( not)? have \w+/) >= 3 ? (iff ? 'kosul' : 'modal')
     : n(/^to \w+$/) && n(/^\w+ing$/) && n(/^(to )?\w+$/) >= 4 ? 'ing'
     : v.length >= 3 ? (iff ? 'kosul' : new Set(v.map(x => x.p)).size > 1 ? (new Set(v.map(x => x.t)).size > 1 ? 'iki' : 'kim') : 'zaman')
+    : q.sec !== 'com' && o.filter(x => /^(at|on|in|by|for|since|from|to|of|with|until|during|about|into|over|under|between|among|through|within|upon|against|towards?)$/.test(x)).length >= 4 ? 'edat'
     : o.filter(x => byWord(x)).length >= 3 ? 'baglac' : '';
   return byId(id) || null;
 }

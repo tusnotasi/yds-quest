@@ -102,7 +102,7 @@ function reason(j) {
 const because = () => A.u.steps.map((s, k) => { const v = item()[2][k]; if (s.tap) return `<li>Baktığın söz: <b lang="en">${esc(v)}</b></li>`; const j = right(k); return `<li><b>${esc(s.o[j])}.</b> ${md(Array.isArray(v) ? v[1] : s.why[j])}${s.tail ? ' ' + esc(s.tail[j]) : ''}</li>`; }).join('');
 function doneHTML() {
   const it = item();
-  return `<div class="fb ${A.bad ? 'no' : 'ok'}"><h3>${ic('check')}${A.bad ? 'Doğrusu bu' : 'İlk denemede doğru'}</h3><p class="adm-tr">${esc(it[1])}</p><p class="adm-h2">Neden <span lang="en">“${esc(it[3][0])}”</span>?</p><ol class="adm-why">${because()}</ol><p class="adm-h2">Öteki şıklar neden olmaz?</p>${it[4].map((_, j) => `<p class="adm-n"><b lang="en">${esc(it[3][j + 1])}</b> ${esc(reason(j + 1))}</p>`).join('')}${SITE ? `<a class="lnk csor" target="_blank" rel="noopener" href="${chatHref({ sec: 'gra', s: it[0], o: it[3], a: 0 }, A.picked)}">Hâlâ anlamadım: Claude’a sor</a>` : ''}</div><button class="b1 go" data-a="adnext"><span>${A.i + 1 < A.list.length ? 'Sıradaki cümle' : 'Sonuç'}</span></button>`;
+  return `<div class="fb ${A.bad ? 'no' : 'ok'}"><h3>${ic('check')}${A.bad ? 'Doğrusu bu' : 'İlk denemede doğru'}</h3><p class="adm-tr">${esc(it[1])}</p><p class="adm-h2">Neden <span lang="en">“${esc(it[3][0])}”</span>?</p><ol class="adm-why">${because()}</ol><p class="adm-h2">Öteki şıklar neden olmaz?</p>${it[4].map((_, j) => `<p class="adm-n"><b lang="en">${esc(it[3][j + 1])}</b> ${md(reason(j + 1))}</p>`).join('')}${SITE ? `<a class="lnk csor" target="_blank" rel="noopener" href="${chatHref({ sec: 'gra', s: it[0], o: it[3], a: 0 }, A.picked)}">Hâlâ anlamadım: Claude’a sor</a>` : ''}</div><button class="b1 go" data-a="adnext"><span>${A.i + 1 < A.list.length ? 'Sıradaki cümle' : 'Sonuç'}</span></button>`;
 }
 function draw() {
   const box = $('#adm'); if (!box) return;
@@ -127,7 +127,7 @@ act.adpick = j => {
 };
 act.adfill = j => {
   if (!A || A.lock || A.done) return; j = +j;
-  if (j !== 0) { if (A.picked == null) A.picked = j; A.off.push(j); miss(`<b lang="en">${esc(item()[3][j])}</b> olmaz: ${esc(reason(j))}`); keep(); return draw(); }
+  if (j !== 0) { if (A.picked == null) A.picked = j; A.off.push(j); miss(`<b lang="en">${esc(item()[3][j])}</b> olmaz: ${md(reason(j))}`); keep(); return draw(); }
   A.done = true; A.res[A.i] = A.bad ? 0 : 1; barMark(A.i, !A.bad); buzz(1); combo(!A.bad);
   tick('s'); const day = dayKey(), d = N.days[day] = N.days[day] || [0, 0, 0, 0]; d[3]++;
   if (A.i + 1 < A.list.length) { const { k, bad, open } = A; A.k = 0; A.bad = false; A.open = !A.solo; keep(A.i + 1); Object.assign(A, { k, bad, open }); } else finish();

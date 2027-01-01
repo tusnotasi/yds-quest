@@ -45,7 +45,7 @@ const markBlank = (t, n) => { let h = esc(t); h = h.replace(/\[\[____\]\]/g, '<m
 // "The underlined word ‘x’": the scan lost the underline, so find the word again.
 export const under = (h, q) => { const m = q.sec === 'rea' && q.s.match(/(?:underlined|word|phrase|expression)[^‘'“"]{0,24}[‘'“"]([A-Za-z -]{3,40})[’'”"]/i); return m ? h.replace(new RegExp('\\b' + m[1].trim() + '\\b', 'i'), '<u>$&</u>') : h; };
 // Under a wrong option: the written reason if there is one, otherwise the trap it sets.
-export const noteFor = (q, j) => { const t = j === q.a ? '' : (q.whyNot && q.whyNot[j]) || (q.trap && TRAP[q.trap[j]]) || ''; return t ? `<em lang="tr">${esc(t)}</em>` : ''; };
+export const noteFor = (q, j) => { const t = j === q.a ? '' : (q.whyNot && q.whyNot[j]) || (q.trap && TRAP[q.trap[j]]) || ''; return t ? `<em lang="tr">${md(t)}</em>` : ''; };
 // The reason for the right answer: in everyday words first (where written), the school grammar small under it.
 export const whyHTML = q => q.plain ? `<p>${md(q.plain)}</p>${q.why ? `<p class="wyt"><b>${q.sec === 'gra' ? 'Dilbilgisi adıyla' : 'Kısa not' /* many cloze blanks ask for a word, not a rule */}:</b> ${md(q.why)}</p>` : ''}` : q.why ? `<p>${md(q.why)}</p>` : '';
 export const markTrap = (q, i) => { if (i >= 0 && i !== q.a && q.trap && TRAP[q.trap[i]]) N.tz[q.id] = q.trap[i]; };

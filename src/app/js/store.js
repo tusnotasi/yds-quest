@@ -111,6 +111,13 @@ export function merge(a, b) {
   o.mn = { ...old.mn }; for (const k in neu.mn || {}) if (!o.mn[k] || o.mn[k][1] <= neu.mn[k][1]) o.mn[k] = neu.mn[k];
   o.lp = { ...old.lp }; for (const k in neu.lp || {}) o.lp[k] = Math.max(o.lp[k] || 0, neu.lp[k]);
   o.up = { ...old.up }; for (const k in neu.up || {}) o.up[k] = Math.max(o.up[k] || 0, neu.up[k]);
+  // a second place that has barely been used has these empty: what was set or brought over before stays
+  o.exam = neu.exam || old.exam || ''; o.last = neu.last ?? old.last ?? null; o.look = neu.look || old.look || ''; o.old = neu.old || old.old || null; if (!(neu.oldWords || []).length && old.oldWords) o.oldWords = old.oldWords;
+  // a place only opened, never worked on, has nothing to say about how the person likes it
+  { const idle = x => !(x.ev || []).length, worked = idle(neu) && !idle(old) ? old : idle(old) && !idle(neu) ? neu : null; if (worked) for (const f of ['target', 'min', 'newPerDay', 'wl']) if (worked[f] != null) o[f] = worked[f]; }
+  o.prior = { ...old.prior, ...neu.prior }; o.ai0 = { ...old.ai0, ...neu.ai0 };
+  // of one day's plan, what was ticked off on either stays ticked
+  { const p = old.plan, q = neu.plan; o.plan = p && q && p.d === q.d ? { ...q, done: { ...p.done, ...q.done } } : q || p || null; }
   o.wh = { ...old.wh }; for (const k in neu.wh || {}) if (!o.wh[k] || o.wh[k][1] <= neu.wh[k][1]) o.wh[k] = neu.wh[k];
   o.yl = { ...old.yl }; for (const k in neu.yl || {}) if (!o.yl[k] || o.yl[k][0] <= neu.yl[k][0]) o.yl[k] = neu.yl[k];
   o.tq = { ...old.tq }; for (const k in neu.tq || {}) o.tq[k] = Math.min(o.tq[k] || Infinity, neu.tq[k]);

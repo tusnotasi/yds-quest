@@ -23,6 +23,9 @@ export const noteCards = () => notes().filter((n, i, l) => l.findIndex(m => m.s 
 export const filled = (n, esc, tag) => { const h = esc(n.s), g = h.match(/_{2,}/g) || [], p = n.a.split(/ ?(?:\/|\.\.\.|…) ?/); if (g.length > 1 && g.length === p.length) { let i = 0; return h.replace(/_{2,}/g, () => tag(esc(p[i++]))); } return GAP.test(h) ? h.replace(GAP, tag(esc(n.a))) : `${h} ${tag(esc(n.a))}`; };
 // What is kept of a new question: for a gap in a text the sentence around it, for every question its options.
 export function sentenceOf(q) {
-  if (!q.passage || q.sec !== 'clo') return ''; const t = q.passage, m = new RegExp(`\\(${q.n}\\) ?_{2,}`).exec(t); if (!m) return ''; const a = Math.max(0, ...[...t.slice(0, m.index).matchAll(/[.!?]["”’]?\s+(?=[A-Z“"])/g)].map(x => x.index + x[0].length)), e = /[.!?]["”’]?(?=\s|$)/.exec(t.slice(m.index + m[0].length));
-  return t.slice(a, e ? m.index + m[0].length + e.index + e[0].length : t.length).replace(m[0], '____').replace(/\(\d+\) ?_{2,}/g, '…').trim();
+  if (!q.passage || q.sec !== 'clo') return '';
+  // the gap asked about is marked [[____]] in the texts of the bank and by its number in those of the exams
+  const t = q.passage, m = /\[\[____\]\]/.exec(t) || new RegExp(`\\(${q.n}\\) ?_{2,}`).exec(t); if (!m) return '';
+  const a = Math.max(0, ...[...t.slice(0, m.index).matchAll(/[.!?]["”’]?\s+(?=[A-Z“"_(])/g)].map(x => x.index + x[0].length)), e = /[.!?]["”’]?(?=\s|$)/.exec(t.slice(m.index + m[0].length));
+  return t.slice(a, e ? m.index + m[0].length + e.index + e[0].length : t.length).replace(m[0], '\u0000').replace(/(\(\d+\) ?)?_{2,}/g, '…').replace('\u0000', '____').trim();
 }

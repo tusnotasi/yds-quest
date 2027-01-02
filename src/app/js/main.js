@@ -62,8 +62,8 @@ export function go(p) {
 const seen = e => { const r = e && e.getBoundingClientRect(); return r && r.bottom > 60 && r.top < innerHeight - 60; };
 function morph(p, b) {
   const from = b && b.querySelector('.sa') && !b.closest('.hd') ? b.querySelector('.sa') : p === backTo ? $('.hd.ar') : null; if (!from || !document.startViewTransition || calm() || document.hidden || !document.body.classList.contains('home')) return go(p);
-  const old = page, name = (e, n) => { if (e) e.style.viewTransitionName = n; }; name(from, 'art'); let to = null;
-  const vt = document.startViewTransition(() => { name(from, ''); go(p); $('#app').dataset.anim = ''; const h = $('.hd.ar'), t = document.querySelector(`[data-a="nav|${old}"] .sa`); to = from.closest && from.classList.contains('hd') ? seen(t) ? t : null : h; name(to, 'art'); name($('.page'), 'sheet'); name($('.tabs'), 'tabs'); });
+  const old = page, was = $('#app').firstElementChild, name = (e, n) => { if (e) e.style.viewTransitionName = n; }; name(from, 'art'); let to = null;
+  const vt = document.startViewTransition(() => { name(from, ''); if ($('#app').firstElementChild !== was) return; /* something else was opened while the page was being captured: that wins */ go(p); $('#app').dataset.anim = ''; const h = $('.hd.ar'), t = document.querySelector(`[data-a="nav|${old}"] .sa`); to = from.closest && from.classList.contains('hd') ? seen(t) ? t : null : h; name(to, 'art'); name($('.page'), 'sheet'); name($('.tabs'), 'tabs'); });
   const stop = () => vt.skipTransition(); addEventListener('pointerdown', stop, { once: true, capture: true }); // whoever is faster than the motion wins
   const end = () => { removeEventListener('pointerdown', stop, true); name(to, ''); name($('.page'), ''); name($('.tabs'), ''); }; vt.ready.catch(() => {}); vt.finished.then(end, end);
 }

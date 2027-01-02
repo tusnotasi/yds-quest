@@ -75,7 +75,7 @@ function ask() {
 act.brel = i => {
   if (!D || D.lock || D.step !== 1) return; const c = D.q[D.i], ok = c.rel[+i] === c.e.rel; c.got = ok; buzz(ok ? 1 : 2); D.lock = true;
   document.querySelectorAll('#dopts button').forEach((b, j) => { b.disabled = true; b.className = c.rel[j] === c.e.rel ? 'ok' : j === +i ? 'no' : ''; });
-  const me = D, at = D.i; tm = setTimeout(() => { if (D !== me || D.i !== at) return; D.step = 2; D.lock = false; ask(); }, ok ? 450 : 1200);
+  const me = D, at = D.i; tm = setTimeout(() => { if (D !== me || D.i !== at || !$('#dm')) return; /* not on the screen any more */ D.step = 2; D.lock = false; ask(); }, ok ? 450 : 1200);
 };
 act.bpick = i => {
   if (!D || D.lock || D.step !== 2) return; D.lock = true; const c = D.q[D.i], e = c.e, sel = c.op[+i], right = sel.id === e.id, rel = e.s === 'k' || c.got, ok = right && rel;
@@ -86,7 +86,7 @@ act.bpick = i => {
   const m = !rel ? 'm' : right ? '' : sel.rel === e.rel && sel.s !== e.s ? 's' : 'm';
   $('#dm').innerHTML = `<b lang="en">${esc(e.id)}</b> ${esc(e.tr)} <span class="bgt">${REL[e.rel][0]}, ${STR[e.s]}</span>`;
   $('#px').innerHTML = `<p class="dim">${WHY[e.s]}</p>${right ? '' : `<p class="dim pr"><b lang="en">${esc(sel.w)}</b> ${esc(sel.tr)}; ${sel.s !== e.s ? NEEDS[sel.s] : e.s === 'k' ? 'eşi bu cümlede yok' : sel.rel === e.rel ? 'bu cümlede anlamı tersine çevirir' : REL[sel.rel][0].toLocaleLowerCase('tr') + ' bildirir'}.</p>`}`;
-  record(e, ok, m); const ms = linger(2600); if (ok && ms) tm = setTimeout(next, ms); $('#dgo').innerHTML = goBtn('bnext', ok, ms); cardTap(act.bnext, () => clearTimeout(tm));
+  record(e, ok, m); const ms = linger(2600); if (ok && ms) tm = setTimeout(() => { if ($('#dm')) next(); }, ms); $('#dgo').innerHTML = goBtn('bnext', ok, ms); cardTap(act.bnext, () => clearTimeout(tm));
 };
 function record(e, ok, m) {
   const c = D.q[D.i]; if (!c.again) {

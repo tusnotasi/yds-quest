@@ -100,7 +100,7 @@ act.wpick = i => {
   $('.wt .dtop').classList.add('wans');
   const was = boxOf(w); mark(ok ? 2 : 0); const b = boxOf(w), got = was < 4 && b >= 4 && !c.far; if (got) W.got.push(w);
   $('#wl4').innerHTML = `${steps(b, was)}<span class="${got ? 'got' : ''}">${c.far ? 'Orta seviye, biliyorsun: 3 hafta sonra' : `${got ? 'Öğrenildi! ' : ''}${inDays(dueOf(w))}`}</span>`; if (en) hear(w.w); if (got) tone(3);
-  const ms = linger(got ? 1900 : 1300); if (ok && ms) W.tm = setTimeout(act.wnext, ms); cardTap(act.wnext, () => clearTimeout(W.tm)); $('#dgo').innerHTML = goBtn('wnext', ok, ms); oneScreen();
+  const ms = linger(got ? 1900 : 1300); if (ok && ms) W.tm = setTimeout(() => { if ($('#dgo')) act.wnext(); }, ms); cardTap(act.wnext, () => clearTimeout(W.tm)); $('#dgo').innerHTML = goBtn('wnext', ok, ms); oneScreen();
 };
 // a long word with its parts can push the choices off the screen: then the least needed gives way, only on that card
 function oneScreen() { const d = $('.wt .dtop'); for (const c of ['wf1', 'wf2']) if (d && document.documentElement.scrollHeight > innerHeight + 1) d.classList.add(c); }

@@ -91,7 +91,7 @@ act.dpick = i => {
   document.querySelectorAll('#dopts button').forEach((b, j) => { b.disabled = true; b.className = c.o[j] === c.a ? 'ok' : j === +i ? 'no' : ''; const m = ok ? '' : x.k === 'syn' ? c.h[c.o[j]] : x.k === 'phr' ? phMean(c.o[j]) : ''; if (m) b.insertAdjacentHTML('beforeend', ` <small lang="tr">${esc(m)}</small>`); });
   $('.dq').innerHTML = x.k === 'syn' ? `${esc(c.p)} = <b class="fill">${esc(c.a)}</b>` : gap(x, `<b class="fill">${esc(x.a)}</b>`); $('#dm').textContent = x.m; if (x.e) $('#px').innerHTML = `<p class="en" lang="en">${esc(x.e[0]).replace(/\*([^*]+)\*/g, '<b>$1</b>')}</p><p class="dim">${esc(x.e[1])}</p>`; else if (x.y || x.r) $('#px').innerHTML = `${x.y ? `<p class="dim">${md(x.y)}</p>` : ''}${!ok && x.r && x.r[c.o[+i]] ? `<p class="dim pr"><b lang="en">${esc(c.o[+i])}</b> ${esc(x.r[c.o[+i]])}</p>` : ''}`; else if (x.t) $('#px').innerHTML = `<p class="dim">${esc(x.t)}</p>`; // the pattern at work
   record(x, c, ok);
-  const ms = linger(x.e || x.t || x.y ? 2600 : 1500); if (ok && ms) tm = setTimeout(next, ms); $('#dgo').innerHTML = goBtn('dnext', ok, ms);
+  const ms = linger(x.e || x.t || x.y ? 2600 : 1500); if (ok && ms) tm = setTimeout(() => { if ($('#dgo')) next(); }, ms); $('#dgo').innerHTML = goBtn('dnext', ok, ms);
 };
 const next = () => { clearTimeout(tm); if (!D) return; D.i++; if (D.i < D.q.length) draw(); else end(); };
 act.dnext = () => { if (D && D.lock) next(); };

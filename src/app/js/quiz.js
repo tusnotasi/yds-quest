@@ -188,7 +188,10 @@ function show({ q, i, ok, secs, back, les, later }, j) {
 // option, the right one, the explanation and the reasons stand together on one screen.
 function settle() {
   const go = $('.go'), fx = $('#fix'), last = fx && !fx.hidden ? fx : $('.why') || $('.fb p') || $('.fb'), first = $('#opts .opt.ok, #opts .opt.no'), bar = $('.bar').getBoundingClientRect().bottom; if (!last || !first) return;
-  const h = document.documentElement.clientHeight - go.offsetHeight - 26 - (parseFloat(getComputedStyle(go).bottom) || 10), need = last.getBoundingClientRect().bottom - h, most = first.getBoundingClientRect().top - bar - 10, d = Math.min(Math.max(0, need), Math.max(0, most));
+  const h = document.documentElement.clientHeight - go.offsetHeight - 26 - (parseFloat(getComputedStyle(go).bottom) || 10), most = first.getBoundingClientRect().top - bar - 10, act1 = $('#fb .fb .row button'); let need = last.getBoundingClientRect().bottom - h;
+  /* the buttons just under the reasons come wholly into view when there is room for them: half a button looks broken */
+  if (act1) { const more = act1.getBoundingClientRect().bottom - h; if (more > need && more - need < 90 && more <= most) need = more; }
+  const d = Math.min(Math.max(0, need), Math.max(0, most));
   if (d > 4) { glide(); scrollBy({ top: d, behavior: calm() ? 'auto' : 'smooth' }); }
 }
 act.opall = () => { $('#opts').classList.remove('fold'); const b = $('.opm'); if (b) b.remove(); };

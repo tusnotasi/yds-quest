@@ -63,6 +63,7 @@ Neye soru yazılacağını sınavdaki ağırlık belirler (`node tools/units.mjs
 
 ## Yapıldı (özet; ayrıntı commit geçmişinde)
 
+- **Dilbilgisi tamam, yarım düğme düzeldi (2.1.2027):** kalan 68 orta dilbilgisi sorusuna sade neden (`neden/gra10.txt`): dilbilgisinde orta ve zor nedensiz soru kalmadı. Yanlıştan sonra “Kuralı göster / Claude'a sor” sırası “Sonraki soru”nun arkasında yarım kalıyordu (24 denemenin 19'unda); yer varsa artık tam görünecek kadar kayıyor (1'inde yer yok). Kalan nedensiz orta: cloze ~112.
 - **90 için kalan doğrular Gelişim'de (2.1.2027):** “Bölüm bölüm” dairelerinde dolu daire beklenen, renkli halka hâlâ gereken doğru; toplamları Bugün sayfasındaki iki sayıyla aynı, halkalar bölüm hedefini aşmadan boşluğa göre paylaştırılıyor (`p112`). Orta dilbilgisinde 67 fiil zamanı, devrik ve who/which sorusuna sade neden (`neden/gra9.txt`). Kalan nedensiz orta: dilbilgisi ~60, cloze ~112.
 - **Vazgeçildi: metinde “cevap haritası”.** Cevap cümlesi 514 okuma sorusunun 350'sinde kesin bulunabiliyor; yarım harita yanıltır.
 - **Cümle tamamlama (2.1.2027):** 55 orta soruya sade neden (`neden/com8.txt`): bölümün orta ve zor bütün soruları artık açıklamalı. Cümlede belli bir bağlaç varsa (137 soru) ikinci şans ipucu onu ve ne istediğini söylüyor (“although: zıtlık…”), cevaptan sonra “Resmi gör” iki yarıyı ilişkisiyle alt alta çiziyor (`p111`). Kalan nedensiz orta: dilbilgisi ~130, cloze ~112.

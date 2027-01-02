@@ -14,7 +14,7 @@ import { explain, aiBtn } from './ask.js';
 import { byWord } from './baglac.js';
 import { fromText, brief, ofQuestion, missed } from './words.js';
 import { sentenceOf } from './notes.js';
-import { sema, spot } from './sema.js';
+import { sema, spot, link, halvesFig } from './sema.js';
 import { textOf, openText, missedText } from './cumle.js';
 import { SPOT, spots, marksOf, remember } from './spots.js';
 import { lessonFor } from './ders.js';
@@ -151,9 +151,9 @@ const TIP = {
 const secondChance = q => pref('ikinci') !== '0' && R.doneKey !== 'tn' /* the first tour measures */ && !R.timed && q.o.length > 3;
 function hintView({ q, i }) {
   const b = $(`#opts [data-a="pick|${i}"]`); b.classList.add('no'); b.disabled = true; const note = gives(q.whyNot && q.whyNot[i], q.o[i], q.o[q.a]) ? '' : noteFor(q, i); if (note) b.insertAdjacentHTML('beforeend', note);
-  const what = chosenHTML(q, i);
+  const what = chosenHTML(q, i), tie = q.sec === 'com' && link(q.s);
   const n = q.sec === 'tra' || q.sec === 'rea' || q.sec === 'dia' ? 0 : markLinks([$('#app .quiz .stem')], q.sec === 'par' || q.sec === 'irr' ? LINKS : CLUES);
-  $('#fb').innerHTML = `<div class="fb try" role="status"><h3>${ic('again')}Bu değil. Bir şansın daha var</h3>${what}<p>${(q.sec === 'gra' || q.sec === 'clo') && q.o.filter(o => feats(o)).length > 2 && !shaky(around(q), q.o[q.a]) ? 'İki soru sor. Bir: ne zaman? İki: işi özne mi yapıyor, özneye mi yapılıyor?' : TIP[q.sec] || ''}${n ? ' İşaretlediğim sözler yol gösterebilir.' : ''}</p></div><button class="b2 shw" data-a="qshow">Cevabı göster</button>`;
+  $('#fb').innerHTML = `<div class="fb try" role="status"><h3>${ic('again')}Bu değil. Bir şansın daha var</h3>${what}<p>${(q.sec === 'gra' || q.sec === 'clo') && q.o.filter(o => feats(o)).length > 2 && !shaky(around(q), q.o[q.a]) ? 'İki soru sor. Bir: ne zaman? İki: işi özne mi yapıyor, özneye mi yapılıyor?' : tie ? `Cümlede <b lang="en">${esc(tie.word)}</b> var: <b>${tie.name}</b>. ${tie.say}` : TIP[q.sec] || ''}${n ? ' İşaretlediğim sözler yol gösterebilir.' : ''}</p></div><button class="b2 shw" data-a="qshow">Cevabı göster</button>`;
   glide(); $('#fb').scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' });
 }
 // the second touch, or giving up on it
@@ -284,8 +284,8 @@ function unitHTML(bad) {
 }
 // under each miss on the result page: why the right one is right and, where written, why the chosen one is not
 // the lesson picture for a missed question, only when it can point at this question's place on it
-const picOf = q => { if (q.sec !== 'gra' && q.sec !== 'clo') return null; const u = adimFor(q), p = u && spot(u.id, q, q.sec === 'clo' ? sentenceOf(q) : q.s); return p && { ...p, t: u.t }; };
-const picHTML = p => `<p class="gs-you">İşaretli yer bu sorunun doğrusu: <b lang="en">${esc(p.right)}</b></p>${sema(p.id, p.on)}`;
+const picOf = q => { if (q.sec === 'com') { const l = link(q.s); return l && { t: 'Cümlenin iki yarısı', right: q.o[q.a], l }; } if (q.sec !== 'gra' && q.sec !== 'clo') return null; const u = adimFor(q), p = u && spot(u.id, q, q.sec === 'clo' ? sentenceOf(q) : q.s); return p && { ...p, t: u.t }; };
+const picHTML = p => p.l ? halvesFig(p.l, p.right) : `<p class="gs-you">İşaretli yer bu sorunun doğrusu: <b lang="en">${esc(p.right)}</b></p>${sema(p.id, p.on)}`;
 act.qpic = () => { const p = picOf(R.qs[R.i]); if (p) sheet(`<h2>${esc(p.t)}</h2>${picHTML(p)}<div class="row"><button class="b1" data-a="close">Soruya dön</button></div>`, 'big'); };
 const missWhy = (q, i) => q.plain ? `<p class="mw">${md(q.plain)}</p>${i >= 0 && i !== q.a && q.whyNot && q.whyNot[i] ? `<p class="mw">Seninki: ${md(q.whyNot[i])}</p>` : ''}` : '';
 function finish() {

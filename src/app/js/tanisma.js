@@ -20,8 +20,8 @@ async function make() {
   await loadBank(); const ids = l => l.map(q => q.id), pick = (l, at) => at.map(i => l[i]).filter(Boolean), d = (k, n) => draw(k, n, 'mix', 0, true);
   // the tour is at the level of the exam, where nearly every question is a hard one: of the single questions twice as many are drawn and the hard ones taken first (texts stay whole)
   const hard = async (k, n) => { const l = await d(k, n * 2); return [...l.filter(q => q.d === 3), ...l.filter(q => q.d !== 3)].slice(0, n); };
-  // of reading texts twice as many are drawn too, and whole texts are taken, those with the most hard questions first
-  const texts = async (k, n) => { const g = {}; (await d(k, n * 2)).forEach(q => (g[q.pk] = g[q.pk] || []).push(q)); const share = l => l.filter(q => q.d === 3).length / l.length, out = []; for (const l of Object.values(g).sort((a, b) => share(b) - share(a))) if (out.length < n) out.push(...l); return out; };
+  // of reading texts four times as many are drawn (with two to choose from, an easy text got in now and then), and whole texts are taken, those with the most hard questions first
+  const texts = async (k, n) => { const g = {}; (await d(k, n * 4)).forEach(q => (g[q.pk] = g[q.pk] || []).push(q)); const share = l => l.filter(q => q.d === 3).length / l.length, out = []; for (const l of Object.values(g).sort((a, b) => share(b) - share(a))) if (out.length < n) out.push(...l); return out; };
   const voc = pick(await drawOrder('voc'), [0, 2, 4]), gra = pick(await drawOrder('gra'), [0, 3, 5, 6, 9]);
   const steps = [ids([...voc, ...gra, ...await hard('dia', 2)]), ids([...await texts('clo', 5), ...await hard('com', 5)]), ids(await texts('rea', 10)), ids([...await hard('tra', 3), ...await hard('res', 2), ...await hard('par', 2), ...await hard('irr', 3)])];
   const all = new Set(steps.flat()); // the map needs forty

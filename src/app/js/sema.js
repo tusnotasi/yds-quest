@@ -79,3 +79,50 @@ export function spot(id, q, sentence) {
   const html = sema(id); on = [...new Set(on)].filter(key => html.includes(k(key)));
   return on.length ? { id, on, right } : null;
 }
+
+// ---- sentence completion: the linking word that is written, and what it asks of the other half. Only words with one
+// meaning are read (a bare "since", "as" or "while" could be two things), so that nothing is claimed by guess.
+const AT_START = [
+  [/^(even if)\b/, 'olsa bile', 'Boşluk, bu olsa bile değişmeyen şeyi söyler.'],
+  [/^(although|even though|whereas|while(?= (some|many|it is true)\b))\b/, '⇄ zıtlık', 'Boşluk beklenen sonucu değil, tersini ya da karşı tarafı söyler.'],
+  [/^(despite|in spite of|contrary to|in contrast to|unlike)\b/, '⇄ zıtlık', 'Boşluk, buna ters düşen şeyi söyler.'],
+  [/^(because|given that|owing to|due to)\b/, 'sebep → sonuç', 'Bu yarı sebep; boşluk bundan ne çıktığını söyler.'],
+  [/^(unless)\b/, '-medikçe', 'Boşluk, bu olmazsa olacak şeyi söyler.'],
+  [/^(had|if(?=[^,]* had (not )?(been|\w+ed|\w+wn|\w+ken)\b))\b/, 'olmamış geçmiş', 'Boşlukta “would …” ile kurulan bir sonuç aranır (çoğu kez “would have”).'],
+  [/^(if|as long as|provided that)\b/, 'koşul', 'Boşluk, bu şart olunca ne olacağını söyler.'],
+  [/^(by the time)\b/, 'zaman', 'Boşluk, o andan önce olup bitmiş olanı söyler.'],
+  [/^(whenever)\b/, 'her seferinde', 'Boşluk, her defasında olan şeyi söyler (geniş zaman).'],
+  [/^(once)(?= (the|a|an|you|he|she|it|they|we)\b)/, 'bir kez olunca', 'Boşluk, ondan sonra olacak şeyi söyler.'],
+  [/^(not until)\b/, 'ancak o zaman', 'Boşluk devrik gelir: “did they realise” gibi.'],
+  [/^(not only)\b/, 'hem … hem de', 'Boşlukta ikinci yarar ya da özellik aranır: çoğu kez “but … also”.'],
+  [/^(rather than)\b/, 'onun yerine', 'Boşluk yapılması gerekeni söyler; öznesi o işi yapacak kişi olur.'],
+  [/^(the (more|less|better|worse|higher|lower|older|longer|greater|deeper|closer|warmer|colder|stronger|larger|smaller|further|sooner|harder|faster))\b/, 'ne kadar … o kadar', 'Boşluk da “the more / the less / the …-er” ile başlar.'],
+  [/^(so(?= (many|much|few|little|great|strong|loud|popular|successful|rapid)\b))\b/, 'o kadar … ki', 'Boşluk “that” ile başlayıp sonucu söyler.'],
+  [/^(however)(?= (carefully|hard|much|many|difficult|well|small|great|strong)\b)/, 'ne kadar … olsa da', 'Boşluk, buna rağmen değişmeyen şeyi söyler.'],
+  [/^(no sooner)\b/, 'hemen ardından', 'Boşluk “than …” ile gelir: hemen sonra ne olduğunu söyler.'],
+  [/^(such(?= (was|were|is|are)\b))\b/, 'o kadar … ki', 'Boşluk “that” ile başlayıp sonucu söyler.'],
+  [/^(it was (only|not until))\b/, 'ancak o zaman', 'Boşluk “that …” ile gelir: o zaman ne olduğunu söyler.'],
+  [/^(since(?= (the )?(early |late )?(\d{4}|last )))\b/, '-den beri', 'Ana yarıda “have / has done” aranır.']
+];
+const AT_END = [
+  [/\b(whereas)$/, '⇄ zıtlık', 'Boşluk, karşı tarafı söyler.'],
+  [/\b(only if)$/, 'yalnız bu şartla', 'Boşluk o şartı söyler.'],
+  [/\b(because)$/, 'sonuç ← sebep', 'Boşluk sebebi söyler.'],
+  [/\b(so that|in order to)$/, 'amaç', 'Boşluk, ne olsun diye yapıldığını söyler.'],
+  [/\b(although|even though)$/, '⇄ zıtlık', 'Boşluk, baştaki bilgiyle çelişen tarafı verir.'],
+  [/\b(unless)$/, '-medikçe', 'Boşluk, bunu değiştirecek tek şeyi söyler.'],
+  [/\b(not because)\b.*$/, 'o değil, bu', 'Boşlukta asıl sebep aranır: “but because …”.']
+];
+const halvesOf = stem => { const h = String(stem || '').split(/\[\[____\]\]|_{4,}/); if (h.length !== 2) return null; const first = !h[0].replace(/[“"‘(]/g, '').trim(); return { first, given: (first ? h[1] : h[0]).replace(/^\s*[,;:]\s*/, '').trim() }; };
+export function link(stem) {
+  const h = halvesOf(stem); if (!h) return null; const g = h.given.toLowerCase().replace(/^[“"‘(]/, '').replace(/^.*?\bthat (?=(unless|if|although)\b)/, '');
+  for (const [re, name, say] of AT_START) { const m = g.match(re); if (m) return { ...h, word: m[1], name, say }; }
+  if (!h.first) for (const [re, name, say] of AT_END) { const m = g.replace(/[\s,]+$/, '').match(re); if (m) return { ...h, word: m[1], name, say }; }
+  return null;
+}
+const plain = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+// the two halves of the sentence with the relation between them
+export function halvesFig(l, right) {
+  const given = `<div class="gs-h"><small>Cümlede verilen</small><p lang="en">${plain(l.given).replace(RegExp(`\\b${l.word}\\b`, 'i'), '<mark>$&</mark>')}</p></div>`, fill = `<div class="gs-h gs-fill"><small>Boşluk</small><p lang="en">${plain(right)}</p></div>`, rel = `<p class="gs-rel"><b>${l.name}</b><span>${l.say}</span></p>`;
+  return `<figure class="gs gs-hv">${l.first ? fill + rel + given : given + rel + fill}</figure>`;
+}

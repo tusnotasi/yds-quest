@@ -218,10 +218,16 @@ function bkNudge() { if (!SITE) return ''; if (!pref('first')) pref('first', day
 const badge = k => `<i class="pb" data-sec="${k}">${secArt(k)}</i>`, PB = { knk: ['voc', 'aim'], hk: ['voc', 'text'], ders: ['gra', 'bolt'], adim: ['gra', 'layers'], yl: ['rea', 'text'], cum: ['rea', 'text'], scan: ['voc', 'layers'], kv: ['tra', 'aim'], bg: ['com', 'link'], foc: ['tra', 'aim'], tri: ['voc', 'layers'], err: ['tra', 'again'], pat: ['com', 'link'], mini: ['gra', 'clock'], exam: ['gra', 'sheet'], yd: ['gra', 'bulb'] };
 const planBadge = k => k === 'word' ? badge('voc') : PB[k] ? `<i class="pb" data-sec="${PB[k][0]}">${ic(PB[k][1])}</i>` : badge(k.slice(4));
 // Everything left half way, wherever it was begun: one touch goes on from there. Timed games start afresh, they last a minute or so.
+// A word round is counted in words, as its own bar counts it: a card asked again is not one word more.
+function halfSay(k, h) {
+  const q = k.startsWith('w:') && h.s && h.s.q; if (!q) return `${h.n} / ${h.of} tamam, kaldığın yerden`;
+  const words = l => l.filter(c => !c[2]).length, back = q.slice(h.n).filter(c => c[2]).length;
+  return `${words(q.slice(0, h.n))} / ${words(q)} kelime tamam${back ? `, ${back} tekrar bekliyor` : ''}`;
+}
 function halfHTML(keys, skip, max = 12) {
   const papers = keys ? [] : openMocks().map(x => ['x:' + x.id, { t: x.name, sub: `${x.n} / 80 işaretli, ${mmss(x.left)} kaldı`, go: 'xstart|' + x.id }]); // a mock is kept with the progress, not with the rounds
   const all = [...papers, ...halves().filter(([k, h]) => h.n > 0 && (!keys || keys(k, h)) && (!k.startsWith('q:') || h.s.res.length < h.s.ids.length))].filter(([k]) => k !== skip), l = all.slice(0, max), more = all.length - l.length;
-  return l.length ? `<section class="yrm"><h2>Yarım kalanlar</h2><div class="box">${l.map(([k, h]) => `<div class="yr"><button class="rw" data-a="${h.go || 'half|' + esc(k)}"><span class="ti">${ic(h.go ? 'sheet' : 'again')}</span><span><b>${esc(h.t)}</b><small>${h.sub || `${h.n} / ${h.of} tamam, kaldığın yerden`}</small></span></button><button class="yrx" data-a="${h.go ? 'xhide|' + k.slice(2) : 'halfx|' + esc(k)}" aria-label="${esc(h.t)}: ${h.go ? 'ana sayfadan kaldır' : 'yarım turu sil'}">${ic('x')}</button></div>`).join('')}${more ? `<button class="yrm-more" data-a="nav|calis">${more} tane daha, hepsi Çalış’ta</button>` : ''}</div></section>` : '';
+  return l.length ? `<section class="yrm"><h2>Yarım kalanlar</h2><div class="box">${l.map(([k, h]) => `<div class="yr"><button class="rw" data-a="${h.go || 'half|' + esc(k)}"><span class="ti">${ic(h.go ? 'sheet' : 'again')}</span><span><b>${esc(h.t)}</b><small>${h.sub || halfSay(k, h)}</small></span></button><button class="yrx" data-a="${h.go ? 'xhide|' + k.slice(2) : 'halfx|' + esc(k)}" aria-label="${esc(h.t)}: ${h.go ? 'ana sayfadan kaldır' : 'yarım turu sil'}">${ic('x')}</button></div>`).join('')}${more ? `<button class="yrm-more" data-a="nav|calis">${more} tane daha, hepsi Çalış’ta</button>` : ''}</div></section>` : '';
 }
 act.xhide = id => { hideMock(id); toast('Listeden kalktı; Denemeler’de duruyor'); route(); };
 // why the day shrank, and the best thing to do with what is left of it

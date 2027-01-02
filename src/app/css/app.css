@@ -667,3 +667,11 @@ mark.lk{background:color-mix(in srgb,#e8a33d 30%,transparent);color:inherit;bord
 .ol em i.g{border-width:2px;background:color-mix(in srgb,var(--a) 22%,transparent)}
 .ol em i:not(.f,.g){opacity:.45}
 .ol span u{display:inline-block;margin-left:6px;padding:0 6px;border-radius:8px;background:color-mix(in srgb,var(--a) 15%,transparent);color:var(--a);font-size:.74rem;font-weight:750;text-decoration:none;vertical-align:1px;white-space:nowrap}
+.kxg{background:var(--card);border-radius:20px;box-shadow:var(--sh);padding:4px 16px}
+.kxg section{padding:12px 0}
+.kxg section+section{border-top:1px solid var(--line)}
+.kxg h3{display:flex;align-items:center;gap:10px;margin:0 0 10px;font-size:.96rem}
+.kxg h3 .pb{width:28px;height:28px;flex:none;display:block;border-radius:9px;overflow:hidden;background:var(--c)}.kxg .pb .sa{width:28px;height:28px}
+.kxg h3 small{margin-left:auto;font-size:.8rem;font-weight:600;color:var(--dim)}
+.kxg .nums{padding:0;background:none;box-shadow:none;border-radius:0}
+.kxg .nums button.bos{box-shadow:none;border:2px dashed var(--soft);color:var(--dim)}

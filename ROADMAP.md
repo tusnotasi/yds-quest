@@ -63,6 +63,7 @@ Neye soru yazılacağını sınavdaki ağırlık belirler (`node tools/units.mjs
 
 ## Yapıldı (özet; ayrıntı commit geçmişinde)
 
+- **Deneme sonrası inceleme (2.1.2027):** kaçan numaralar artık bölüm bölüm (simge, kaç kaçtı, kaç boş; boşlar kesik halka). İncelemede **düzeltilen hata:** “Sonraki yanlış” düğmesi ekranın altında kalıyordu (bir kutuya sarılı olduğu için yapışmıyordu); öteki şıklar katlanıyor, açıklama görünüyor (`p116`). Sırada: kelime ekranlarında kusur avı.
 - **Kaçan sorular listesi her bölümde okunur (2.1.2027):** tur sonunda akışı bozan soruda yalnız “I II” yazıyordu; diyalog ve paragraf tamamlamada metin boşluktan önce kesiliyordu; yedi bölümde neden satırı yoktu. Artık ilgili cümle, boşluk (`____`), neden ve seçilen şıkkın neden olmadığı görünüyor (`p115`).
 - **Cloze tamam, cümlesi kaybolan boşluklar (2.1.2027):** kalan 117 orta cloze boşluğuna sade neden (`neden/clo7.txt`): dilbilgisi, cloze ve cümle tamamlamada orta ve zor nedensiz soru kalmadı. **Düzeltilen hata:** bankadaki 240 cloze boşluğunda cümle bulunamıyordu; kaçanlar listesinde “Cloze: kelime” yazıyor, deftere cümle girmiyor, “Resmi gör” çıkmıyordu (`p114`).
 - **Dilbilgisi tamam, yarım düğme düzeldi (2.1.2027):** kalan 68 orta dilbilgisi sorusuna sade neden (`neden/gra10.txt`): dilbilgisinde orta ve zor nedensiz soru kalmadı. Yanlıştan sonra “Kuralı göster / Claude'a sor” sırası “Sonraki soru”nun arkasında yarım kalıyordu (24 denemenin 19'unda); yer varsa artık tam görünecek kadar kayıyor (1'inde yer yok). Kalan nedensiz orta: cloze ~112.

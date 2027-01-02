@@ -678,3 +678,6 @@ mark.lk{background:color-mix(in srgb,#e8a33d 30%,transparent);color:inherit;bord
 .kzm summary{min-height:44px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--rose);font-weight:650;font-size:.93rem;list-style:none}
 .kzm summary::-webkit-details-marker{display:none}
 .kzm[open] summary{display:none}
+/* an odd tile out takes the whole row, not half of one with a hole beside it */
+.plan.popt>li:last-child:nth-child(odd){grid-column:1/-1}
+.plan.popt>li:last-child:nth-child(odd) button>.pt{justify-content:space-between}

@@ -9,6 +9,7 @@ import { yolStart, yolCount } from './yol.js';
 import { adimOpen, adimNext, adimRows, adimKnown, adimCount } from './adim.js';
 import { openLesson, nextLesson, lessonList, lessons, lessonsKnown, knownOf, nextOf, report, reportLines } from './ders.js';
 import { climbHTML } from './climb.js';
+import { semaFor } from './sema.js';
 import { journeyPage, standing, peakArt, PEAKS } from './zirve.js';
 import { iceClimb, iceRecord } from './buz.js';
 import { card as meetCard, wanted as meetWanted, meet, status as meetStatus, touchedToday, STEPS } from './tanisma.js';
@@ -393,6 +394,7 @@ function topicPage(i) {
   const T = GUIDE.topics[i]; if (!T) return go('calis-konu'); if (needBank(() => { if (page === 'calis-konu.' + i) topicPage(i); })) return shell(hd(esc(T.t), '', { back: 'calis-konu', bt: 'Gramer konuları', art: 'gra' }) + '<main class="page"></main>');
   const s = topicStats()[i], n = (i + 1) % GUIDE.topics.length, card = i === 5 ? ['bag', 'Bağlaç kartları'] : i === 7 ? ['edat', 'Edat kartları'] : null;
   shell(hd(esc(T.t), esc(T.q), { back: 'calis-konu', bt: 'Gramer konuları', art: 'gra' }) + `<main class="page tpc">
+${semaFor(T.t)}
 <h2>Bunu görürsen ne gelir? <small>tahmin et, sonra dokun</small></h2><div class="cues">${T.c.map(([a, b]) => `<button class="cu" data-a="cue" aria-expanded="false"><span>${esc(a)}</span><b>${esc(b)}</b></button>`).join('')}</div>
 <h2>Kalıplar</h2><div class="box pats">${T.f.map(([a, b, c]) => `<div><b lang="en">${esc(a)}</b>${b ? `<span>${esc(b)}</span>` : ''}<p class="en" lang="en">${esc(c)}</p></div>`).join('')}</div>
 <h2>Tuzaklar</h2><ul class="box traps">${T.x.map(x => `<li>${ic('flag')}<span>${esc(x)}</span></li>`).join('')}</ul>

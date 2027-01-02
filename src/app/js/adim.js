@@ -10,6 +10,7 @@ import { getHalf, saveHalf, dropHalf } from './half.js';
 import { termsIn } from './terim.js';
 import { feats } from './yapi.js';
 import { byWord } from './baglac.js';
+import { sema } from './sema.js';
 
 const GAP = [2, 5, 12, 30]; // days until a unit comes back, by level
 const ROUND = 6;
@@ -49,7 +50,7 @@ let A = null;
 const shuffle = a => a.map(x => [Math.random(), x]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
 const item = () => A.u.x[A.list[A.i]];
 const keep = (at = A.i) => saveHalf('ad:' + A.u.id, 'Adım adım: ' + A.u.t, at, A.list.length, { list: A.list, res: A.res, k: A.k, bad: A.bad, solo: A.solo, open: A.open, key: A.key || null });
-const rule = u => `<h2>${esc(u.t)}</h2><ul class="adm-i">${u.idea.map(x => `<li>${md(x)}</li>`).join('')}</ul>`;
+const rule = u => `<h2>${esc(u.t)}</h2><ul class="adm-i">${u.idea.map(x => `<li>${md(x)}</li>`).join('')}</ul>${sema(u.id)}`;
 
 export function adimOpen(id, onDone, key) {
   const u = byId(id); if (!u) return onDone(); const h = getHalf('ad:' + id), solo = !!(N.ad[id] && N.ad[id][1] >= 1);

@@ -63,6 +63,7 @@ Neye soru yazılacağını sınavdaki ağırlık belirler (`node tools/units.mjs
 
 ## Yapıldı (özet; ayrıntı commit geçmişinde)
 
+- **Defterde cümlesi görünmeyen eski cloze notları (2.1.2027):** eski sürümden kalan notlar “5. boşluk **kelime**” diye duruyordu; metin kayıtta olduğu için cümle artık ondan çıkarılıp gösteriliyor ve not test kartı olabiliyor. Kayıt değiştirilmiyor; hangi boşluk olduğu kesin değilse olduğu gibi kalıyor (`p118`).
 - **Kelime ekranlarında üç kusur (2.1.2027):** cevaptan sonra “Anladım” düğmesinin arkasındaki şerit son şıkkın kenarını siliyordu (şerit bu gün eklenmişti, inceltildi); “Yarım kalanlar” kelime turunu kart sayısıyla gösteriyordu (60 / 74), artık turun kendi sayısıyla (kelime + bekleyen tekrar); tur sonunda basamak çıkanların yalnız ilk 12'si görünüyor, gerisi söylenmiyordu, artık “N kelime daha” ile açılıyor (`p117`).
 - **Deneme sonrası inceleme (2.1.2027):** kaçan numaralar artık bölüm bölüm (simge, kaç kaçtı, kaç boş; boşlar kesik halka). İncelemede **düzeltilen hata:** “Sonraki yanlış” düğmesi ekranın altında kalıyordu (bir kutuya sarılı olduğu için yapışmıyordu); öteki şıklar katlanıyor, açıklama görünüyor (`p116`). Sırada: kelime ekranlarında kusur avı.
 - **Kaçan sorular listesi her bölümde okunur (2.1.2027):** tur sonunda akışı bozan soruda yalnız “I II” yazıyordu; diyalog ve paragraf tamamlamada metin boşluktan önce kesiliyordu; yedi bölümde neden satırı yoktu. Artık ilgili cümle, boşluk (`____`), neden ve seçilen şıkkın neden olmadığı görünüyor (`p115`).
